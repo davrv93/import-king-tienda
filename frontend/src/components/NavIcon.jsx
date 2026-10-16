@@ -1,3 +1,4 @@
+import { getActiveVertical } from '../verticals/index.js';
 import React from 'react';
 
 /* Íconos del menú: trazo de 1,75 px sobre una rejilla de 24, todos con
@@ -108,12 +109,20 @@ const POR_GRUPO = {
   'Consultorio': 'stethoscope', 'Operación': 'box', 'Ventas avanzadas': 'cart', 'Compras avanzadas': 'truck',
   'Catálogo': 'tag', 'Gestión': 'users', 'Sistema': 'sliders', 'Análisis': 'barChart', 'Ayuda': 'bookOpen',
   'Soporte': 'checkSquare', 'Aplicaciones': 'grid', 'Más': 'more',
+  'Tienda': 'store', 'Abastecimiento': 'truck', 'Clientes': 'users', 'SUNAT': 'receipt',
 };
 
 /** Nombre del ícono de un ítem del menú, con el grupo como respaldo. */
 export function iconoDeNav(id, grupo) {
   if (id && P[id]) return id;
   if (id && POR_ID[id]) return POR_ID[id];
+  // Rubros con URIs propias (pf_pos, mk_cash, fg_…): el ícono es el de su
+  // vista lógica (pos, cash…). Sin esto, todo el menú del rubro salía en punto.
+  try {
+    const vista = getActiveVertical()?.viewFor?.(id);
+    if (vista && vista !== id && POR_ID[vista]) return POR_ID[vista];
+    if (vista === 'dashboard') return 'home';
+  } catch { /* sin rubro: sigue al grupo */ }
   if (grupo && POR_GRUPO[grupo]) return POR_GRUPO[grupo];
   return 'dot';
 }

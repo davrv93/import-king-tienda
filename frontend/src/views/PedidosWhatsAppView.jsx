@@ -7,11 +7,13 @@
 // cliente. Rechazar avisa al cliente con el motivo.
 // ═══════════════════════════════════════════════════════════════════════════
 
+import '../styles/vistas/ordenes.css';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { apiFetch, asArray, Button, Field, intFmt, Modal, useDialog, useToast } from '../core/shared.jsx';
 import { usePermission } from '../core/permissions.js';
 import { getActiveVertical } from '../verticals/index.js';
 import { buildOrdenTicketHTML, openPrintWindow } from '../core/impresion.js';
+import NavIcon from '../components/NavIcon.jsx';
 import { getTicketCfg } from '../core/shared.jsx';
 
 const soles = (v) => 'S/ ' + Number(v || 0).toFixed(2);
@@ -87,6 +89,7 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
   const [page, setPage] = useState(1);
   const [lastPage, setLastPage] = useState(1);
   const [porValidar, setPorValidar] = useState(0);
+  const [conteos, setConteos] = useState({});
   const [loading, setLoading] = useState(true);
   const [sinTabla, setSinTabla] = useState(false);
 
@@ -114,6 +117,7 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
       setItems(asArray(r?.items)); setTotal(r?.total || 0);
       setPage(r?.page || 1); setLastPage(r?.last_page || 1);
       setPorValidar(r?.por_validar || 0);
+      setConteos(r?.conteos || {});
       setSinTabla(!!r?.sin_tabla);
     } catch (e) { aviso(e.message || 'No se pudo cargar los pedidos.', 'danger'); }
     finally { setLoading(false); }
@@ -182,8 +186,8 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
   const rechazar = async () => {
     if (! waCan('wa:rechazar')) { aviso('Tu rol no puede rechazar pedidos (wa:rechazar).', 'warning'); return; }
     const motivo = await dialog.prompt({
-      title: 'Rechazar el pedido',
-      label: 'Motivo (el cliente lo verá en su WhatsApp)',
+      title: esTienda ? `Anular la orden ${detalle?.codigo || ''}` : 'Rechazar el pedido',
+      label: esTienda ? 'Motivo (queda en la orden; el cliente lo ve en su página de seguimiento)' : 'Motivo (el cliente lo verá en su WhatsApp)',
       placeholder: 'No se encontró el pago con ese monto…',
     });
     if (motivo === null) return;
@@ -270,6 +274,43 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
   const p = detalle;
   const cuadra = p && p.yape_monto != null && p.total != null ? Math.abs(p.yape_monto - p.total) < 0.1 : null;
 
+  const esPendiente = (x) => x.estado === 'por_validar' || (esTienda && x.estado === 'web');
+  const comprobanteDe = (x) => (x.comprobante_numero
+    ? <strong className="ord-mono">{x.comprobante_numero}</strong>
+    : refTumisoft(x.nota)
+      ? <span className="ord-mono">{refTumisoft(x.nota)} <span className="muted">(Tumisoft)</span></span>
+      : <span className="muted">{['cancelado', 'rechazado', 'vencido'].includes(x.estado) ? '—' : etiquetaComprobante(x.comprobante_tipo) ? `${etiquetaComprobante(x.comprobante_tipo)} · pendiente` : '—'}</span>);
+  // Tabla: botones de solo ícono con su tooltip (title + aria-label).
+  const icono = (name, label, onClick, primario = false) => (
+    <button type="button" className={`ord-ico${primario ? ' primario' : ''}`} onClick={onClick} title={label} aria-label={label}>
+      <NavIcon name={name} size={17} />
+    </button>
+  );
+  const accionesIcono = (x) => (
+    <>
+      {esTienda && icono('printer', 'Imprimir ticket de la orden', () => imprimirOrden(x))}
+      {esPendiente(x)
+        ? icono('wallet', 'Confirmar pago y emitir comprobante', () => abrirDetalle(x.id), true)
+        : icono('search', 'Ver detalle', () => abrirDetalle(x.id))}
+      {x.estado === 'pagado' && x.modalidad === 'delivery' && icono('bike', 'Enviar delivery', () => despachar(x), true)}
+      {x.estado === 'pagado' && x.modalidad === 'recojo' && icono('check', 'Marcar como recogido', () => marcarEntregado(x.id), true)}
+      {x.estado === 'por_recoger' && icono('banknote', 'Cobrar y entregar', () => cobrar(x), true)}
+      {x.estado === 'en_camino' && icono('route', 'Ver seguimiento', () => setTrackId(x.id), true)}
+    </>
+  );
+  const acciones = (x) => (
+    <>
+      {esTienda && <Button size="sm" onClick={() => imprimirOrden(x)} title="Imprimir el ticket de la orden">Ticket</Button>}
+      <Button size="sm" variant={esPendiente(x) ? 'primary' : undefined} onClick={() => abrirDetalle(x.id)}>
+        {esPendiente(x) ? 'Confirmar pago' : 'Ver'}
+      </Button>
+      {x.estado === 'pagado' && x.modalidad === 'delivery' && <Button size="sm" variant="primary" onClick={() => despachar(x)}>Enviar delivery</Button>}
+      {x.estado === 'pagado' && x.modalidad === 'recojo' && <Button size="sm" variant="primary" onClick={() => marcarEntregado(x.id)}>Recogido</Button>}
+      {x.estado === 'por_recoger' && <Button size="sm" variant="primary" onClick={() => cobrar(x)}>Cobrar y entregar</Button>}
+      {x.estado === 'en_camino' && <Button size="sm" variant="primary" onClick={() => setTrackId(x.id)}>Seguimiento</Button>}
+    </>
+  );
+
   return (
     <section className="panel span-12">
       {dialogEl}
@@ -305,18 +346,25 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
         </div>
       )}
 
-      {/* ── Filtros ── */}
-      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', marginBottom: 10 }}>
-        {filtros.map(([k, label]) => (
-          <button key={k || 'todos'} type="button" className={`pos-sale-chip ${filtro === k ? 'active' : ''}`} onClick={() => setFiltro(k)}>
-            {label}{k === 'por_validar' && porValidar ? ` · ${intFmt(porValidar)}` : ''}
-          </button>
-        ))}
-        <span style={{ flex: 1 }} />
-        <input type="search" value={busca} onChange={(e) => setBusca(e.target.value)}
-          placeholder="Buscar orden, cliente, teléfono, DNI o NV01-…" aria-label="Buscar órdenes"
-          style={{ flex: '0 1 300px', minWidth: 180, minHeight: 34 }} />
-        <span className="muted" style={{ fontSize: 12, fontVariantNumeric: 'tabular-nums' }}>{intFmt(total)} {esTienda ? 'órdenes' : 'pedidos'}{buscaQ ? ' · en todos los estados' : ''}</span>
+      {/* ── Filtros: una fila compacta (se desliza en el teléfono) + buscador ── */}
+      <div className="ord-barra">
+        <div className="ord-chips" role="tablist" aria-label="Filtrar por estado">
+          {filtros.map(([k, label]) => {
+            const n = k ? Number(conteos[k] || 0) : Object.values(conteos).reduce((a, v) => a + Number(v || 0), 0);
+            return (
+              <button key={k || 'todos'} type="button" role="tab" aria-selected={filtro === k && !buscaQ}
+                className={`ord-chip ${filtro === k && !buscaQ ? 'on' : ''}`} onClick={() => { setFiltro(k); setBusca(''); }}>
+                {label}{n > 0 && <span className="ord-n">{intFmt(n)}</span>}
+              </button>
+            );
+          })}
+        </div>
+        <div className="ord-busca">
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" strokeWidth="1.8"/><path d="M15.5 15.5 21 21" stroke="currentColor" strokeWidth="1.8"/></svg>
+          <input type="search" value={busca} onChange={(e) => setBusca(e.target.value)}
+            placeholder="Buscar orden, cliente, DNI, teléfono o NV01-…" aria-label="Buscar órdenes" />
+          <span className="ord-cuenta">{intFmt(total)}{buscaQ ? ' · todos los estados' : ''}</span>
+        </div>
       </div>
 
       {/* ── Lista ── */}
@@ -332,13 +380,14 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
           </p>
         </div>
       ) : (
-        <div style={{ overflowX: 'auto' }}>
+        <>
+        <div className="ord-tabla" style={{ overflowX: 'auto' }}>
           <table className="std-table" style={{ minWidth: 780 }}>
             <thead>
               <tr>
                 <th>Pedido</th><th>Cliente</th><th>Productos</th>
                 <th style={{ textAlign: 'right' }}>Total</th>
-                <th>Entrega</th>{esTienda && <th>Pago</th>}<th>Comprobante</th><th>Estado</th><th style={{ width: 170 }}></th>
+                <th>Entrega</th>{esTienda && <th>Pago</th>}<th>Comprobante</th><th>Estado</th><th style={{ width: 120 }}><span className="sr-only">Acciones</span></th>
               </tr>
             </thead>
             <tbody>
@@ -356,39 +405,44 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
                   <td style={{ textAlign: 'right', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{x.total != null ? soles(x.total) : '—'}</td>
                   <td>{x.modalidad === 'delivery' ? 'Delivery' : x.modalidad === 'recojo' ? 'Recojo' : <span className="muted">—</span>}</td>
                   {esTienda && <td>{PAGO[x.pago_metodo] || <span className="muted">—</span>}</td>}
-                  <td>
-                    {x.comprobante_numero
-                      ? <strong style={{ fontFamily: 'ui-monospace, Menlo, monospace', fontSize: 12 }}>{x.comprobante_numero}</strong>
-                      : refTumisoft(x.nota)
-                        ? <span style={{ fontFamily: 'ui-monospace, Menlo, monospace', fontSize: 12 }}>{refTumisoft(x.nota)} <span className="muted">(Tumisoft)</span></span>
-                        : <span className="muted">{x.estado === 'cancelado' || x.estado === 'rechazado' || x.estado === 'vencido' ? '—' : etiquetaComprobante(x.comprobante_tipo) ? `${etiquetaComprobante(x.comprobante_tipo)} · pendiente` : '—'}</span>}
-                  </td>
+                  <td>{comprobanteDe(x)}</td>
                   <td><ChipEstado estado={x.estado} /></td>
-                  <td>
-                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                      {esTienda && <Button size="sm" onClick={() => imprimirOrden(x)} title="Imprimir el ticket de la orden">Ticket</Button>}
-                      <Button size="sm" variant={x.estado === 'por_validar' || (esTienda && x.estado === 'web') ? 'primary' : undefined} onClick={() => abrirDetalle(x.id)}>
-                        {x.estado === 'por_validar' || (esTienda && x.estado === 'web') ? 'Confirmar pago' : 'Ver'}
-                      </Button>
-                      {x.estado === 'pagado' && x.modalidad === 'delivery' && (
-                        <Button size="sm" variant="primary" onClick={() => despachar(x)}>Enviar delivery</Button>
-                      )}
-                      {x.estado === 'pagado' && x.modalidad === 'recojo' && (
-                        <Button size="sm" variant="primary" onClick={() => marcarEntregado(x.id)}>Recogido</Button>
-                      )}
-                      {x.estado === 'por_recoger' && (
-                        <Button size="sm" variant="primary" onClick={() => cobrar(x)}>Cobrar y entregar</Button>
-                      )}
-                      {x.estado === 'en_camino' && (
-                        <Button size="sm" variant="primary" onClick={() => setTrackId(x.id)}>Seguimiento</Button>
-                      )}
-                    </div>
-                  </td>
+                  <td><div className="ord-icos">{accionesIcono(x)}</div></td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
+
+        {/* Teléfono: cada orden es una tarjeta. */}
+        <ul className="ord-cards">
+          {items.map((x) => (
+            <li key={x.id} className={`ord-card${esPendiente(x) ? ' pendiente' : ''}`}>
+              <div className="ord-card-top">
+                <div>
+                  <strong className="ord-mono ord-codigo">{x.codigo}</strong>
+                  <span className="muted ord-fecha">{(x.creado_at || '').slice(0, 16).replace('T', ' ')}</span>
+                </div>
+                <ChipEstado estado={x.estado} />
+              </div>
+              <div className="ord-card-mid">
+                <div className="ord-cliente">
+                  <b>{x.nombre || 'Sin nombre'}</b>
+                  <span className="muted">+{x.numero}</span>
+                </div>
+                <div className="ord-total">{x.total != null ? soles(x.total) : '—'}</div>
+              </div>
+              <div className="ord-meta">
+                <span>{intFmt((x.items || []).length)} {(x.items || []).length === 1 ? 'producto' : 'productos'}</span>
+                <span>{x.modalidad === 'delivery' ? 'Delivery' : 'Recojo'}</span>
+                {esTienda && x.pago_metodo && <span>{PAGO[x.pago_metodo]}</span>}
+                <span>{comprobanteDe(x)}</span>
+              </div>
+              <div className="ord-acciones">{acciones(x)}</div>
+            </li>
+          ))}
+        </ul>
+        </>
       )}
 
       {lastPage > 1 && (
@@ -403,11 +457,14 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
       <Modal open={!!p} width="lg" title={p ? `Pedido ${p.codigo || `WA-${p.id}`}` : ''} onClose={accionando ? undefined : () => setDetalle(null)}
         footer={p && (p.estado === 'por_validar' || (esTienda && p.estado === 'web')) ? (
           <>
-            {esTienda && <Button onClick={() => imprimirOrden(p)}>Ticket</Button>}
-            <Button onClick={rechazar} disabled={accionando}>Rechazar</Button>
+            <div className="ord-pie">
+            <Button onClick={() => setDetalle(null)} disabled={accionando}>Cancelar</Button>
+            {esTienda && <Button onClick={() => imprimirOrden(p)} title="Imprimir ticket de la orden"><NavIcon name="printer" size={15} /> Ticket</Button>}
+            <Button variant={esTienda ? 'danger' : undefined} onClick={rechazar} disabled={accionando}>{esTienda ? 'Anular orden' : 'Rechazar'}</Button>
             <Button variant="primary" onClick={aceptar} disabled={accionando}>
               {accionando ? 'Procesando…' : esTienda && p.estado === 'web' ? `Confirmar pago y emitir ${etiquetaComprobante(emitir.tipo).toLowerCase()}` : 'Aceptar: el dinero llegó'}
             </Button>
+            </div>
           </>
         ) : p && p.estado === 'pagado' && p.modalidad === 'delivery' ? (
           <Button variant="primary" onClick={() => despachar(p)}>Enviar delivery</Button>
@@ -419,7 +476,7 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
           <Button variant="primary" onClick={() => { setDetalle(null); setTrackId(p.id); }}>Ver seguimiento</Button>
         ) : null}>
         {cargandoDet || !p?.estado ? <p className="muted">Cargando…</p> : (
-          <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(200px, 240px)', gap: 16 }}>
+          <div className="ord-detalle">
             <div style={{ minWidth: 0 }}>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 10 }}>
                 <ChipEstado estado={p.estado} />

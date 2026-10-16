@@ -929,9 +929,10 @@ export function EdgeAiChatbot({
   const [activeGuideStep, setActiveGuideStep] = useState(0);
   const [hidden, setHidden] = useState(() => {
     try {
-      return localStorage.getItem("eule_fab_hidden_v1") === "1";
+      // Oculto por defecto: solo se ve si el usuario lo mostró alguna vez.
+      return localStorage.getItem("eule_fab_hidden_v1") !== "0";
     } catch {
-      return false;
+      return true;
     }
   });
   const [currentRoute, setCurrentRoute] = useState(getCurrentHashRoute);

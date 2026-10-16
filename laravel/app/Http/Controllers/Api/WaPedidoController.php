@@ -78,6 +78,9 @@ class WaPedidoController extends Controller
             'items' => collect($pagina->items())->map(fn ($p) => $this->fila($p))->all(),
             'total' => $pagina->total(), 'page' => $pagina->currentPage(), 'last_page' => $pagina->lastPage(),
             'por_validar' => (int) DB::table('wa_pedidos')->where('company_id', $tid)->where('estado', 'por_validar')->count(),
+            // Cuántas hay en cada estado: los filtros muestran el número.
+            'conteos' => DB::table('wa_pedidos')->where('company_id', $tid)->groupBy('estado')
+                ->selectRaw('estado, count(*) as n')->pluck('n', 'estado'),
         ]);
     }
 
