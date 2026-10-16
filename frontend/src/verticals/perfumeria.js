@@ -13,9 +13,10 @@ export const PERFUMERIA = {
   id: 'perfumeria',
   home: 'pf_home',
   branding: BUSINESS_BRANDING.perfumeria,
-  // Elegant Dark: casi negro con acento dorado. Llave de storage propia para
-  // no heredar el tema que el navegador guardó para otra instancia.
-  theme: { default: 'elegant', storageKey: 'perfumeria_theme_v1' },
+  // Claro por defecto (Clinical, el de fábrica); el usuario puede elegir otro
+  // en Configuración. La llave es _v2: la _v1 arrancaba en oscuro y quien ya
+  // había entrado lo tenía guardado.
+  theme: { default: 'clinical', storageKey: 'perfumeria_theme_v2' },
 
   defaultTerminal: 'CAJA-01',
 
