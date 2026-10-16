@@ -191,7 +191,6 @@ function tarjeta(p, i = 0) {
     <article class="card${agotado ? ' agotado' : ''}" data-rv style="--i:${i % 8}" data-genero="${esc(p.genero || '')}" data-busca="${esc(`${p.nombre} ${p.marca} ${p.familia || ''}`.toLowerCase())}">
       <a href="${href}" class="card-foto" aria-label="${esc(p.nombre)}">
         ${p.img ? `<img src="${img(p.img)}" alt="" loading="lazy" decoding="async" style="view-transition-name:pf-${p.id}" />` : `<span class="sin-foto">${esc((p.marca || p.nombre).slice(0, 1))}</span>`}
-        <span class="precio-tag">${soles(p.oferta ?? p.precio)}</span>
         ${p.oferta ? '<span class="sello">Oferta</span>' : agotado ? '<span class="sello gris">Agotado</span>' : ''}
       </a>
       <div class="card-txt">
@@ -356,9 +355,8 @@ async function vInicio(main) {
             <article class="car-item" data-car-item>
               <a class="nicho" href="${L(`p/${p.id}-${slugify(p.nombre)}`)}" aria-label="${esc(p.nombre)}">
                 <img src="${img(p.img)}" alt="" loading="lazy" decoding="async" />
-                <span class="precio-tag">${soles(p.oferta ?? p.precio)}</span>
               </a>
-              <div class="car-txt"><small>${esc(p.marca || '')}</small><b>${esc(p.nombre)}</b></div>
+              <div class="car-txt"><small>${esc(p.marca || '')}</small><b>${esc(p.nombre)}</b><span class="car-precio">${soles(p.oferta ?? p.precio)}</span></div>
               ${p.stock > 0 ? `<button class="card-comprar" type="button" data-poner="${p.id}"><span>Añadir</span><b>+</b></button>` : ''}
             </article>`).join('')}
         </div>
