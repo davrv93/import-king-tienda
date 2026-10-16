@@ -294,14 +294,14 @@ function Jornada({ data, now }) {
               <div className="ini-hora-pista">
                 {alto > 0 && <i style={{ height: `${alto}%` }} />}
               </div>
-              <span className="ini-hora-label">{h % 2 === 0 || h === horaActual ? String(h).padStart(2, '0') : ''}</span>
+              <span className="ini-hora-label">{h % 2 === 0 || h === horaActual ? `${String(h).padStart(2, '0')}h` : ''}</span>
             </div>
           );
         })}
       </div>
       {!hayVentas && (
         <p className="ini-jornada-vacia">
-          Cuando cobres la primera venta del día aparecerá aquí, en su hora.
+          Ventas de hoy por hora. Cuando cobres la primera venta del día aparecerá aquí, en su hora.
         </p>
       )}
     </div>
@@ -670,6 +670,20 @@ export default function DashboardView({ currentUser } = {}) {
   const mes = periods.month || {};
   const ventaHoy = Number(hoy.sales_total || 0);
   const ticketsHoy = Number(hoy.tickets || 0);
+  // Sin ventas hoy: la tarjeta dice cuándo fue la última (si no, parece vacía
+  // aunque el negocio venda; p. ej. ventas migradas de días anteriores).
+  const [ultimaVenta, setUltimaVenta] = useState(null);
+  useEffect(() => {
+    if (ticketsHoy > 0) return;
+    let vivo = true;
+    apiFetch('/sales?per_page=10').then((r) => {
+      const lista = Array.isArray(r) ? r : (r?.data || []);
+      const u = lista.filter((x) => x?.created_at && !/anulad|cancel/i.test(String(x.status || '')))
+        .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))[0];
+      if (vivo && u) setUltimaVenta({ total: Number(u.total || 0), fecha: String(u.created_at), numero: u.number });
+    }).catch(() => {});
+    return () => { vivo = false; };
+  }, [ticketsHoy]);
   const ventaMes = Number(mes.sales_total || 0);
   const diasTranscurridos = Math.max(1, now.getDate());
   const promedioDiario = ventaMes > 0 ? ventaMes / diasTranscurridos : 0;
@@ -924,7 +938,9 @@ export default function DashboardView({ currentUser } = {}) {
               <span className="ini-hoy-sub">
                 {ticketsHoy > 0
                   ? `${ticketsHoy} venta${ticketsHoy === 1 ? '' : 's'} · ticket promedio ${money(ventaHoy / ticketsHoy)}`
-                  : 'Todavía no hay ventas hoy'}
+                  : ultimaVenta
+                    ? `Todavía no hay ventas hoy · la última fue el ${new Date(ultimaVenta.fecha.replace(' ', 'T') + 'Z').toLocaleDateString('es-PE', { day: 'numeric', month: 'long' })} (${ultimaVenta.numero}, ${money(ultimaVenta.total)})`
+                    : 'Todavía no hay ventas hoy'}
               </span>
               <dl className="ini-hoy-comp">
                 <div>
