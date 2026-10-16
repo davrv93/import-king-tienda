@@ -152,6 +152,7 @@ class TiendaController extends Controller
             'familias'  => $familias,
             'categorias' => $cats,
             'pagos'     => ['yape', 'transferencia'],
+            'comprobantes' => $c['comprobantes'] ?? ['nota'],
             // Datos para pagar: se muestran en el checkout. Viven en la config
             // de la tienda (vitrina.c{id}.json → pagos); vacío = no se ofrece.
             'pago'      => [
@@ -277,7 +278,9 @@ class TiendaController extends Controller
         if (strlen($tel) === 11 && str_starts_with($tel, '51')) $tel = substr($tel, 2);
         $email = mb_substr(trim((string) ($cli['email'] ?? '')), 0, 120);
         $doc = preg_replace('/\D/', '', (string) ($cli['doc'] ?? ''));
-        $tipo = in_array($in('comprobante'), ['nota', 'boleta', 'factura'], true) ? $in('comprobante') : 'boleta';
+        // Solo los comprobantes que la empresa habilitó para la tienda (por defecto, nota de venta).
+        $permitidos = $this->cfg($tid)['comprobantes'] ?? ['nota'];
+        $tipo = in_array($in('comprobante'), $permitidos, true) ? $in('comprobante') : $permitidos[0];
         $modalidad = $in('modalidad') === 'delivery' ? 'delivery' : 'recojo';
         $direccion = mb_substr(trim((string) $in('direccion', '')), 0, 300);
         $pago = in_array($in('pago'), ['yape', 'plin', 'transferencia', 'efectivo'], true) ? $in('pago') : 'yape';

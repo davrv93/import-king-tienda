@@ -125,6 +125,27 @@ class VitrinaController extends Controller
                     'oferta' => isset($d['oferta']) && $d['oferta'] !== '' && $d['oferta'] !== null ? round((float) $d['oferta'], 2) : null,
                 ])->filter(fn ($d) => $d['id'] > 0)->values()->all();
             }
+            // Comprobantes que ofrece la tienda web (perfumería): al menos uno.
+            // Por defecto solo nota de venta, hasta que la empresa emita boletas
+            // y facturas electrónicas.
+            if ($request->has('comprobantes')) {
+                $cs = array_values(array_intersect(['nota', 'boleta', 'factura'], (array) $request->input('comprobantes')));
+                $c['comprobantes'] = $cs ?: ['nota'];
+            }
+            // Datos para pagar que muestra el checkout de la tienda web.
+            if ($request->has('pagos')) {
+                $pg = (array) $request->input('pagos');
+                $txt = fn ($v, $max = 60) => mb_substr(trim((string) ($v ?? '')), 0, $max);
+                $c['pagos'] = [
+                    'yape' => ['numero' => preg_replace('/\D/', '', (string) ($pg['yape']['numero'] ?? '')), 'titular' => $txt($pg['yape']['titular'] ?? '')],
+                    'transferencia' => [
+                        'banco' => $txt($pg['transferencia']['banco'] ?? '', 40),
+                        'cuenta' => preg_replace('/[^0-9-]/', '', (string) ($pg['transferencia']['cuenta'] ?? '')),
+                        'cci' => preg_replace('/\D/', '', (string) ($pg['transferencia']['cci'] ?? '')),
+                        'titular' => $txt($pg['transferencia']['titular'] ?? ''),
+                    ],
+                ];
+            }
             GlobalSetting::set("vitrina.c{$tid}.json", json_encode($c, JSON_UNESCAPED_UNICODE));
         }
 
@@ -151,7 +172,14 @@ class VitrinaController extends Controller
                 'ofertas_vigentes' => $this->ofertasVigentes($c),
                 'mostrar_servicios' => $c['mostrar_servicios'] ?? true,
                 'destacados' => $dest,
+                'comprobantes' => $c['comprobantes'] ?? ['nota'],
+                'pagos' => [
+                    'yape' => ['numero' => $c['pagos']['yape']['numero'] ?? '', 'titular' => $c['pagos']['yape']['titular'] ?? ''],
+                    'transferencia' => array_merge(['banco' => '', 'cuenta' => '', 'cci' => '', 'titular' => ''], (array) ($c['pagos']['transferencia'] ?? [])),
+                ],
             ],
+            // Tienda web propia (rubro con tienda estática): su dirección pública.
+            'tienda_url' => ($b = $this->baseHttp($tid)) !== '' ? $b . '/' : null,
             'link' => $link,
             'qr_b64' => $link ? $this->qrB64($link) : null,
             'app_activa' => HubApp::activa($tid, self::SLUG),

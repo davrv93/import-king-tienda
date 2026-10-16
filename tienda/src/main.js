@@ -1,6 +1,7 @@
 import './styles.css';
 import { api, BASE, img, soles, slugify, esc } from './api.js';
 import { revelar, partir, alScroll, rodarCodigo, transicion, QUIETO } from './anim.js';
+import { ciudadHTML, animarCiudad } from './ciudad.js';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Tienda web de Import King. Sin framework: cada vista es una función que
@@ -589,6 +590,7 @@ async function vProducto(main, id) {
           </div>` : ''}
       </div>
     </section>
+    ${ciudadHTML(p)}
     ${p.relacionados?.length ? `
     <section class="sec">
       <div class="sec-cab"><span class="eyebrow" data-rv>También te puede gustar</span></div>
@@ -599,6 +601,7 @@ async function vProducto(main, id) {
     q = Math.max(1, Math.min(Math.min(20, p.stock), q + Number(b.dataset.d)));
     span.textContent = q;
   }));
+  animarCiudad(main.querySelector('[data-ciudad]'));
   main.querySelector('[data-anadir]')?.addEventListener('click', () => {
     bolsa.poner(p, q);
     volarABolsa(main.querySelector('.ficha-foto img'));
@@ -645,7 +648,12 @@ function datosDePago(metodo) {
   return `<p class="pago-nada">Pídenos el número de Yape ${wa ? `por <a href="${wa}" target="_blank" rel="noopener">WhatsApp</a>` : 'por WhatsApp'} y adjunta aquí la captura.</p>`;
 }
 
+const NOMBRE_COMP = { nota: 'Nota de venta', boleta: 'Boleta', factura: 'Factura' };
+const NOMBRE_COMP_UN = { nota: 'una nota de venta', boleta: 'una boleta electrónica', factura: 'una factura electrónica' };
+
 function vPedido(main) {
+  const comps = (tienda.comprobantes || ['nota']).filter((c) => NOMBRE_COMP[c]);
+  if (!comps.length) comps.push('nota');
   if (!bolsa.items.length) {
     main.innerHTML = `<section class="sec angosta"><h1 class="titular grande">${partir('Tu bolsa está vacía')}</h1><a class="btn negro" href="${BASE}#catalogo">Ver el catálogo</a></section>`;
     return;
@@ -679,13 +687,14 @@ function vPedido(main) {
             </label>
           </fieldset>
           <details class="mas-opciones" data-rv>
-            <summary>Más opciones <small>factura, delivery o una nota</small></summary>
+            <summary>Más opciones <small>${comps.length > 1 ? 'comprobante, ' : ''}delivery o una nota</small></summary>
             <div class="mas-cuerpo">
+              ${comps.length > 1 ? `
               <div class="seg" role="radiogroup" aria-label="Comprobante">
-                <label><input type="radio" name="comprobante" value="boleta" checked /><span>Boleta</span></label>
-                <label><input type="radio" name="comprobante" value="factura" /><span>Factura</span></label>
+                ${comps.map((c, i) => `<label><input type="radio" name="comprobante" value="${c}"${i === 0 ? ' checked' : ''} /><span>${NOMBRE_COMP[c]}</span></label>`).join('')}
               </div>
-              <label class="doc-campo"><span data-doc-label>DNI <small>opcional</small></span><input name="doc" inputmode="numeric" maxlength="11" /></label>
+              <label class="doc-campo"><span data-doc-label>DNI <small>opcional</small></span><input name="doc" inputmode="numeric" maxlength="11" /></label>`
+              : `<input type="hidden" name="comprobante" value="${comps[0]}" /><p class="co-comp">Recibes ${NOMBRE_COMP_UN[comps[0]]} con tu pedido.</p>`}
               <div class="seg" role="radiogroup" aria-label="Entrega">
                 <label><input type="radio" name="modalidad" value="recojo" checked /><span>Recojo en tienda</span></label>
                 <label><input type="radio" name="modalidad" value="delivery" /><span>Delivery</span></label>
@@ -715,7 +724,8 @@ function vPedido(main) {
     }));
     const del = form.modalidad.value === 'delivery';
     form.querySelectorAll('.solo-delivery').forEach((e) => (e.hidden = !del));
-    form.querySelector('[data-doc-label]').innerHTML = form.comprobante.value === 'factura' ? 'RUC' : 'DNI <small>opcional</small>';
+    const lbl = form.querySelector('[data-doc-label]');
+    if (lbl) lbl.innerHTML = form.comprobante.value === 'factura' ? 'RUC' : 'DNI <small>opcional</small>';
   };
   form.addEventListener('change', (e) => { if (e.target.name !== 'voucher') sync(); });
   sync();

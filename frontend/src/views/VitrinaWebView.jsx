@@ -7,6 +7,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { apiFetch, asArray, Button, Field, useDialog, useToast } from '../core/shared.jsx';
 import { usePermission } from '../core/permissions.js';
+import { getActiveVertical } from '../verticals/index.js';
 
 const NAVY = '#0d2340';
 const soles = (v) => 'S/ ' + Number(v || 0).toFixed(2);
@@ -58,6 +59,17 @@ export default function VitrinaWebView({ toast: toastProp, currentUser }) {
     setBusca(''); setSugeridos([]);
   };
 
+  // Rubro con tienda web propia (perfumería): se configura además cómo se cobra.
+  const esTienda = getActiveVertical()?.id === 'perfumeria';
+  const comps = cfg?.comprobantes || ['nota'];
+  const marcarComp = (k, on) => {
+    const next = on ? [...new Set([...comps, k])] : comps.filter((x) => x !== k);
+    if (!next.length) { aviso('Deja al menos un comprobante activo.', 'warning'); return; }
+    setCfg({ ...cfg, comprobantes: ['nota', 'boleta', 'factura'].filter((x) => next.includes(x)) });
+  };
+  const pagos = cfg?.pagos || { yape: {}, transferencia: {} };
+  const setPago = (medio, campo, v) => setCfg({ ...cfg, pagos: { ...pagos, [medio]: { ...(pagos[medio] || {}), [campo]: v } } });
+
   if (!cfg) return <section className="panel span-12"><p className="muted" style={{ padding: 18 }}>Cargando la vitrina…</p></section>;
 
   return (
@@ -65,9 +77,11 @@ export default function VitrinaWebView({ toast: toastProp, currentUser }) {
       {dialogEl}
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 14, flexWrap: 'wrap', marginBottom: 12 }}>
         <div style={{ minWidth: 0, flex: '1 1 260px' }}>
-          <h2 style={{ borderLeft: `4px solid ${NAVY}`, paddingLeft: 9, margin: 0, fontSize: 18 }}>Vitrina Web</h2>
+          <h2 style={{ borderLeft: `4px solid ${NAVY}`, paddingLeft: 9, margin: 0, fontSize: 18 }}>{esTienda ? 'Tienda web' : 'Vitrina Web'}</h2>
           <p className="muted" style={{ margin: '3px 0 0 13px', fontSize: 12.5 }}>
-            La página pública de tu botica: servicios, ofertas y el botón de pedir por WhatsApp. Pega el QR en la puerta.
+            {esTienda
+              ? 'Tu tienda pública: textos, ofertas, qué comprobante entregas y los datos para que el cliente pague.'
+              : 'La página pública de tu botica: servicios, ofertas y el botón de pedir por WhatsApp. Pega el QR en la puerta.'}
           </p>
         </div>
         <Button size="sm" variant="primary" onClick={() => guardar()} disabled={guardando}>{guardando ? 'Guardando…' : 'Guardar cambios'}</Button>
@@ -80,7 +94,7 @@ export default function VitrinaWebView({ toast: toastProp, currentUser }) {
             <strong style={{ fontSize: 13 }}>1 · Lo que dice tu página</strong>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
               <Field label="Nombre a mostrar (vacío = el de tu empresa)">
-                <input value={cfg.titulo} onChange={(e) => setCfg({ ...cfg, titulo: e.target.value })} placeholder="Botica Lima" />
+                <input value={cfg.titulo} onChange={(e) => setCfg({ ...cfg, titulo: e.target.value })} placeholder={esTienda ? 'Import King' : 'Botica Lima'} />
               </Field>
               <Field label="Horario">
                 <input value={cfg.horario} onChange={(e) => setCfg({ ...cfg, horario: e.target.value })} placeholder="Lun–Sáb 8 a. m. – 10 p. m." />
@@ -93,16 +107,16 @@ export default function VitrinaWebView({ toast: toastProp, currentUser }) {
               </Field>
             </div>
             <Field label="Mensaje de bienvenida (opcional)">
-              <input value={cfg.bajada} onChange={(e) => setCfg({ ...cfg, bajada: e.target.value })} placeholder="Siempre pensando en la salud de tu familia." />
+              <input value={cfg.bajada} onChange={(e) => setCfg({ ...cfg, bajada: e.target.value })} placeholder={esTienda ? 'Perfumes originales. Elige, añade y recibe tu número de orden al instante.' : 'Siempre pensando en la salud de tu familia.'} />
             </Field>
-            <Field label="Tipo de negocio (cambia los textos de la página)">
+            {!esTienda && <Field label="Tipo de negocio (cambia los textos de la página)">
               <select value={cfg.rubro || 'botica'} onChange={(e) => setCfg({ ...cfg, rubro: e.target.value })} style={{ maxWidth: 260 }}>
                 <option value="botica">Botica / farmacia</option>
                 <option value="tienda">Tienda (otro rubro)</option>
               </select>
-            </Field>
+            </Field>}
             {/* Colores de la marca: pintan el encabezado y los botones de la tienda pública. */}
-            <div style={{ display: 'flex', gap: 18, alignItems: 'center', flexWrap: 'wrap' }}>
+            {!esTienda && <div style={{ display: 'flex', gap: 18, alignItems: 'center', flexWrap: 'wrap' }}>
               {[['color', 'Color de marca (encabezado)', '#0d2340'], ['color2', 'Color de acción (botones y precios)', '#00a651']].map(([k, lbl, def]) => (
                 <label key={k} style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 12.5 }}>
                   <input type="color" value={cfg[k] || def}
@@ -117,12 +131,12 @@ export default function VitrinaWebView({ toast: toastProp, currentUser }) {
                   )}
                 </label>
               ))}
-            </div>
-            <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 12.5, cursor: 'pointer' }}>
+            </div>}
+            {!esTienda && <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 12.5, cursor: 'pointer' }}>
               <input type="checkbox" checked={!!cfg.mostrar_servicios} onChange={(e) => setCfg({ ...cfg, mostrar_servicios: e.target.checked })}
                 style={{ width: 16, height: 16, minHeight: 0, minWidth: 0, padding: 0, margin: 0, flex: 'none', accentColor: '#00a651' }} />
               Mostrar los servicios de la botica con sus precios (salen solos del catálogo)
-            </label>
+            </label>}
           </div>
 
           {/* ── Destacados ── */}
@@ -177,6 +191,39 @@ export default function VitrinaWebView({ toast: toastProp, currentUser }) {
               </div>
             ))}
           </div>
+
+          {esTienda && (
+            <div style={{ border: '1px solid var(--line)', borderRadius: 12, padding: '14px 16px', display: 'grid', gap: 12 }}>
+              <strong style={{ fontSize: 13 }}>3 · Cobro en la tienda web</strong>
+              <div style={{ display: 'grid', gap: 6 }}>
+                <span style={{ fontSize: 12.5, fontWeight: 700 }}>Comprobante que entregas por los pedidos web</span>
+                <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
+                  {[['nota', 'Nota de venta'], ['boleta', 'Boleta electrónica'], ['factura', 'Factura electrónica']].map(([k, lbl]) => (
+                    <label key={k} style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 12.5, cursor: 'pointer' }}>
+                      <input type="checkbox" checked={comps.includes(k)} onChange={(e) => marcarComp(k, e.target.checked)}
+                        style={{ width: 16, height: 16, minHeight: 0, minWidth: 0, padding: 0, margin: 0, flex: 'none' }} />
+                      {lbl}
+                    </label>
+                  ))}
+                </div>
+                <p className="muted" style={{ margin: 0, fontSize: 11.5 }}>
+                  {comps.length === 1
+                    ? `El cliente no elige: recibe ${({ nota: 'una nota de venta', boleta: 'una boleta', factura: 'una factura' })[comps[0]]}.`
+                    : 'El cliente elige entre los marcados al hacer su pedido.'}
+                  {' '}Activa boleta y factura cuando tengas listo el envío a SUNAT (Comprobantes SUNAT).
+                </p>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 10 }}>
+                <Field label="Yape · número"><input value={pagos.yape?.numero || ''} onChange={(e) => setPago('yape', 'numero', e.target.value)} placeholder="9XX XXX XXX" inputMode="tel" /></Field>
+                <Field label="Yape · titular"><input value={pagos.yape?.titular || ''} onChange={(e) => setPago('yape', 'titular', e.target.value)} /></Field>
+                <Field label="Banco"><input value={pagos.transferencia?.banco || ''} onChange={(e) => setPago('transferencia', 'banco', e.target.value)} placeholder="BCP" /></Field>
+                <Field label="Número de cuenta"><input value={pagos.transferencia?.cuenta || ''} onChange={(e) => setPago('transferencia', 'cuenta', e.target.value)} inputMode="numeric" /></Field>
+                <Field label="CCI"><input value={pagos.transferencia?.cci || ''} onChange={(e) => setPago('transferencia', 'cci', e.target.value)} inputMode="numeric" /></Field>
+                <Field label="Titular de la cuenta"><input value={pagos.transferencia?.titular || ''} onChange={(e) => setPago('transferencia', 'titular', e.target.value)} /></Field>
+              </div>
+              <p className="muted" style={{ margin: 0, fontSize: 11.5 }}>Sin número de Yape, la tienda le pide al cliente que lo solicite por WhatsApp. El voucher se ve en «Pedidos web» al confirmar el pago.</p>
+            </div>
+          )}
         </div>
 
         {/* ── La puerta: enlace + QR ── */}
@@ -191,7 +238,7 @@ export default function VitrinaWebView({ toast: toastProp, currentUser }) {
             <>
               <div style={{ fontSize: 10.5, fontFamily: 'ui-monospace, Menlo, monospace', overflowWrap: 'anywhere', color: 'var(--muted,#64748b)' }}>{data.link}</div>
               <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap' }}>
-                <Button size="sm" onClick={() => window.open(data.link, '_blank', 'noopener,noreferrer')}>Ver mi página</Button>
+                <Button size="sm" onClick={() => window.open(esTienda && data.tienda_url ? data.tienda_url : data.link, '_blank', 'noopener,noreferrer')}>Ver mi página</Button>
                 <Button size="sm" onClick={() => { try { navigator.clipboard.writeText(data.link); aviso('Enlace copiado.', 'success'); } catch (e) { aviso('Cópialo a mano del recuadro.', 'warning'); } }}>Copiar</Button>
                 <Button size="sm" onClick={() => window.open(`${data.link}?cartel=1`, '_blank', 'noopener,noreferrer')}>Cartel para imprimir</Button>
               </div>
