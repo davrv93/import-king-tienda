@@ -821,7 +821,7 @@ async function vOrden(main, codigo, firma) {
           <h3>Comprobante de pago</h3>
           ${o.voucher
             ? (o.voucher_valido === false
-              ? `<p class="rep-pago-estado mal">La foto que subiste no parece un comprobante de pago${o.voucher_nota ? ` (${esc(o.voucher_nota)})` : ''}. Sube la captura de tu Yape o de tu transferencia.</p>`
+              ? `<p class="rep-pago-estado mal">Nuestro lector automático no reconoció un pago en la foto${o.voucher_nota ? ` (${esc(o.voucher_nota)})` : ''}. Si es la captura correcta, no hagas nada: la tienda la revisa. Si te equivocaste de foto, reemplázala.</p>`
               : `<p class="rep-pago-estado ok">Recibimos tu comprobante. ${o.puede_adjuntar ? 'Lo estamos validando; si te equivocaste de foto puedes reemplazarla.' : ''}</p>`)
             : `<p class="rep-pago-estado">Aún no adjuntaste tu comprobante. Paga ${soles(o.total)} y sube aquí la captura.</p>`}
           ${o.puede_adjuntar ? `

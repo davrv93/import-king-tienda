@@ -40,7 +40,9 @@ class LectorVoucher
         if (! $key) return null;
         foreach (array_filter([env('GEMINI_MODEL', 'gemini-3.1-flash-lite'), env('GEMINI_FALLBACK_MODEL', 'gemma-4-31b-it')]) as $modelo) {
             try {
-                $r = Http::timeout(60)->post(
+                // Corto a propósito: corre después de responder al cliente y no
+                // debe quedarse ocupando un worker de PHP si Google tarda.
+                $r = Http::connectTimeout(8)->timeout(25)->post(
                     "https://generativelanguage.googleapis.com/v1beta/models/{$modelo}:generateContent?key={$key}",
                     ['contents' => [['parts' => [
                         ['text' => self::PROMPT],
@@ -67,8 +69,22 @@ class LectorVoucher
         return null;
     }
 
-    /** Lee el voucher guardado de un pedido y graba el resultado. Devuelve el resultado o null. */
+    /**
+     * Lee el voucher guardado de un pedido y graba el resultado. Devuelve el resultado o null.
+     * NUNCA lanza: si la IA no responde, falla o devuelve algo raro, el pedido queda
+     * sin lectura (voucher_valido = null) y el cajero lo revisa a mano como siempre.
+     */
     public static function revisarPedido(int $pedidoId): ?array
+    {
+        try {
+            return self::revisar($pedidoId);
+        } catch (\Throwable $e) {
+            Log::warning("LectorVoucher pedido {$pedidoId}: " . $e->getMessage());
+            return null;
+        }
+    }
+
+    private static function revisar(int $pedidoId): ?array
     {
         $p = DB::table('wa_pedidos')->where('id', $pedidoId)->first();
         if (! $p || ! $p->yape_ruta || ! $p->yape_disco) return null;
@@ -79,7 +95,8 @@ class LectorVoucher
         }
         if (! $bin) return null;
         $l = self::leer($bin, $p->yape_mime ?: 'image/jpeg');
-        if (! $l) return null;
+        // Respuesta sin veredicto claro: no se graba nada (queda «sin lectura»).
+        if (! $l || $l['es_pago'] === null) return null;
         DB::table('wa_pedidos')->where('id', $pedidoId)->update([
             'yape_monto' => $l['es_pago'] ? $l['monto'] : null,
             'yape_nombre' => $l['es_pago'] ? $l['nombre'] : null,

@@ -565,9 +565,14 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
               )}
               {p.voucher_valido === false && (
                 <div style={{ marginTop: 8, border: '1.5px solid var(--danger-border)', background: 'var(--danger-bg)', borderRadius: 10, padding: '8px 11px', fontSize: 12 }}>
-                  <div style={{ fontWeight: 800, color: 'var(--danger)' }}>No parece un comprobante de pago</div>
+                  <div style={{ fontWeight: 800, color: 'var(--danger)' }}>La IA no reconoce un pago en esta foto</div>
                   {p.voucher_nota && <div className="muted" style={{ marginTop: 3 }}>{p.voucher_nota}</div>}
-                  <div className="muted" style={{ marginTop: 4 }}>Lectura automática (IA). Revisa con el cliente antes de confirmar.</div>
+                  <div className="muted" style={{ marginTop: 4 }}>Es solo una ayuda y puede equivocarse: mira la foto y tu app o banco. Puedes confirmar igual.</div>
+                </div>
+              )}
+              {p.captura && p.voucher_valido == null && p.yape_monto == null && (
+                <div className="muted" style={{ marginTop: 8, border: '1px dashed var(--line)', borderRadius: 10, padding: '7px 11px', fontSize: 12 }}>
+                  Sin lectura automática de este comprobante. Revisa la foto y tu app o banco antes de confirmar.
                 </div>
               )}
               {p.yape_monto != null && p.voucher_valido !== false && (
