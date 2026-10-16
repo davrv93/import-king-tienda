@@ -47,6 +47,31 @@ class WaPedidoController extends Controller
             $q->where('estado', $estado);
         }
 
+        // Buscador: número de orden (OV01-38, 38, 000038), cliente, teléfono,
+        // DNI/RUC o número de comprobante emitido.
+        $busca = trim((string) $request->query('q', ''));
+        if ($busca !== '') {
+            $dig = preg_replace('/\D/', '', $busca);
+            $prefijo = strtoupper((string) (DB::table('pedido_secuencias')->where('company_id', $tid)->value('prefijo') ?: 'OV01'));
+            if (preg_match('/^([A-Za-z]{2}\d{2})-0*(\d{1,9})$/', $busca, $m) && strtoupper($m[1]) === $prefijo) {
+                // «OV01-36» → OV01-000036
+                $q->where('codigo', \App\Support\Botica\PedidoCodigo::formato($m[1], (int) $m[2]));
+            } elseif ($dig !== '' && $dig === $busca && strlen($dig) <= 6) {
+                // Número corto: el n.º de orden, no un pedazo de teléfono.
+                $q->where('codigo', 'like', '%-' . str_pad(ltrim($dig, '0') ?: '0', 6, '0', STR_PAD_LEFT));
+            } else {
+                $like = '%' . mb_strtolower($busca) . '%';
+                $q->where(function ($w) use ($like, $dig, $busca) {
+                    $w->whereRaw('LOWER(COALESCE(nombre, \'\')) LIKE ?', [$like])
+                      ->orWhereRaw('LOWER(COALESCE(codigo, \'\')) LIKE ?', [$like])
+                      ->orWhereRaw('LOWER(COALESCE(nota, \'\')) LIKE ?', [$like])
+                      ->orWhereRaw('LOWER(COALESCE(items::text, \'\')) LIKE ?', [$like])
+                      ->orWhereIn('sale_id', DB::table('sales')->whereRaw('LOWER(number) LIKE ?', [$like])->select('id'));
+                    if (strlen($dig) >= 6) $w->orWhere('numero', 'like', "%{$dig}%")->orWhere('doc_cliente', 'like', "%{$dig}%");
+                });
+            }
+        }
+
         $pagina = $q->orderByDesc('id')->paginate(min(100, max(1, (int) $request->query('per_page', 25))));
 
         return response()->json([

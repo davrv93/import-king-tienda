@@ -76,6 +76,10 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
   const esTienda = ES_TIENDA();
   const filtros = esTienda ? FILTROS_TIENDA : FILTROS;
   const [filtro, setFiltro] = useState(esTienda ? 'web' : 'por_validar');
+  // Buscador: lo que se escribe y lo que de verdad se consulta (con pausa de 300 ms).
+  const [busca, setBusca] = useState('');
+  const [buscaQ, setBuscaQ] = useState('');
+  useEffect(() => { const t = setTimeout(() => setBuscaQ(busca.trim()), 300); return () => clearTimeout(t); }, [busca]);
   const [items, setItems] = useState([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -102,7 +106,8 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
     setLoading(true);
     try {
       const qs = new URLSearchParams({ page: String(pagina), per_page: '25' });
-      if (filtro) qs.set('estado', filtro);
+      if (filtro && !buscaQ) qs.set('estado', filtro);
+      if (buscaQ) qs.set('q', buscaQ);
       const r = await apiFetch(`/botica/wa-pedidos?${qs}`);
       setItems(asArray(r?.items)); setTotal(r?.total || 0);
       setPage(r?.page || 1); setLastPage(r?.last_page || 1);
@@ -110,7 +115,7 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
       setSinTabla(!!r?.sin_tabla);
     } catch (e) { aviso(e.message || 'No se pudo cargar los pedidos.', 'danger'); }
     finally { setLoading(false); }
-  }, [filtro, aviso]);
+  }, [filtro, buscaQ, aviso]);
 
   useEffect(() => { cargar(1); }, [cargar]);
 
@@ -306,7 +311,10 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
           </button>
         ))}
         <span style={{ flex: 1 }} />
-        <span className="muted" style={{ fontSize: 12, fontVariantNumeric: 'tabular-nums' }}>{intFmt(total)} pedidos</span>
+        <input type="search" value={busca} onChange={(e) => setBusca(e.target.value)}
+          placeholder="Buscar orden, cliente, teléfono, DNI o NV01-…" aria-label="Buscar órdenes"
+          style={{ flex: '0 1 300px', minWidth: 180, minHeight: 34 }} />
+        <span className="muted" style={{ fontSize: 12, fontVariantNumeric: 'tabular-nums' }}>{intFmt(total)} {esTienda ? 'órdenes' : 'pedidos'}{buscaQ ? ' · en todos los estados' : ''}</span>
       </div>
 
       {/* ── Lista ── */}
