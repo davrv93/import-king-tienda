@@ -89,6 +89,10 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
   const [accionando, setAccionando] = useState(false);
 
   const [config, setConfig] = useState(null);
+  // Tienda web: comprobantes habilitados (Tienda web → Cobro) y lo que el cajero
+  // elige al confirmar: tipo + documento del cliente.
+  const [compsTienda, setCompsTienda] = useState(['nota']);
+  const [emitir, setEmitir] = useState({ tipo: 'nota', doc: '', nombre: '' });
   const [trackId, setTrackId] = useState(null);    // pedido con el panel de seguimiento abierto
   const [tracking, setTracking] = useState(null);
   const [confAbierta, setConfAbierta] = useState(false);
@@ -119,11 +123,16 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
 
   useEffect(() => {
     apiFetch('/botica/wa-pedidos/config').then(setConfig).catch(() => {});
+    if (ES_TIENDA()) apiFetch('/botica/vitrina/config').then((r) => setCompsTienda(r?.config?.comprobantes?.length ? r.config.comprobantes : ['nota'])).catch(() => {});
   }, []);
 
   const abrirDetalle = async (id) => {
     setCargandoDet(true); setDetalle({ id });
-    try { setDetalle(await apiFetch(`/botica/wa-pedidos/${id}`)); }
+    try {
+      const d = await apiFetch(`/botica/wa-pedidos/${id}`);
+      setDetalle(d);
+      setEmitir({ tipo: d.comprobante_tipo && compsTienda.includes(d.comprobante_tipo) ? d.comprobante_tipo : compsTienda[0], doc: d.doc_cliente || '', nombre: d.nombre || '' });
+    }
     catch (e) { aviso(e.message || 'No se pudo abrir el pedido.', 'danger'); setDetalle(null); }
     finally { setCargandoDet(false); }
   };
@@ -132,17 +141,24 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
   const aceptar = async () => {
     if (! waCan('wa:validar')) { aviso('Tu rol no puede aceptar pedidos (wa:validar).', 'warning'); return; }
     const p = detalle;
+    if (p.estado === 'web') {
+      const doc = String(emitir.doc || '').replace(/\D/g, '');
+      if (emitir.tipo === 'factura' && doc.length !== 11) { aviso('La factura necesita el RUC del cliente (11 dígitos).', 'warning'); return; }
+      if (emitir.tipo === 'boleta' && Number(p.total) >= 700 && ![8, 11].includes(doc.length)) { aviso('Boleta desde S/ 700: SUNAT pide el DNI del cliente.', 'warning'); return; }
+    }
     const cuadra = p.yape_monto != null && Math.abs(p.yape_monto - p.total) < 0.1;
     const ok = await dialog.confirm({
       title: '¿Confirmar el pago y registrar la venta?',
       text: p.estado === 'web'
-        ? `Se creará la venta (${etiquetaComprobante(p.comprobante_tipo)}) por ${soles(p.total)} con pago ${PAGO[p.pago_metodo] || 'Yape'}. Confírmalo solo si ya ves el dinero en tu cuenta o en caja.`
+        ? `Se emitirá ${etiquetaComprobante(emitir.tipo)}${emitir.doc ? ` (${emitir.tipo === 'factura' ? 'RUC' : 'DNI'} ${emitir.doc})` : ''} por ${soles(p.total)} con pago ${PAGO[p.pago_metodo] || 'Yape'}. Confírmalo solo si ya ves el dinero en tu cuenta o en caja.`
         : `Se creará la venta (${etiquetaComprobante(p.comprobante_tipo)}) por ${soles(p.total)} con pago Yape y el comprobante saldrá al WhatsApp del cliente.${cuadra ? '' : ' Ojo: el monto de la captura no cuadra con el pedido.'}`,
     });
     if (!ok) return;
     setAccionando(true);
     try {
-      const r = await apiFetch(`/botica/wa-pedidos/${p.id}/validar`, { method: 'POST', body: { accion: 'aceptar' } });
+      const r = await apiFetch(`/botica/wa-pedidos/${p.id}/validar`, { method: 'POST', body: p.estado === 'web'
+        ? { accion: 'aceptar', comprobante_tipo: emitir.tipo, doc_cliente: emitir.doc, cliente_nombre: emitir.nombre }
+        : { accion: 'aceptar' } });
       const comp = r?.comprobante;
       const desp = r?.despacho;
       let msj = comp?.ok ? `Venta registrada y comprobante enviado al +${p.numero}.`
@@ -333,7 +349,9 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
                   <td>
                     {x.comprobante_numero
                       ? <strong style={{ fontFamily: 'ui-monospace, Menlo, monospace', fontSize: 12 }}>{x.comprobante_numero}</strong>
-                      : <span className="muted">{etiquetaComprobante(x.comprobante_tipo) ? `${etiquetaComprobante(x.comprobante_tipo)} · pendiente` : '—'}</span>}
+                      : refTumisoft(x.nota)
+                        ? <span style={{ fontFamily: 'ui-monospace, Menlo, monospace', fontSize: 12 }}>{refTumisoft(x.nota)} <span className="muted">(Tumisoft)</span></span>
+                        : <span className="muted">{x.estado === 'cancelado' || x.estado === 'rechazado' || x.estado === 'vencido' ? '—' : etiquetaComprobante(x.comprobante_tipo) ? `${etiquetaComprobante(x.comprobante_tipo)} · pendiente` : '—'}</span>}
                   </td>
                   <td><ChipEstado estado={x.estado} /></td>
                   <td>
@@ -376,7 +394,7 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
           <>
             <Button onClick={rechazar} disabled={accionando}>Rechazar</Button>
             <Button variant="primary" onClick={aceptar} disabled={accionando}>
-              {accionando ? 'Procesando…' : 'Aceptar: el dinero llegó'}
+              {accionando ? 'Procesando…' : esTienda && p.estado === 'web' ? `Confirmar pago y emitir ${etiquetaComprobante(emitir.tipo).toLowerCase()}` : 'Aceptar: el dinero llegó'}
             </Button>
           </>
         ) : p && p.estado === 'pagado' && p.modalidad === 'delivery' ? (
@@ -389,15 +407,15 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
           <Button variant="primary" onClick={() => { setDetalle(null); setTrackId(p.id); }}>Ver seguimiento</Button>
         ) : null}>
         {cargandoDet || !p?.estado ? <p className="muted">Cargando…</p> : (
-          <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(200px, 260px)', gap: 16 }}>
-            <div style={{ minWidth: 0, overflowX: 'auto' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(200px, 240px)', gap: 16 }}>
+            <div style={{ minWidth: 0 }}>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 10 }}>
                 <ChipEstado estado={p.estado} />
                 <span className="muted" style={{ fontSize: 12 }}>+{p.numero}{p.nombre ? ` · ${p.nombre}` : ''}{p.email ? ` · ${p.email}` : ''}</span>
               </div>
 
-              <table className="std-table">
-                <thead><tr><th>Producto</th><th style={{ textAlign: 'right' }}>Cant.</th><th style={{ textAlign: 'right' }}>Subtotal</th></tr></thead>
+              <table className="std-table" style={{ minWidth: 0, width: '100%', tableLayout: 'fixed' }}>
+                <thead><tr><th>Producto</th><th style={{ textAlign: 'right', width: 60 }}>Cant.</th><th style={{ textAlign: 'right', width: 110 }}>Subtotal</th></tr></thead>
                 <tbody>
                   {(p.items || []).map((it, i) => (
                     <tr key={i}>
@@ -427,6 +445,29 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
                 {p.sale_id && <div><strong>Comprobante:</strong> {p.comprobante_numero || `venta #${p.sale_id}`} (emitido)</div>}
                 {p.nota && <div className="muted" style={{ fontSize: 12 }}>{p.nota}</div>}
                 {p.rechazo_motivo && <div style={{ color: '#dc2626' }}><strong>Rechazo:</strong> {p.rechazo_motivo}</div>}
+                {esTienda && p.estado === 'web' && (
+                  <div style={{ marginTop: 10, border: '1.5px solid var(--primary-border)', background: 'var(--primary-bg)', borderRadius: 10, padding: '10px 12px', display: 'grid', gap: 8 }}>
+                    <strong style={{ fontSize: 12.5 }}>Convertir en</strong>
+                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                      {compsTienda.map((t) => (
+                        <button key={t} type="button" className={`pos-sale-chip ${emitir.tipo === t ? 'active' : ''}`} onClick={() => setEmitir({ ...emitir, tipo: t })}>
+                          {etiquetaComprobante(t)}
+                        </button>
+                      ))}
+                    </div>
+                    {emitir.tipo !== 'nota' && (
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                        <Field label={emitir.tipo === 'factura' ? 'RUC del cliente *' : `DNI del cliente${Number(p.total) >= 700 ? ' *' : ' (opcional)'}`}>
+                          <input inputMode="numeric" maxLength={11} value={emitir.doc} onChange={(e) => setEmitir({ ...emitir, doc: e.target.value.replace(/\D/g, '') })} />
+                        </Field>
+                        <Field label={emitir.tipo === 'factura' ? 'Razón social' : 'Nombre del cliente'}>
+                          <input value={emitir.nombre} onChange={(e) => setEmitir({ ...emitir, nombre: e.target.value })} />
+                        </Field>
+                      </div>
+                    )}
+                    {compsTienda.length === 1 && <span className="muted" style={{ fontSize: 11.5 }}>Solo {etiquetaComprobante(compsTienda[0]).toLowerCase()} está habilitada. Boleta y factura se activan en Tienda web → Cobro.</span>}
+                  </div>
+                )}
               </div>
             </div>
 
@@ -447,7 +488,19 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
               ) : (
                 <p className="muted" style={{ fontSize: 12, marginTop: 6 }}>{p.captura_error || 'Aún no hay captura.'}</p>
               )}
-              {p.yape_monto != null && (
+              {p.migrado && (
+                <div style={{ marginTop: 8, border: '1.5px solid var(--line)', background: 'var(--panel-2)', borderRadius: 10, padding: '7px 11px', fontSize: 12, fontWeight: 700 }}>
+                  Migrado del sistema anterior (Tumisoft)
+                </div>
+              )}
+              {p.voucher_valido === false && (
+                <div style={{ marginTop: 8, border: '1.5px solid var(--danger-border)', background: 'var(--danger-bg)', borderRadius: 10, padding: '8px 11px', fontSize: 12 }}>
+                  <div style={{ fontWeight: 800, color: 'var(--danger)' }}>No parece un comprobante de pago</div>
+                  {p.voucher_nota && <div className="muted" style={{ marginTop: 3 }}>{p.voucher_nota}</div>}
+                  <div className="muted" style={{ marginTop: 4 }}>Lectura automática (IA). Revisa con el cliente antes de confirmar.</div>
+                </div>
+              )}
+              {p.yape_monto != null && p.voucher_valido !== false && (
                 <div style={{ marginTop: 8, border: `1.5px solid ${cuadra ? 'rgba(0,166,81,.5)' : 'rgba(220,38,38,.5)'}`, borderRadius: 10, padding: '8px 11px', fontSize: 12 }}>
                   <div style={{ fontWeight: 800, color: cuadra ? '#00a651' : '#dc2626' }}>
                     Lectura: {soles(p.yape_monto)} {cuadra ? '· cuadra con el pedido' : `· NO cuadra (pedido ${soles(p.total)})`}
@@ -602,8 +655,14 @@ function EstadoChip({ ok, okTxt, malTxt }) {
   );
 }
 
+// Órdenes migradas de Tumisoft: el comprobante se emitió allá («convertido allí en NV01-32»).
+function refTumisoft(nota) {
+  const m = /convertido allí en ([A-Z0-9]+-\d+)/.exec(String(nota || ''));
+  return m ? m[1] : '';
+}
+
 function etiquetaComprobante(t) {
-  return t === 'boleta' ? 'Boleta' : t === 'factura' ? 'Factura' : t === 'nota' ? 'Ticket de venta' : t || '';
+  return t === 'boleta' ? 'Boleta' : t === 'factura' ? 'Factura' : t === 'nota' ? 'Nota de venta' : t || '';
 }
 
 function ConfigCampo({ label, valor, placeholder, onGuardar, guardando }) {

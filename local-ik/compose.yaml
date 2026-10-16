@@ -61,6 +61,9 @@ services:
       AWS_USE_PATH_STYLE_ENDPOINT: "true"
       PHP_FPM_MAX_CHILDREN: "4"
       GREENTER_INSTALL: "1"
+      # Lectura de vouchers con IA (LectorVoucher): clave de Botica Lima, solo en .env.
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: gemini-3.1-flash-lite
     volumes: ["../laravel:/var/www/html"]
     depends_on:
       postgres: {condition: service_healthy}

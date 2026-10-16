@@ -366,6 +366,10 @@ class TiendaController extends Controller
                 'yape_mime' => $vExt === 'pdf' ? 'application/pdf' : 'image/' . ($vExt === 'jpg' ? 'jpeg' : $vExt),
             ]);
         }
+        // La IA lee el voucher DESPUÉS de responder al cliente (no le hace esperar).
+        if ($disco && \App\Support\Botica\LectorVoucher::disponible()) {
+            app()->terminating(fn () => \App\Support\Botica\LectorVoucher::revisarPedido($id));
+        }
 
         $lineas = implode("\n", array_map(fn ($it) => "• {$it['qty']} × {$it['nombre']}", $items));
         return response()->json([

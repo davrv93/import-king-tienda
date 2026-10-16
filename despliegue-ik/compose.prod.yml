@@ -93,6 +93,9 @@ services:
       AWS_ENDPOINT: http://ik_garage:3900
       AWS_USE_PATH_STYLE_ENDPOINT: "true"
       GREENTER_INSTALL: "1"
+      # Lectura de vouchers con IA (LectorVoucher): clave de Botica Lima, solo en .env.
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: gemini-3.1-flash-lite
       TZ: UTC
     volumes:
       - ./laravel:/var/www/html

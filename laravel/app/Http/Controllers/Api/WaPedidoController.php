@@ -105,6 +105,29 @@ class WaPedidoController extends Controller
         }
         if ($accion !== 'aceptar') return response()->json(['message' => 'Acción no soportada.'], 422);
 
+        // Comprobante elegido al confirmar (tienda web): solo uno de los que la
+        // empresa habilitó, con su documento obligatorio. Se graba en el pedido
+        // antes de crear la venta.
+        if ($p->estado === 'web' && $request->filled('comprobante_tipo')) {
+            $cfgT = json_decode((string) \App\Support\GlobalSetting::get("vitrina.c{$tid}.json"), true) ?: [];
+            $permitidos = $cfgT['comprobantes'] ?? ['nota'];
+            $tipo = (string) $request->input('comprobante_tipo');
+            if (! in_array($tipo, $permitidos, true)) {
+                return response()->json(['message' => 'Ese comprobante no está habilitado para la tienda web.'], 422);
+            }
+            $doc = preg_replace('/\D/', '', (string) $request->input('doc_cliente', $p->doc_cliente ?? ''));
+            if ($tipo === 'factura' && strlen($doc) !== 11) {
+                return response()->json(['message' => 'La factura necesita el RUC del cliente (11 dígitos).'], 422);
+            }
+            if ($tipo === 'boleta' && (float) $p->total >= 700 && strlen($doc) !== 8 && strlen($doc) !== 11) {
+                return response()->json(['message' => 'Boleta desde S/ 700: SUNAT pide el DNI del cliente.'], 422);
+            }
+            $cambios = ['comprobante_tipo' => $tipo, 'doc_cliente' => $doc ?: null, 'updated_at' => now()];
+            if ($request->filled('cliente_nombre')) $cambios['nombre'] = mb_substr(trim((string) $request->input('cliente_nombre')), 0, 120);
+            DB::table('wa_pedidos')->where('id', $p->id)->update($cambios);
+            $p = DB::table('wa_pedidos')->where('id', $p->id)->first();
+        }
+
         $opts = $p->estado === 'web'
             ? ['desde_estado' => 'web', 'metodo' => self::metodoVenta($p->pago_metodo ?? null)]
             : [];
@@ -563,6 +586,9 @@ HTML;
             'delivery_hace_seg' => $p->delivery_actualizado_at ? max(0, now()->getTimestamp() - strtotime((string) $p->delivery_actualizado_at)) : null,
             'rechazo_motivo' => $p->rechazo_motivo,
             'nota' => $p->nota ?? null,
+            'voucher_valido' => isset($p->voucher_valido) ? (bool) $p->voucher_valido : null,
+            'voucher_nota' => $p->voucher_nota ?? null,
+            'migrado' => str_contains((string) ($p->nota ?? ''), 'migrado de Tumisoft'),
             'creado_at' => (string) $p->created_at, 'actualizado_at' => (string) $p->updated_at,
         ];
     }
