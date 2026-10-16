@@ -1,0 +1,68 @@
+    # >>> import-king >>>
+    # Import King (perfumería, pjgfarma): ~/import-king, compose `import-king`.
+    #   /import-king/          tienda web estática (/var/www/ik-tienda)
+    #   /import-king/sistema/  sistema interno (ik_tienda_frontend, 127.0.0.1:18520)
+    #   /import-king/api/      backend Laravel (ik_tienda_backend, 127.0.0.1:18521) con X-Tenant-Slug fijo
+    location = /import-king { return 301 /import-king/; }
+    location ^~ /import-king/api/ {
+        gzip on; gzip_comp_level 5; gzip_min_length 1024; gzip_vary on; gzip_proxied any;
+        gzip_types application/json text/plain;
+        rewrite ^/import-king/api/(.*)$ /api/$1 break;
+        proxy_pass http://127.0.0.1:18521;
+        proxy_http_version 1.1;
+        proxy_set_header X-Tenant-Slug import-king;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_read_timeout 300s;
+        client_max_body_size 20m;
+    }
+    location ^~ /import-king/oauth/ {
+        rewrite ^/import-king/oauth/(.*)$ /api/oauth/$1 break;
+        proxy_pass http://127.0.0.1:18521;
+        proxy_http_version 1.1;
+        proxy_set_header X-Tenant-Slug import-king;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto https;
+    }
+    location ^~ /import-king/cpe/ {
+        rewrite ^/import-king/cpe/(.*)$ /cpe/$1 break;
+        proxy_pass http://127.0.0.1:18521;
+        proxy_http_version 1.1;
+        proxy_set_header X-Tenant-Slug import-king;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto https;
+    }
+    location ^~ /import-king/storage/ {
+        rewrite ^/import-king/storage/(.*)$ /storage/$1 break;
+        proxy_pass http://127.0.0.1:18521;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto https;
+    }
+    location = /import-king/sistema { return 301 /import-king/sistema/; }
+    location ^~ /import-king/sistema/ {
+        rewrite ^/import-king/sistema/(.*)$ /$1 break;
+        proxy_pass http://127.0.0.1:18520;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto https;
+    }
+    location ^~ /import-king/assets/ {
+        root /var/www/ik-tienda;
+        gzip_static on;
+        add_header Cache-Control "public, max-age=31536000, immutable";
+        try_files $uri =404;
+    }
+    location ^~ /import-king/ {
+        root /var/www/ik-tienda;
+        add_header Cache-Control "no-cache";
+        try_files $uri /import-king/index.html;
+    }
+    # <<< import-king <<<

@@ -1,0 +1,5 @@
+# Frontend del sistema de Import King: la imagen de jmdboticas (nginx + 40-pjg-env.sh, que genera env.js en
+# runtime) con la SPA horneada para la base /import-king/sistema/ y el rubro perfumería.
+FROM localhost/pjg-frontend-jmdboticas:latest
+RUN cd /usr/share/nginx/html && find . -mindepth 1 -maxdepth 1 ! -name login -exec rm -rf {} +
+COPY dist/ /usr/share/nginx/html/

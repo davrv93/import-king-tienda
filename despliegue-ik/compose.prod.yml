@@ -1,0 +1,132 @@
+# Import King (perfumería) en el EC2 3.151.56.55 · https://jmd-learn.online/import-king/
+# Proyecto compose `import-king` en ~/import-king. Mismo esquema que ~/jmdboticas (Farmaconfianza):
+#   · backend = imagen localhost/pjg_backend:laravel12 con ./laravel montado (deploy de PHP = rsync, sin build);
+#   · frontend del sistema = imagen de jmdboticas (nginx + env.js en runtime) con el dist de /import-king/sistema/;
+#   · la tienda web es estática y la sirve el nginx del host desde /var/www/ik-tienda;
+#   · Garage propio para fotos y certificados (sin almacén, el disco s3 devuelve false y la foto se pierde);
+#   · programador por cron del host (/etc/cron.d/import-king-schedule), PJG_SCHEDULER_EXTERNO=1.
+# Secretos: SOLO en ./.env (600). Este archivo no lleva ninguno.
+
+name: import-king
+
+services:
+  ik_postgres:
+    image: postgres:15-alpine
+    container_name: ik_tienda_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      TZ: UTC
+    command: [postgres, -c, shared_buffers=64MB, -c, max_connections=30, -c, work_mem=8MB]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 60s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    mem_limit: 384m
+    networks: [ik]
+
+  ik_garage:
+    image: dxflrs/garage:v1.1.0
+    container_name: ik_tienda_garage
+    restart: unless-stopped
+    environment:
+      GARAGE_RPC_SECRET: ${GARAGE_RPC_SECRET}
+    volumes:
+      - ./garage.toml:/etc/garage.toml:ro
+      - garage_meta:/var/lib/garage/meta
+      - garage_data:/var/lib/garage/data
+    mem_limit: 192m
+    networks: [ik]
+
+  ik_backend:
+    image: localhost/pjg_backend:laravel12
+    container_name: ik_tienda_backend
+    restart: unless-stopped
+    depends_on: [ik_postgres, ik_garage]
+    ports:
+      - "127.0.0.1:18521:8000"
+    environment:
+      PJG_SCHEDULER_EXTERNO: "1"
+      PHP_FPM_MAX_CHILDREN: "4"
+      APP_NAME: "Import King"
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_KEY: ${APP_KEY}
+      APP_URL: https://jmd-learn.online/import-king
+      PUBLIC_APP_URL: https://jmd-learn.online/import-king
+      CACHE_DRIVER: file
+      CACHE_PREFIX: ik_cache
+      SESSION_COOKIE: ik_session
+      QUEUE_CONNECTION: sync
+      DB_CONNECTION: pgsql
+      DB_HOST: ik_postgres
+      DB_PORT: "5432"
+      DB_DATABASE: ${POSTGRES_DB}
+      DB_USERNAME: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      OAUTH_CLIENT_ID: ${OAUTH_CLIENT_ID}
+      OAUTH_CLIENT_SECRET: ${OAUTH_CLIENT_SECRET}
+      OAUTH_TOKEN_TTL_HOURS: "12"
+      DEFAULT_TENANT_SLUG: import-king
+      SUPERADMIN_KEY: ${SUPERADMIN_KEY}
+      SUNAT_MASTER_KEY: ${SUNAT_MASTER_KEY}
+      SUNAT_MODE: beta
+      GREENTER_MODE: beta
+      SUNAT_RUC: ""
+      MAIL_MAILER: log
+      EVOLUTION_URL: ""
+      EVOLUTION_API_KEY: ""
+      EVOLUTION_GO_URL: ""
+      EVOLUTION_GO_API_KEY: ""
+      QA_RUNNER_ENABLED: "false"
+      FILESYSTEM_DRIVER: s3
+      AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY:-}
+      AWS_SECRET_ACCESS_KEY: ${S3_SECRET_KEY:-}
+      AWS_DEFAULT_REGION: us-east-1
+      AWS_BUCKET: ik-tienda
+      AWS_ENDPOINT: http://ik_garage:3900
+      AWS_USE_PATH_STYLE_ENDPOINT: "true"
+      GREENTER_INSTALL: "1"
+      TZ: UTC
+    volumes:
+      - ./laravel:/var/www/html
+      - storage_app:/var/www/html/storage/app
+    mem_limit: 1g
+    networks: [ik]
+
+  ik_frontend:
+    image: localhost/ik-frontend-sistema:latest
+    container_name: ik_tienda_frontend
+    restart: unless-stopped
+    depends_on: [ik_backend]
+    ports:
+      - "127.0.0.1:18520:80"
+    environment:
+      VITE_PUBLIC_BASE: /import-king/sistema/
+      VITE_API_BASE_URL: /import-king/api
+      VITE_API_UPSTREAM: ik_tienda_backend:8000
+      VITE_OAUTH_CLIENT_ID: ${OAUTH_CLIENT_ID}
+      VITE_OAUTH_CLIENT_SECRET: ${OAUTH_CLIENT_SECRET}
+      VITE_SUPERADMIN_URL: ""
+      VITE_BUSINESS_MODE: perfumeria
+      # El login Qwik de la imagen base no conoce el rubro perfumería: se usa
+      # el login React del propio build.
+      LOGIN_QWIK: "0"
+    mem_limit: 64m
+    networks: [ik]
+
+volumes:
+  pgdata:
+  storage_app:
+  garage_meta:
+  garage_data:
+
+networks:
+  ik:
+    name: import_king_net
