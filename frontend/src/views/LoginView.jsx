@@ -1159,7 +1159,7 @@ function LoginView({ onLogin, preloadedCompany = null, onBackToAdmin = null, dar
             <form onSubmit={submit}>
               {/* Email */}
               <div className="lv-field">
-                <label className="lv-label">{institutionalLogin.enabled ? institutionalLogin.label : 'Correo electrónico'}</label>
+                <label className="lv-label">{institutionalLogin.enabled ? institutionalLogin.label : 'Usuario o correo'}</label>
                 <div className="lv-input-wrap">
                   <input
                     className="lv-input lv-input-noicon"
@@ -1168,7 +1168,7 @@ function LoginView({ onLogin, preloadedCompany = null, onBackToAdmin = null, dar
                     onChange={e => setEmail(e.target.value)}
                     autoComplete={institutionalLogin.autocomplete}
                     inputMode={institutionalLogin.type === 'document' ? 'numeric' : 'text'}
-                    placeholder={institutionalLogin.enabled ? institutionalLogin.placeholder : 'usuario@empresa.pe'}
+                    placeholder={institutionalLogin.enabled ? institutionalLogin.placeholder : 'usuario o correo'}
                   />
                 </div>
               </div>

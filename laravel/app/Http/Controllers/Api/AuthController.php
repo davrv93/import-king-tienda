@@ -28,8 +28,17 @@ class AuthController extends Controller
             return response()->json(['error' => 'invalid_client', 'error_description' => 'Cliente OAuth inválido.'], 401);
         }
 
-        $username = (string) $request->input('username', $request->input('email', ''));
+        $username = trim((string) $request->input('username', $request->input('email', '')));
         $password = (string) $request->input('password', '');
+        // Usuario sin «@» (p. ej. «admin»): se completa con el dominio de la
+        // empresa del tenant, así se entra con o sin correo. El correo guardado
+        // sigue siendo el único identificador: no cambia nada en la tabla.
+        if ($username !== '' && ! str_contains($username, '@')) {
+            // /oauth/token no pasa por el middleware tenant: el slug viene en la
+            // cabecera que pone nginx (o DEFAULT_TENANT_SLUG en local).
+            $slug = strtolower(trim((string) ($request->header('X-Tenant-Slug') ?: env('DEFAULT_TENANT_SLUG', ''))));
+            if ($slug !== '') $username .= '@' . $slug . '.pe';
+        }
 
         // ── Resolver tenant para filtrar usuarios por compañía ────────────────
         $companyId = null;
