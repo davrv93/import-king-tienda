@@ -455,8 +455,8 @@ button.chip { background: transparent; color: var(--tinta); cursor: pointer; }
 .marca { color: var(--oro-2); }
 
 .heroe {
-  position: relative; min-height: 100svh; display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; justify-items: center; gap: clamp(22px, 4vh, 44px);
-  padding: calc(var(--top-h) + 3vh) 0 5vh; overflow: hidden; isolation: isolate; text-align: center;
+  position: relative; min-height: 100svh; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; justify-items: center; gap: clamp(14px, 3vh, 30px);
+  padding: calc(var(--top-h) + 2vh) 0 3vh; overflow: hidden; isolation: isolate; text-align: center;
   background:
     radial-gradient(60% 60% at 50% 70%, var(--resplandor), transparent 70%),
     radial-gradient(80% 60% at 10% 100%, var(--resplandor-2), transparent 70%),
@@ -475,9 +475,10 @@ button.chip { background: transparent; color: var(--tinta); cursor: pointer; }
   font: 700 clamp(160px, 30vw, 460px)/1 var(--arabe); color: var(--oro); opacity: .07; pointer-events: none; white-space: nowrap;
 }
 .heroe-txt { position: relative; max-width: 900px; padding: 0 var(--gutter); display: grid; justify-items: center; }
-.heroe .titular.gigante { font-size: clamp(38px, 5.4vw, 84px); line-height: .98; }
+.heroe .titular.gigante { font-size: clamp(36px, 5vw, 76px); line-height: .98; }
 .heroe .bajada { margin-inline: auto; }
-.heroe .heroe-cta { justify-content: center; margin-top: 24px; }
+.heroe .heroe-cta { justify-content: center; margin-top: 16px; }
+.heroe .bajada { margin-top: 12px; }
 .heroe .bajada { color: var(--tinta-2); }
 .heroe-nicho { display: grid; justify-items: center; gap: 18px; }
 .nicho {
@@ -572,14 +573,14 @@ body.bolsa-abierta .flota-cat { transform: translate(-50%, 160%); }
 .carrusel { position: relative; width: 100%; min-width: 0; }
 .car-pista {
   display: flex; gap: clamp(16px, 2.4vw, 34px); overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
-  padding: 18px calc(50% - clamp(160px, 16vw, 225px) / 2) 10px; outline: none;
+  padding: 8px calc(50% - clamp(160px, 17vw, 250px) / 2) 6px; outline: none;
 }
 .car-pista::-webkit-scrollbar { display: none; }
-.car-item { flex: 0 0 clamp(160px, 16vw, 225px); scroll-snap-align: center; display: grid; gap: 10px; justify-items: center; text-align: center;
+.car-item { flex: 0 0 clamp(160px, 17vw, 250px); scroll-snap-align: center; display: grid; gap: 10px; justify-items: center; text-align: center;
   transform: scale(.84); opacity: .55; transition: transform .7s var(--ease), opacity .7s var(--ease); }
 .car-item.activo { transform: scale(1); opacity: 1; }
-.car-item .nicho { width: 100%; animation: none; }
-.car-txt { display: grid; gap: 2px; }
+.car-item .nicho { width: 100%; aspect-ratio: 1; animation: none; }
+.car-txt { display: grid; gap: 1px; }
 .car-txt small { font: 500 10px/1.6 var(--sans); letter-spacing: .24em; text-transform: uppercase; color: var(--oro-2); }
 .car-txt b { font: 400 clamp(16px, 1.4vw, 20px)/1.2 var(--didone); }
 .car-item .card-comprar { opacity: 0; transition: opacity .4s; }
@@ -589,8 +590,8 @@ body.bolsa-abierta .flota-cat { transform: translate(-50%, 160%); }
   border: 1px solid color-mix(in srgb, var(--oro) 60%, transparent); background: color-mix(in srgb, var(--papel) 80%, transparent);
   color: var(--tinta); font: 300 26px/1 var(--didone); cursor: pointer; backdrop-filter: blur(6px);
 }
-.car-flecha.izq { left: max(12px, calc(50% - clamp(160px, 16vw, 225px) * 1.95)); }
-.car-flecha.der { right: max(12px, calc(50% - clamp(160px, 16vw, 225px) * 1.95)); }
+.car-flecha.izq { left: max(12px, calc(50% - clamp(160px, 17vw, 250px) * 1.95)); }
+.car-flecha.der { right: max(12px, calc(50% - clamp(160px, 17vw, 250px) * 1.95)); }
 .car-flecha:hover { background: var(--oro); color: #140f09; }
 @media (max-width: 720px) {
   .car-pista { padding-inline: calc(50% - 31vw); }
