@@ -614,6 +614,10 @@ HTML;
             'voucher_valido' => isset($p->voucher_valido) ? (bool) $p->voucher_valido : null,
             'voucher_nota' => $p->voucher_nota ?? null,
             'migrado' => str_contains((string) ($p->nota ?? ''), 'migrado de Tumisoft'),
+            // Página pública de la orden (la del cliente): va en el QR del ticket.
+            'url_orden' => ($p->codigo ?? null) && ($base = rtrim((string) env('PUBLIC_APP_URL', ''), '/')) !== ''
+                ? $base . '/orden/' . $p->codigo . '?k=' . \App\Http\Controllers\Api\TiendaController::firmaOrden((int) $p->company_id, (string) $p->codigo)
+                : null,
             'creado_at' => (string) $p->created_at, 'actualizado_at' => (string) $p->updated_at,
         ];
     }

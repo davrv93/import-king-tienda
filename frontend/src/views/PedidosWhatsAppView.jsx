@@ -11,6 +11,8 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { apiFetch, asArray, Button, Field, intFmt, Modal, useDialog, useToast } from '../core/shared.jsx';
 import { usePermission } from '../core/permissions.js';
 import { getActiveVertical } from '../verticals/index.js';
+import { buildOrdenTicketHTML, openPrintWindow } from '../core/impresion.js';
+import { getTicketCfg } from '../core/shared.jsx';
 
 const soles = (v) => 'S/ ' + Number(v || 0).toFixed(2);
 const NAVY = '#0d2340';
@@ -364,6 +366,7 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
                   <td><ChipEstado estado={x.estado} /></td>
                   <td>
                     <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                      {esTienda && <Button size="sm" onClick={() => imprimirOrden(x)} title="Imprimir el ticket de la orden">Ticket</Button>}
                       <Button size="sm" variant={x.estado === 'por_validar' || (esTienda && x.estado === 'web') ? 'primary' : undefined} onClick={() => abrirDetalle(x.id)}>
                         {x.estado === 'por_validar' || (esTienda && x.estado === 'web') ? 'Confirmar pago' : 'Ver'}
                       </Button>
@@ -400,6 +403,7 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
       <Modal open={!!p} width="lg" title={p ? `Pedido ${p.codigo || `WA-${p.id}`}` : ''} onClose={accionando ? undefined : () => setDetalle(null)}
         footer={p && (p.estado === 'por_validar' || (esTienda && p.estado === 'web')) ? (
           <>
+            {esTienda && <Button onClick={() => imprimirOrden(p)}>Ticket</Button>}
             <Button onClick={rechazar} disabled={accionando}>Rechazar</Button>
             <Button variant="primary" onClick={aceptar} disabled={accionando}>
               {accionando ? 'Procesando…' : esTienda && p.estado === 'web' ? `Confirmar pago y emitir ${etiquetaComprobante(emitir.tipo).toLowerCase()}` : 'Aceptar: el dinero llegó'}
@@ -661,6 +665,15 @@ function EstadoChip({ ok, okTxt, malTxt }) {
       {ok ? okTxt : malTxt}
     </span>
   );
+}
+
+// Ticket de la orden: mismo formato que el ticket de venta, con el logo de la empresa.
+function imprimirOrden(o) {
+  const cfg = getTicketCfg();
+  return openPrintWindow(`Orden ${o.codigo}`, buildOrdenTicketHTML(o, cfg, {
+    comprobante: o.comprobante_numero || refTumisoft(o.nota),
+    urlOrden: o.url_orden || '',
+  }), cfg);
 }
 
 // Órdenes migradas de Tumisoft: el comprobante se emitió allá («convertido allí en NV01-32»).

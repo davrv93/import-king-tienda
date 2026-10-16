@@ -524,6 +524,66 @@ function buildQuoteTicketHTML(quote, cfg) {
   </main>`;
 }
 
+/* ── Ticket de ORDEN DE VENTA (tienda web) ───────────────────────────────
+   Mismo formato que el ticket de venta (cabecera con logo, líneas, totales y
+   QR), para entregar o adjuntar la orden. Es documento INTERNO: no lleva RUC
+   ni pretende ser comprobante; si la orden ya se convirtió, muestra el número
+   del comprobante que se emitió. */
+function buildOrdenTicketHTML(orden, cfg, extra = {}) {
+  const m = (n) => `S/ ${Number(n || 0).toFixed(2)}`;
+  const items = Array.isArray(orden.items) ? orden.items : [];
+  const fecha = orden.creado_at ? new Date(String(orden.creado_at).replace(' ', 'T')) : null;
+  const estados = { web: 'POR CONFIRMAR PAGO', por_validar: 'POR CONFIRMAR PAGO', pagado: 'PAGADO', en_camino: 'EN CAMINO', por_recoger: 'POR RECOGER', entregado: 'ENTREGADO', cancelado: 'ANULADO', rechazado: 'RECHAZADO', vencido: 'VENCIDO' };
+  const pagos = { yape: 'Yape', plin: 'Plin', transferencia: 'Transferencia', efectivo: 'Efectivo' };
+  const cab = `<div class="center">
+    ${logoParaTicket(cfg) ? `<div class="ticket-logo"><img src="${logoParaTicket(cfg)}" alt="Logo" style="max-width:140px;max-height:80px;object-fit:contain;margin-bottom:4px"></div>` : ''}
+    ${cfg.nombreComercial ? `<div class="big">${htmlEscape(cfg.nombreComercial)}</div>` : ''}
+    ${cfg.direccion ? `<div class="small">${htmlEscape(cfg.direccion)}</div>` : ''}
+    ${cfg.telefono ? `<div class="small">WhatsApp: ${htmlEscape(cfg.telefono)}</div>` : ''}
+  </div>`;
+  return `<main class="ticket">
+    ${cab}
+    <hr class="line">
+    <div class="center">
+      <div class="badge-tipo">ORDEN DE VENTA</div>
+      <div class="big">${htmlEscape(orden.codigo || '')}</div>
+      <div class="small bold">${htmlEscape(estados[orden.estado] || String(orden.estado || '').toUpperCase())}</div>
+    </div>
+    <hr class="line">
+    <table>
+      <tr><td>Fecha</td><td class="right bold">${fecha && !Number.isNaN(fecha.getTime()) ? htmlEscape(fecha.toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short' })) : ''}</td></tr>
+      <tr><td>Cliente</td><td class="right bold">${htmlEscape(orden.nombre || 'Cliente')}</td></tr>
+      ${orden.doc_cliente ? `<tr><td>${String(orden.doc_cliente).length === 11 ? 'RUC' : 'DNI'}</td><td class="right">${htmlEscape(orden.doc_cliente)}</td></tr>` : ''}
+      ${orden.numero ? `<tr><td>Celular</td><td class="right">${htmlEscape(String(orden.numero).replace(/^51/, ''))}</td></tr>` : ''}
+      <tr><td>Entrega</td><td class="right">${orden.modalidad === 'delivery' ? 'Delivery' : 'Recojo en tienda'}</td></tr>
+      ${orden.modalidad === 'delivery' && orden.direccion_texto ? `<tr><td colspan="2" class="small">${htmlEscape(orden.direccion_texto)}</td></tr>` : ''}
+      ${orden.pago_metodo ? `<tr><td>Pago</td><td class="right">${htmlEscape(pagos[orden.pago_metodo] || orden.pago_metodo)}</td></tr>` : ''}
+    </table>
+    <hr class="line">
+    <table>
+      <thead><tr><th>Producto</th><th class="right">Cant.</th><th class="right">P.Unit</th><th class="right">Importe</th></tr></thead>
+      <tbody>
+        ${items.map((it) => `<tr class="items">
+          <td><b>${htmlEscape(it.nombre || '')}</b></td>
+          <td class="right">${htmlEscape(String(it.qty ?? ''))}</td>
+          <td class="right" style="white-space:nowrap">${Number(it.precio || 0).toFixed(2)}</td>
+          <td class="right bold" style="white-space:nowrap">${Number(it.subtotal ?? Number(it.qty || 0) * Number(it.precio || 0)).toFixed(2)}</td>
+        </tr>`).join('')}
+      </tbody>
+    </table>
+    <hr class="line">
+    <table>
+      <tr class="total-row"><td>TOTAL</td><td class="right">${m(orden.total)}</td></tr>
+    </table>
+    ${extra.comprobante ? `<hr class="line"><div class="center small">Comprobante emitido: <b>${htmlEscape(extra.comprobante)}</b></div>` : ''}
+    ${extra.urlOrden ? `<hr class="line"><div class="center">${qrSvg(extra.urlOrden, 110)}<div class="small">Sigue tu orden escaneando el código</div></div>` : ''}
+    <hr class="line">
+    <div class="center small">Orden de venta · documento interno, no es comprobante SUNAT.</div>
+    <div class="center small" style="margin-top:4px">Gracias por tu compra</div>
+    ${buildTicketFooterHTML()}
+  </main>`;
+}
+
 /* ── Cotización / Venta pendiente en A4 ──────────────────────────────────
    Documento de página completa (@page A4): logo e identidad de la empresa
    emisora, datos del cliente y el detalle completo con totales. Es el mismo
@@ -1017,6 +1077,7 @@ export {
   buildCompanyHeaderHTML,
   buildTicketFooterHTML,
   buildQuoteTicketHTML,
+  buildOrdenTicketHTML,
   buildQuoteA4HTML,
   publicQuoteUrl,
   publicSaleUrl,
