@@ -294,7 +294,8 @@ async function vInicio(main) {
   const todos = nuevos.items;
   recordar(todos); recordar(dest.items);
   // Estrella de la portada: el primer destacado; si no hay, el más caro con foto.
-  const conFoto = todos.filter((p) => p.img && p.stock > 0);
+  // Con foto, primero los que hay en stock (si aún no se cargó stock, igual hay portada).
+  const conFoto = todos.filter((p) => p.img).sort((a, b) => (b.stock > 0) - (a.stock > 0));
   const estrellas = (dest.items.filter((p) => p.img).length ? dest.items.filter((p) => p.img) : [...conFoto].sort((a, b) => b.precio - a.precio)).slice(0, 3);
   const heroe = estrellas[0];
   const lineas = [...new Set(todos.map((p) => (p.nombre.match(/^(Club de Nuit|Odyssey|[A-Z][a-z]+)/) || [])[0]).filter(Boolean))];
