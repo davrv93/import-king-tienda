@@ -44,6 +44,7 @@ const FILTROS_TIENDA = [
   ['en_camino', 'En camino'],
   ['entregado', 'Entregados'],
   ['vencido', 'Vencidos'],
+  ['cancelado', 'Anulados'],
   ['rechazado', 'Rechazados'],
   ['', 'Todos'],
 ];
@@ -253,7 +254,7 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
       {/* ── Cabecera ── */}
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 14, flexWrap: 'wrap', marginBottom: 12 }}>
         <div style={{ minWidth: 0, flex: '1 1 260px' }}>
-          <h2 style={{ borderLeft: `4px solid ${NAVY}`, paddingLeft: 9, margin: 0, fontSize: 18 }}>{esTienda ? 'Pedidos web' : 'Pedidos WhatsApp'}</h2>
+          <h2 style={{ borderLeft: `4px solid ${NAVY}`, paddingLeft: 9, margin: 0, fontSize: 18 }}>{esTienda ? 'Órdenes' : 'Pedidos WhatsApp'}</h2>
           <p className="muted" style={{ margin: '3px 0 0 13px', fontSize: 12.5 }}>
             {esTienda
               ? 'Cada compra de la tienda llega con su número de orden. Confirma el pago y se emite la nota de venta, boleta o factura que pidió el cliente.'
@@ -329,7 +330,11 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
                   <td style={{ textAlign: 'right', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{x.total != null ? soles(x.total) : '—'}</td>
                   <td>{x.modalidad === 'delivery' ? 'Delivery' : x.modalidad === 'recojo' ? 'Recojo' : <span className="muted">—</span>}</td>
                   {esTienda && <td>{PAGO[x.pago_metodo] || <span className="muted">—</span>}</td>}
-                  <td>{etiquetaComprobante(x.comprobante_tipo) || <span className="muted">—</span>}</td>
+                  <td>
+                    {x.comprobante_numero
+                      ? <strong style={{ fontFamily: 'ui-monospace, Menlo, monospace', fontSize: 12 }}>{x.comprobante_numero}</strong>
+                      : <span className="muted">{etiquetaComprobante(x.comprobante_tipo) ? `${etiquetaComprobante(x.comprobante_tipo)} · pendiente` : '—'}</span>}
+                  </td>
                   <td><ChipEstado estado={x.estado} /></td>
                   <td>
                     <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
@@ -419,7 +424,8 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
                   {p.direccion_texto && <span className="muted"> · {p.direccion_texto}</span>}
                 </div>
                 <div><strong>Comprobante:</strong> {etiquetaComprobante(p.comprobante_tipo)}{p.doc_cliente ? ` · ${p.comprobante_tipo === 'factura' ? 'RUC' : 'DNI'} ${p.doc_cliente}` : ''}</div>
-                {p.sale_id && <div><strong>Venta:</strong> #{p.sale_id} (registrada)</div>}
+                {p.sale_id && <div><strong>Comprobante:</strong> {p.comprobante_numero || `venta #${p.sale_id}`} (emitido)</div>}
+                {p.nota && <div className="muted" style={{ fontSize: 12 }}>{p.nota}</div>}
                 {p.rechazo_motivo && <div style={{ color: '#dc2626' }}><strong>Rechazo:</strong> {p.rechazo_motivo}</div>}
               </div>
             </div>

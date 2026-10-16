@@ -35,7 +35,7 @@ export const PERFUMERIA = {
     { id: 'pf_home',      view: 'dashboard',          icon: '✨', label: 'Inicio',              group: 'Tienda' },
     { id: 'pf_pos',       view: 'pos',                icon: '🛍️', label: 'Punto de venta',      group: 'Tienda' },
     { id: 'pf_cash',      view: 'cash',               icon: '💵', label: 'Caja',                group: 'Tienda' },
-    { id: 'pf_orders',    view: 'wa_pedidos',         icon: '📦', label: 'Pedidos web',         group: 'Tienda' },
+    { id: 'pf_orders',    view: 'wa_pedidos',         icon: '📦', label: 'Órdenes',             group: 'Tienda' },
     { id: 'pf_vitrina',   view: 'vitrina_web',        icon: '🪞', label: 'Tienda web',          group: 'Tienda' },
     { id: 'pf_products',  view: 'catalog',            icon: '🧴', label: 'Perfumes',            group: 'Catálogo' },
     { id: 'pf_inventory', view: 'inventory',          icon: '🗃️', label: 'Stock',               group: 'Catálogo' },

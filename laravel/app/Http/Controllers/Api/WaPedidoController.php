@@ -557,9 +557,12 @@ HTML;
             'yape_nombre' => $p->yape_nombre, 'yape_operacion' => $p->yape_operacion, 'yape_fecha' => $p->yape_fecha,
             'tiene_captura' => (bool) $p->yape_ruta,
             'sale_id' => $p->sale_id ? (int) $p->sale_id : null,
+            // Número del comprobante emitido (NV01-000003, B001-…): la lista lo muestra.
+            'comprobante_numero' => $p->sale_id ? (string) (DB::table('sales')->where('id', $p->sale_id)->value('number') ?? '') : null,
             'delivery_numero' => $p->delivery_numero,
             'delivery_hace_seg' => $p->delivery_actualizado_at ? max(0, now()->getTimestamp() - strtotime((string) $p->delivery_actualizado_at)) : null,
             'rechazo_motivo' => $p->rechazo_motivo,
+            'nota' => $p->nota ?? null,
             'creado_at' => (string) $p->created_at, 'actualizado_at' => (string) $p->updated_at,
         ];
     }
