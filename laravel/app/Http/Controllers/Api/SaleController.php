@@ -73,6 +73,10 @@ class SaleController extends Controller
         // Candado de caja: una caja abierta pertenece al usuario que la abrió.
         // Dos usuarios distintos NO pueden operar la misma caja a la vez.
         $currentUserId = $this->userId($request);
+        // Nota de venta de una orden web: si la única caja abierta es de otro
+        // usuario, la venta va sin caja en vez de bloquearse.
+        $esNotaWeb = $request->boolean('sin_caja') && in_array((string) $request->input('document_type'), ['nota', 'nota_venta'], true);
+        if ($esNotaWeb && $cash && $cash->user_id && $currentUserId && (int) $cash->user_id !== (int) $currentUserId) $cash = null;
         if ($cash && $cash->user_id && $currentUserId && (int) $cash->user_id !== (int) $currentUserId) {
             return response()->json([
                 'message' => 'Esta caja está siendo operada por ' . ($cash->opened_by_name ?: 'otro usuario') . '. Abre tu propia caja para vender.',

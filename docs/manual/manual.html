@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Manual de uso · Import King</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400..700&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+  @page { size: A4; margin: 14mm 14mm 16mm; }
+  :root { --tinta:#1d160e; --gris:#6f6455; --oro:#9a7836; --oro-suave:#f5ecdb; --linea:#e6dccb; --verde:#0b7a55; --amarillo:#b7791f; --rojo:#b42318; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:400 11pt/1.55 Inter, system-ui, sans-serif; color:var(--tinta); }
+  h1,h2,h3 { font-family:'Bodoni Moda', Georgia, serif; font-weight:500; margin:0; }
+  .portada { height: 262mm; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; gap:10mm; break-after: page;
+    background: linear-gradient(175deg,#faf4e9 0%,#f3e8d4 55%,#ecdcbd 100%); border:1px solid var(--linea); }
+  .portada img { width: 42mm; }
+  .portada h1 { font-size: 34pt; line-height:1.05; }
+  .portada .sub { font-size: 12pt; color: var(--gris); max-width: 120mm; }
+  .portada .urls { font-size: 10pt; display:grid; gap:2mm; }
+  .portada .urls b { color: var(--oro); font-weight:600; letter-spacing:.06em; text-transform:uppercase; font-size:8.5pt; }
+  .eyebrow { font: 600 8.5pt/1 Inter; letter-spacing:.22em; text-transform:uppercase; color:var(--oro); }
+  .parte { break-before: page; }
+  .parte > header { border-bottom: 2px solid var(--tinta); padding-bottom: 4mm; margin-bottom: 6mm; }
+  .parte > header h2 { font-size: 24pt; margin-top: 2mm; }
+  .parte > header p { margin: 2mm 0 0; color: var(--gris); }
+  .paso { display:grid; grid-template-columns: 1fr 1fr; gap: 6mm; align-items:start; margin-bottom: 5mm; break-inside: avoid; }
+  .paso.ancho { grid-template-columns: 1fr; gap: 3mm; }
+  .paso .num { display:inline-grid; place-items:center; width:8mm; height:8mm; border-radius:50%; background:var(--tinta); color:#fff; font:600 10pt Inter; margin-bottom:2mm; }
+  .paso h3 { font-size: 15pt; margin: 0 0 2mm; }
+  .paso p { margin: 0 0 2mm; }
+  .paso ul { margin: 0; padding-left: 5mm; }
+  .paso li { margin-bottom: 1mm; }
+  .fotos { display:flex; gap:4mm; justify-content:center; }
+  .fotos img.cel { width: 43mm; border:1px solid var(--linea); border-radius: 4mm; }
+  .fotos img.pc { width: 100%; max-width: 148mm; border:1px solid var(--linea); border-radius: 2mm; }
+  .fotos img.tk { width: 60mm; border:1px solid var(--linea); }
+  .nota { background: var(--oro-suave); border-left: 3px solid var(--oro); padding: 3mm 4mm; font-size: 10pt; margin: 2mm 0; }
+  .sem { display:inline-flex; align-items:center; gap:1.5mm; margin-right:4mm; font-weight:600; }
+  .sem i { width:3mm; height:3mm; border-radius:50%; display:inline-block; }
+  table.faq { width:100%; border-collapse:collapse; font-size:10pt; }
+  table.faq td { border-bottom:1px solid var(--linea); padding: 3mm 2mm; vertical-align: top; }
+  table.faq td:first-child { width: 60mm; font-weight:600; }
+  .pie { margin-top: 8mm; padding-top: 3mm; border-top: 1px solid var(--linea); color: var(--gris); font-size: 9pt; text-align:center; }
+</style>
+</head>
+<body>
+
+<section class="portada">
+  <img src="img/logo.png" alt="Import King">
+  <div>
+    <div class="eyebrow">Manual de uso</div>
+    <h1>Comprar en la tienda web<br>y validar los pagos</h1>
+  </div>
+  <p class="sub">Parte 1: cómo el cliente elige su perfume, paga y adjunta su voucher.<br>Parte 2: cómo el equipo de Import King revisa la orden, confirma el pago y emite la nota de venta.</p>
+  <div class="urls">
+    <div><b>Tienda</b><br>jmd-learn.online/import-king</div>
+    <div><b>Sistema</b><br>jmd-learn.online/import-king/sistema</div>
+  </div>
+  <p class="sub" style="font-size:9.5pt">Octubre 2026</p>
+</section>
+
+<!-- ═══════════════ PARTE 1 · CLIENTE ═══════════════ -->
+<section class="parte">
+  <header>
+    <div class="eyebrow">Parte 1 · Para el cliente</div>
+    <h2>Elegir un perfume y enviar el pago</h2>
+    <p>Todo se hace desde el celular, sin crear cuenta. Al final el cliente recibe su número de orden (por ejemplo OV01-000039).</p>
+  </header>
+
+  <div class="paso">
+    <div>
+      <span class="num">1</span>
+      <h3>Entrar a la tienda</h3>
+      <p>Abrir <b>jmd-learn.online/import-king</b>. Arriba aparecen los perfumes destacados: se pasan deslizando o con las flechas.</p>
+      <p>Abajo hay una barra fija con tres apartados:</p>
+      <ul><li><b>Inicio</b>: la portada.</li><li><b>Catálogo</b>: las marcas y todos los perfumes.</li><li><b>Pedidos</b>: las órdenes que hiciste desde ese celular.</li></ul>
+      <p>El botón de sol/luna cambia entre tema claro y oscuro.</p>
+    </div>
+    <div class="fotos"><img class="cel" src="img/c01-portada.png"></div>
+  </div>
+
+  <div class="paso">
+    <div>
+      <span class="num">2</span>
+      <h3>Buscar en el catálogo</h3>
+      <p>En <b>Catálogo</b> se elige la marca (tarjeta con foto) o se ven todos los perfumes. Debajo se puede:</p>
+      <ul><li>Filtrar por marca con los botones.</li><li>Escribir en «Buscar en el catálogo» (por ejemplo «odyssey»).</li><li>Ordenar por precio o por nombre.</li></ul>
+      <p>Cada perfume muestra su precio y el botón <b>Añadir</b>.</p>
+    </div>
+    <div class="fotos"><img class="cel" src="img/c02-catalogo.png"><img class="cel" src="img/c03-buscar.png"></div>
+  </div>
+
+  <div class="paso">
+    <div>
+      <span class="num">3</span>
+      <h3>Ver el perfume y añadirlo</h3>
+      <p>Al tocar un perfume se abre su ficha: foto grande, concentración, mililitros y precio.</p>
+      <p>Con <b>−</b> y <b>+</b> se elige la cantidad y luego <b>Añadir a la bolsa</b>. Abajo aparece la bolsa con la cantidad y el total.</p>
+    </div>
+    <div class="fotos"><img class="cel" src="img/c04-ficha.png"><img class="cel" src="img/c05-anadido.png"></div>
+  </div>
+
+  <div class="paso">
+    <div>
+      <span class="num">4</span>
+      <h3>Revisar la bolsa</h3>
+      <p>Tocar la bolsa (abajo a la derecha). Ahí se cambian cantidades o se quita un perfume.</p>
+      <p>Cuando esté listo: <b>Finalizar pedido</b>.</p>
+    </div>
+    <div class="fotos"><img class="cel" src="img/c06-bolsa.png"></div>
+  </div>
+
+  <div class="paso">
+    <div>
+      <span class="num">5</span>
+      <h3>Datos y forma de pago</h3>
+      <p>Escribir <b>nombre y apellidos</b> y <b>número de celular</b>.</p>
+      <p>Elegir <b>Yape</b> o <b>Transferencia</b>. Con transferencia aparecen el banco, la cuenta, el CCI y el titular, con botón <b>Copiar</b> para pegarlos en la app del banco.</p>
+      <div class="nota">Primero se paga en la app (Yape o banco) el <b>monto a pagar</b> que se muestra, y después se adjunta la captura.</div>
+    </div>
+    <div class="fotos"><img class="cel" src="img/c07-datos.png"><img class="cel" src="img/c08-pago.png"></div>
+  </div>
+
+  <div class="paso">
+    <div>
+      <span class="num">6</span>
+      <h3>Adjuntar el voucher y enviar</h3>
+      <p>Tocar <b>Adjunta tu voucher</b> y elegir la captura del pago (foto o PDF). Se ve una vista previa; si te equivocaste, tócala para cambiarla.</p>
+      <p>Revisar el resumen y tocar <b>Enviar pedido</b>.</p>
+      <p>En «Más opciones» se puede pedir delivery o dejar una nota para la tienda.</p>
+    </div>
+    <div class="fotos"><img class="cel" src="img/c09-voucher.png"><img class="cel" src="img/c10-enviar.png"></div>
+  </div>
+
+  <div class="paso">
+    <div>
+      <span class="num">7</span>
+      <h3>Número de orden</h3>
+      <p>Aparece el número de orden en grande (por ejemplo <b>OV01-000039</b>). Guárdalo: con él la tienda encuentra tu pedido.</p>
+      <p>Debajo está la orden con su estado: <i>Recibido → Pago por confirmar → Pagado → Listo para recoger → Entregado</i>. Se puede <b>descargar o imprimir</b>.</p>
+    </div>
+    <div class="fotos"><img class="cel" src="img/c11-confirmado.png"><img class="cel" src="img/c12-orden.png"></div>
+  </div>
+
+  <div class="paso">
+    <div>
+      <span class="num">8</span>
+      <h3>Seguir la orden o cambiar el voucher</h3>
+      <p>En <b>Pedidos</b> (barra de abajo) están todas tus órdenes de ese celular. Al abrir una se ve su estado.</p>
+      <p>Mientras el pago no esté confirmado, en «Comprobante de pago» se puede <b>reemplazar el voucher</b> si subiste una foto equivocada.</p>
+    </div>
+    <div class="fotos"><img class="cel" src="img/c13-orden-voucher.png"><img class="cel" src="img/c14-mis-pedidos.png"></div>
+  </div>
+</section>
+
+<!-- ═══════════════ PARTE 2 · OPERARIO ═══════════════ -->
+<section class="parte">
+  <header>
+    <div class="eyebrow">Parte 2 · Para el equipo de Import King</div>
+    <h2>Revisar la orden y validar el pago</h2>
+    <p>Desde la computadora o el celular, en el sistema. Cada orden validada genera su nota de venta y aparece en Inicio, Reportes y Clientes.</p>
+  </header>
+
+  <div class="paso ancho">
+    <div>
+      <span class="num">1</span>
+      <h3>Entrar al sistema</h3>
+      <p>Abrir <b>jmd-learn.online/import-king/sistema</b> y entrar con tu usuario (con o sin «@import-king.pe») y tu contraseña.</p>
+    </div>
+    <div class="fotos"><img class="pc" src="img/o01-login.png" ></div>
+  </div>
+
+  <div class="paso ancho">
+    <div>
+      <span class="num">2</span>
+      <h3>Ir a «Órdenes»</h3>
+      <p>En el menú <b>Tienda → Órdenes</b>. Cada orden tiene un puntito de color:</p>
+      <p><span class="sem"><i style="background:var(--amarillo)"></i>Amarillo: falta validar el pago</span><span class="sem"><i style="background:var(--verde)"></i>Verde: pago validado</span><span class="sem"><i style="background:var(--rojo)"></i>Rojo: rechazada o anulada</span></p>
+      <p>Arriba están los filtros <b>Todos · Por confirmar · Pagados · Rechazados</b> y el buscador (número de orden, cliente, DNI, celular o NV01).</p>
+    </div>
+    <div class="fotos"><img class="pc" src="img/o03-por-confirmar.png"></div>
+  </div>
+
+  <div class="paso ancho">
+    <div>
+      <span class="num">3</span>
+      <h3>Abrir la orden y revisar el voucher</h3>
+      <p>En una orden amarilla tocar el botón verde (<b>Confirmar pago</b>). Se abre el detalle: productos, total, cliente y, a la derecha, el <b>voucher</b> que subió el cliente.</p>
+      <p>Debajo del voucher aparece la <b>lectura automática</b>: monto, operación y fecha. Si dice que no parece un pago, mira la foto con atención. Es solo una ayuda: puede equivocarse.</p>
+      <div class="nota">Antes de confirmar, verifica en tu app de Yape o en el banco que el dinero llegó.</div>
+    </div>
+    <div class="fotos"><img class="pc" src="img/o04-detalle.png"></div>
+  </div>
+
+  <div class="paso ancho">
+    <div>
+      <span class="num">4</span>
+      <h3>Confirmar el pago</h3>
+      <p>En «Convertir en» está el comprobante que se emitirá (hoy <b>Nota de venta</b>). Tocar <b>Confirmar pago y emitir nota de venta</b> y aceptar el aviso.</p>
+      <p>No hace falta tener la caja abierta para las notas de venta de la tienda web.</p>
+    </div>
+    <div class="fotos"><img class="pc" src="img/o06-confirmar.png"></div>
+  </div>
+
+  <div class="paso ancho">
+    <div>
+      <span class="num">5</span>
+      <h3>Listo: la orden queda en verde</h3>
+      <p>La orden pasa a <b>Pagado</b> y muestra el número de la nota de venta emitida (por ejemplo NV01-000034). El cliente ve el cambio en su página de la orden.</p>
+    </div>
+    <div class="fotos"><img class="pc" src="img/o07-pagado.png"></div>
+  </div>
+
+  <div class="paso">
+    <div>
+      <span class="num">6</span>
+      <h3>Imprimir el ticket</h3>
+      <p>El botón de la impresora imprime el <b>ticket de la orden</b> con el logo, el cliente, los productos, el total, el comprobante emitido y un código QR para que el cliente siga su orden.</p>
+      <p>En la ventana de impresión también se puede guardar como PDF.</p>
+    </div>
+    <div class="fotos"><img class="tk" src="img/o09-ticket.png"></div>
+  </div>
+
+  <div class="paso ancho">
+    <div>
+      <span class="num">7</span>
+      <h3>Si el pago no llegó: anular</h3>
+      <p>En el detalle de la orden, <b>Anular orden</b> y escribir el motivo. La orden pasa a rojo y el cliente ve el motivo en su página. <b>Cancelar</b> solo cierra la ventana sin cambiar nada.</p>
+    </div>
+  </div>
+
+  <div class="paso ancho">
+    <div>
+      <span class="num">8</span>
+      <h3>Configurar el cobro de la tienda</h3>
+      <p>En <b>Tienda → Tienda web</b>, sección «Cobro en la tienda web»: qué comprobante se entrega (hoy solo nota de venta; boleta y factura se activan cuando el envío a SUNAT esté listo) y los datos de Yape y de la cuenta bancaria que ve el cliente.</p>
+      <p>En la misma pantalla, «Categorías de la tienda» define las marcas que aparecen en el catálogo.</p>
+    </div>
+    <div class="fotos"><img class="pc" src="img/o10-cobro.png"></div>
+  </div>
+</section>
+
+<section class="parte">
+  <header>
+    <div class="eyebrow">Preguntas frecuentes</div>
+    <h2>Dudas comunes</h2>
+  </header>
+  <table class="faq">
+    <tr><td>El cliente subió una foto que no es el pago</td><td>La lectura automática lo marca en rojo. Pídele por WhatsApp la captura correcta: él mismo puede reemplazarla desde la página de su orden, en «Comprobante de pago».</td></tr>
+    <tr><td>La lectura automática no aparece</td><td>A veces no responde. No pasa nada: revisa la foto y tu app o banco y confirma igual.</td></tr>
+    <tr><td>El monto del voucher no cuadra</td><td>El sistema avisa «NO cuadra». Revisa con el cliente antes de confirmar.</td></tr>
+    <tr><td>Una orden lleva días sin pago</td><td>A los 3 días sin confirmar pasa a «Vencido» (rojo). Queda en el historial.</td></tr>
+    <tr><td>¿Dónde veo cuánto vendí?</td><td>En <b>Inicio</b> (hoy, mes, tendencia) y en <b>Análisis → Reportes</b> (ventas por día, perfumes vendidos).</td></tr>
+    <tr><td>¿Dónde están los clientes?</td><td>En <b>Clientes</b>: se crean con sus compras, DNI y celular.</td></tr>
+  </table>
+  <p class="pie">Import King · ASOC. Villa los Sauces Mz D Lt 2A · WhatsApp 925 064 242</p>
+</section>
+
+</body>
+</html>
