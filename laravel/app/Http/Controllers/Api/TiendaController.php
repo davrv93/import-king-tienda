@@ -173,7 +173,12 @@ class TiendaController extends Controller
         if ($cat > 0) $q->where('category_id', $cat);
         if ($this->hayAtributos()) {
             $g = strtolower((string) $request->query('genero', ''));
-            if (in_array($g, ['mujer', 'hombre', 'unisex'], true)) $q->whereRaw("atributos->>'genero' = ?", [$g]);
+            // «Ella» y «Él» incluyen los unisex y los que aún no tienen género: el
+            // cliente que filtra por Ella espera ver todo lo que puede usar.
+            if ($g === 'unisex') $q->whereRaw("atributos->>'genero' = 'unisex'");
+            elseif (in_array($g, ['mujer', 'hombre'], true)) {
+                $q->whereRaw("COALESCE(NULLIF(atributos->>'genero', ''), 'unisex') IN (?, 'unisex')", [$g]);
+            }
             $fam = mb_substr(trim((string) $request->query('familia', '')), 0, 60);
             if ($fam !== '') $q->whereRaw("atributos->>'familia' ILIKE ?", [$fam]);
             if ($request->boolean('destacados')) $q->whereRaw("COALESCE((atributos->>'destacado')::boolean, false)");
@@ -216,7 +221,9 @@ class TiendaController extends Controller
         ];
         // Tres del mismo género o familia para «también te puede gustar».
         $rel = $this->base($tid)->where('id', '!=', (int) $p->id)->where('stock', '>', 0);
-        if ($this->hayAtributos() && ($fila['genero'] !== '')) $rel->whereRaw("atributos->>'genero' = ?", [$fila['genero']]);
+        if ($this->hayAtributos() && in_array($fila['genero'], ['mujer', 'hombre'], true)) {
+            $rel->whereRaw("COALESCE(NULLIF(atributos->>'genero', ''), 'unisex') IN (?, 'unisex')", [$fila['genero']]);
+        }
         $fila['relacionados'] = $rel->inRandomOrder()->limit(4)->get($this->columnas())
             ->map(fn ($r) => $this->fila($r, []))->all();
 

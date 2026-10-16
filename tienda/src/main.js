@@ -62,6 +62,12 @@ document.addEventListener('click', (e) => {
   const href = a.getAttribute('href');
   if (!href.startsWith(BASE) || href.startsWith(`${BASE}api/`)) return;
   e.preventDefault();
+  // Ancla en la misma página (Catálogo desde la portada): solo desplazar.
+  const [destino, ancla] = href.split('#');
+  if (ancla && destino === location.pathname) {
+    document.getElementById(ancla)?.scrollIntoView({ behavior: QUIETO ? 'auto' : 'smooth' });
+    return;
+  }
   cerrarBolsa();
   ir(href);
 });
@@ -72,7 +78,7 @@ function armazon() {
   app.innerHTML = `
     <header class="top" id="top">
       <nav class="top-izq" aria-label="Principal">
-        <a href="${L('coleccion')}">Colección</a>
+        <a href="${BASE}#catalogo" data-nav-cat>Catálogo</a>
         <a href="${L('coleccion?genero=mujer')}" class="sm-oculto">Ella</a>
         <a href="${L('coleccion?genero=hombre')}" class="sm-oculto">Él</a>
       </nav>
@@ -165,7 +171,7 @@ function tarjeta(p, i = 0) {
   const agotado = p.stock <= 0;
   const detalle = [p.conc, p.ml ? `${p.ml} ml` : ''].filter(Boolean).join(' · ');
   return `
-    <article class="card${agotado ? ' agotado' : ''}" data-rv style="--i:${i % 8}">
+    <article class="card${agotado ? ' agotado' : ''}" data-rv style="--i:${i % 8}" data-genero="${esc(p.genero || '')}" data-busca="${esc(`${p.nombre} ${p.marca} ${p.familia || ''}`.toLowerCase())}">
       <a href="${href}" class="card-foto" aria-label="${esc(p.nombre)}">
         ${p.img ? `<img src="${img(p.img)}" alt="" loading="lazy" decoding="async" style="view-transition-name:pf-${p.id}" />` : `<span class="sin-foto">${esc((p.marca || p.nombre).slice(0, 1))}</span>`}
         ${p.oferta ? '<span class="sello">Oferta</span>' : agotado ? '<span class="sello gris">Agotado</span>' : ''}
@@ -176,7 +182,7 @@ function tarjeta(p, i = 0) {
         ${detalle ? `<span class="card-det">${esc(detalle)}</span>` : ''}
         <span class="card-precio">${p.oferta ? `<s>${soles(p.precio)}</s> ${soles(p.oferta)}` : soles(p.precio)}</span>
       </div>
-      ${agotado ? '' : `<button class="card-mas" type="button" data-poner="${p.id}" aria-label="Añadir ${esc(p.nombre)} a la bolsa">+</button>`}
+      ${agotado ? '' : `<button class="card-comprar" type="button" data-poner="${p.id}" aria-label="Añadir ${esc(p.nombre)} a la bolsa"><span>Añadir</span><b>+</b></button>`}
     </article>`;
 }
 const catalogoVisto = new Map();  // id → producto, para «añadir» desde una tarjeta
@@ -188,7 +194,7 @@ document.addEventListener('click', (e) => {
   if (!p) return;
   bolsa.poner(p);
   volarABolsa(b.closest('.card')?.querySelector('img'));
-  avisar(`${p.nombre} está en tu bolsa`, { accion: 'Ver bolsa', fn: abrirBolsa });
+  avisar(`${p.nombre} está en tu bolsa`, { accion: 'Finalizar compra', fn: () => ir('pedido') });
 });
 
 function volarABolsa(origen) {
@@ -286,51 +292,69 @@ async function buscar(f) {
 
 // ═══════════════════════════ VISTAS ═════════════════════════════════════════
 
+// Trae TODO el catálogo (paginando si hiciera falta): la portada lo muestra entero
+// y filtra en el navegador, sin esperar otra respuesta del servidor.
+async function catalogoCompleto() {
+  const primera = await api.productos({ page: 1 });
+  let items = primera.items;
+  const paginas = Math.ceil(primera.total / primera.por_pagina);
+  for (let n = 2; n <= Math.min(paginas, 10); n++) items = items.concat((await api.productos({ page: n })).items);
+  return items;
+}
+
+const FILTROS_GENERO = [['', 'Todo'], ['mujer', 'Ella'], ['hombre', 'Él'], ['unisex', 'Unisex']];
+const pasaGenero = (g, filtro) => !filtro || (filtro === 'unisex' ? g === 'unisex' : (g || 'unisex') === filtro || (g || 'unisex') === 'unisex');
+
 async function vInicio(main) {
-  const [dest, nuevos] = await Promise.all([
-    api.productos({ destacados: 1 }).catch(() => ({ items: [] })),
-    api.productos({ orden: 'nuevos' }),
-  ]);
-  const todos = nuevos.items;
-  recordar(todos); recordar(dest.items);
-  // Estrella de la portada: el primer destacado; si no hay, el más caro con foto.
-  // Con foto, primero los que hay en stock (si aún no se cargó stock, igual hay portada).
-  const conFoto = todos.filter((p) => p.img).sort((a, b) => (b.stock > 0) - (a.stock > 0));
-  const estrellas = (dest.items.filter((p) => p.img).length ? dest.items.filter((p) => p.img) : [...conFoto].sort((a, b) => b.precio - a.precio)).slice(0, 3);
+  const todos = await catalogoCompleto();
+  recordar(todos);
+  const conFoto = todos.filter((p) => p.img).sort((a, b) => (b.stock > 0) - (a.stock > 0) || b.precio - a.precio);
+  const destacados = todos.filter((p) => p.destacado && p.img);
+  const estrellas = (destacados.length ? destacados : conFoto).slice(0, 3);
   const heroe = estrellas[0];
   const lineas = [...new Set(todos.map((p) => (p.nombre.match(/^(Club de Nuit|Odyssey|[A-Z][a-z]+)/) || [])[0]).filter(Boolean))];
-  const generos = await Promise.all(Object.keys(GENEROS).map((g) => api.productos({ genero: g }).then((r) => ({ g, r })).catch(() => null)));
-  const conGenero = generos.filter((x) => x && x.r.total > 0);
-  const titulo = tienda.titulo || 'El arte de la fragancia';
-  const bajada = tienda.bajada || 'Perfumes originales. Elige, pide y recibe tu número de orden al instante.';
+  const titulo = tienda.titulo || 'El lujo del perfume árabe';
+  const bajada = tienda.bajada || `${todos.length} fragancias originales${(tienda.marcas || []).length ? ` de ${tienda.marcas.join(', ')}` : ''}. Elige, añade y recibe tu número de orden al instante.`;
 
   main.innerHTML = `
     <section class="heroe" data-heroe>
+      <div class="arabesco" aria-hidden="true"></div>
+      <span class="caligrafia" aria-hidden="true">عطور</span>
       <div class="heroe-txt">
-        <span class="eyebrow" data-rv>${esc(tienda.total)} fragancias · ${esc((tienda.marcas || []).join(' · ') || 'Originales')}</span>
+        <span class="eyebrow" data-rv>Perfumería árabe · originales</span>
         <h1 class="titular gigante">${partir(titulo)}</h1>
         <p class="bajada" data-rv>${esc(bajada)}</p>
-        <div class="heroe-cta" data-rv><a class="btn negro" href="${L('coleccion')}">Descubrir la colección</a>${heroe ? `<a class="btn linea" href="${L(`p/${heroe.id}-${slugify(heroe.nombre)}`)}" aria-label="Ver ${esc(heroe.nombre)}">Ver el destacado</a>` : ''}</div>
+        <div class="heroe-cta" data-rv>
+          <a class="btn oro" href="#catalogo" data-ir-catalogo>Ver catálogo completo</a>
+          <a class="btn linea claro" href="#catalogo" data-ir-catalogo="mujer">Ella</a>
+          <a class="btn linea claro" href="#catalogo" data-ir-catalogo="hombre">Él</a>
+        </div>
       </div>
-      ${heroe ? `<div class="heroe-frasco"><div class="halo"></div><img src="${img(heroe.img)}" alt="${esc(heroe.nombre)}" fetchpriority="high" /></div>` : ''}
-      <div class="heroe-baja" aria-hidden="true"><span></span></div>
+      ${heroe ? `
+      <div class="heroe-nicho" data-rv>
+        <div class="nicho"><img src="${img(heroe.img)}" alt="${esc(heroe.nombre)}" fetchpriority="high" /></div>
+        <a class="nicho-pie" href="${L(`p/${heroe.id}-${slugify(heroe.nombre)}`)}"><small>${esc(heroe.marca || '')}</small>${esc(heroe.nombre)} <b>${soles(heroe.oferta ?? heroe.precio)}</b></a>
+      </div>` : ''}
+      <div class="polvo" aria-hidden="true">${Array.from({ length: 14 }, (_, i) => `<i style="--x:${(i * 37) % 100}%;--d:${6 + (i % 5) * 2}s;--r:${(i * 0.7) % 5}s"></i>`).join('')}</div>
     </section>
 
     ${lineas.length ? `<div class="cinta" aria-hidden="true"><div>${Array(4).fill(lineas.map((l) => `<span>${esc(l)}</span>`).join('<i>✦</i>')).join('<i>✦</i>')}</div></div>` : ''}
 
-    ${conGenero.length ? `
-    <section class="sec">
-      <div class="sec-cab"><span class="eyebrow" data-rv>Elige por estilo</span><h2 class="titular">${partir('Para cada piel, una firma')}</h2></div>
-      <div class="generos" data-rv-grupo>
-        ${conGenero.map(({ g, r }) => {
-          const p = r.items.find((x) => x.img) || r.items[0]; recordar(r.items);
-          return `<a class="genero" data-rv href="${L(`coleccion?genero=${g}`)}">
-            ${p?.img ? `<img src="${img(p.img)}" alt="" loading="lazy" />` : ''}
-            <span class="genero-txt"><b>${GENEROS[g]}</b><small>${r.total} perfume${r.total === 1 ? '' : 's'}</small></span>
-          </a>`;
-        }).join('')}
+    <section class="sec catalogo" id="catalogo">
+      <div class="sec-cab fila"><div><span class="eyebrow" data-rv>Todo el catálogo</span><h2 class="titular">${partir('Elige tu fragancia')}</h2></div><span class="cuenta-cat" data-cuenta-cat>${todos.length} perfumes</span></div>
+      <div class="barra-cat" role="toolbar" aria-label="Filtrar catálogo">
+        <div class="chips">${FILTROS_GENERO.map(([g, l]) => `<button type="button" class="chip${g ? '' : ' on'}" data-genero-f="${g}">${l}</button>`).join('')}</div>
+        <input type="search" class="busca-cat" placeholder="Buscar en el catálogo" aria-label="Buscar en el catálogo" data-busca-cat />
+        <select data-orden-cat aria-label="Ordenar">
+          <option value="">Destacados</option>
+          <option value="precio_asc">Precio: menor a mayor</option>
+          <option value="precio_desc">Precio: mayor a menor</option>
+          <option value="nombre">Nombre</option>
+        </select>
       </div>
-    </section>` : ''}
+      <div class="grilla" data-grilla-cat>${todos.map(tarjeta).join('')}</div>
+      <p class="vacio" data-vacio-cat hidden>Nada con ese filtro.</p>
+    </section>
 
     ${estrellas.length > 1 ? `
     <section class="relato" style="--n:${estrellas.length}" data-relato>
@@ -343,29 +367,59 @@ async function vInicio(main) {
               <span class="eyebrow">${esc(p.marca || 'Selección')}</span>
               <h3>${esc(p.nombre)}</h3>
               <p>${esc([p.conc, p.ml ? `${p.ml} ml` : '', p.familia].filter(Boolean).join(' · '))}</p>
-              <div class="relato-cta"><b>${soles(p.oferta ?? p.precio)}</b><a class="btn linea claro" href="${L(`p/${p.id}-${slugify(p.nombre)}`)}">Ver perfume</a></div>
+              <div class="relato-cta"><b>${soles(p.oferta ?? p.precio)}</b><button class="btn oro" type="button" data-poner="${p.id}">Añadir a la bolsa</button></div>
             </div>
           </article>`).join('')}
       </div>
     </section>` : ''}
 
-    <section class="sec">
-      <div class="sec-cab fila"><div><span class="eyebrow" data-rv>Recién llegados</span><h2 class="titular">${partir('Novedades')}</h2></div><a class="enlace" href="${L('coleccion?orden=nuevos')}" data-rv>Ver todo →</a></div>
-      <div class="grilla" data-rv-grupo>${todos.slice(0, 8).map(tarjeta).join('')}</div>
-    </section>
+    <section class="sec info-local">${bloqueLocal()}</section>
+    <a class="flota-cat" href="#catalogo" data-ir-catalogo data-flota-cat>Ver catálogo</a>`;
 
-    <section class="cita" data-cita>
-      <p class="titular">${partir('Un perfume no se elige. Te elige a ti.')}</p>
-    </section>
+  // ── Catálogo: filtro, búsqueda y orden en el navegador (instantáneos) ──
+  const grilla = main.querySelector('[data-grilla-cat]');
+  const tarjetas = [...grilla.children];
+  const porId = new Map(todos.map((p, i) => [tarjetas[i], p]));
+  const estado = { g: '', f: '', o: '' };
+  // Referencias tomadas AHORA: render() mueve estos nodos del contenedor temporal al <main> real.
+  const cuentaEl = main.querySelector('[data-cuenta-cat]');
+  const vacioEl = main.querySelector('[data-vacio-cat]');
+  const botonesGenero = [...main.querySelectorAll('[data-genero-f]')];
+  const aplicar = () => {
+    let vis = tarjetas.filter((t) => pasaGenero(t.dataset.genero, estado.g) && (!estado.f || t.dataset.busca.includes(estado.f)));
+    const val = (t) => { const p = porId.get(t); return p.oferta ?? p.precio; };
+    if (estado.o === 'precio_asc') vis.sort((a, b) => val(a) - val(b));
+    else if (estado.o === 'precio_desc') vis.sort((a, b) => val(b) - val(a));
+    else if (estado.o === 'nombre') vis.sort((a, b) => porId.get(a).nombre.localeCompare(porId.get(b).nombre));
+    else vis = tarjetas.filter((t) => vis.includes(t));
+    tarjetas.forEach((t) => (t.hidden = !vis.includes(t)));
+    vis.forEach((t, i) => { grilla.appendChild(t); t.style.setProperty('--i', i % 8); t.classList.add('in'); });
+    cuentaEl.textContent = `${vis.length} perfume${vis.length === 1 ? '' : 's'}`;
+    vacioEl.hidden = vis.length > 0;
+  };
+  const fijarGenero = (g) => {
+    estado.g = g;
+    botonesGenero.forEach((b) => b.classList.toggle('on', b.dataset.generoF === g));
+    aplicar();
+  };
+  main.querySelectorAll('[data-genero-f]').forEach((b) => (b.onclick = () => fijarGenero(b.dataset.generoF)));
+  main.querySelector('[data-busca-cat]').oninput = (e) => { estado.f = e.target.value.trim().toLowerCase(); aplicar(); };
+  main.querySelector('[data-orden-cat]').onchange = (e) => { estado.o = e.target.value; aplicar(); };
+  const cat = main.querySelector('#catalogo');
+  main.querySelectorAll('[data-ir-catalogo]').forEach((a) => (a.onclick = (e) => {
+    e.preventDefault();
+    if (a.dataset.irCatalogo !== undefined && a.dataset.irCatalogo !== '') fijarGenero(a.dataset.irCatalogo);
+    cat.scrollIntoView({ behavior: QUIETO ? 'auto' : 'smooth', block: 'start' });
+  }));
+  // Botón flotante: visible mientras el catálogo no está en pantalla.
+  const flota = main.querySelector('[data-flota-cat]');
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(([e]) => flota.classList.toggle('on', !e.isIntersecting && e.boundingClientRect.top > 0), { threshold: 0 }).observe(cat);
+    setTimeout(() => flota.classList.toggle('on', cat.getBoundingClientRect().top > innerHeight), 800);
+  }
 
-    <section class="sec info-local">
-      ${bloqueLocal()}
-    </section>`;
-
-  // Portada: el frasco sube, gira apenas y crece; el titular se aleja.
   const h = main.querySelector('[data-heroe]');
-  alScroll(h, (p) => h.style.setProperty('--p', p.toFixed(4)), { pegado: true });
-  // Relato pegado: el scroll elige qué perfume se ve.
+  alScroll(h, (p) => h.style.setProperty('--p', p.toFixed(4)));
   const rel = main.querySelector('[data-relato]');
   if (rel) {
     const items = [...rel.querySelectorAll('[data-relato-item]')];
@@ -377,8 +431,6 @@ async function vInicio(main) {
       num.textContent = String(i + 1).padStart(2, '0');
     }, { pegado: true });
   }
-  const cita = main.querySelector('[data-cita]');
-  alScroll(cita, (p) => cita.style.setProperty('--p', p.toFixed(4)));
 }
 
 function bloqueLocal() {
@@ -688,7 +740,8 @@ async function render(conTransicion = false) {
     main.replaceChildren(...tmp.childNodes);
     main.dataset.vista = path.split('/')[1] || 'inicio';
     document.body.dataset.vista = main.dataset.vista;
-    scrollTo({ top: 0, behavior: 'instant' });
+    const ancla = location.hash && document.getElementById(location.hash.slice(1));
+    if (ancla) ancla.scrollIntoView(); else scrollTo({ top: 0, behavior: 'instant' });
   };
   if (conTransicion) await transicion(pintar); else await pintar();
   if (mio !== turno) return;

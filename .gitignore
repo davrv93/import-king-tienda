@@ -23,3 +23,4 @@ laravel/bootstrap/cache/*.php
 .DS_Store
 *.key
 !laravel/storage/app/sunat/certs/.gitkeep
+laravel/supervisord.pid

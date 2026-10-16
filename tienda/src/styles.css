@@ -3,25 +3,31 @@
    finos y un dorado que aparece poco. Todo el color sale de estos tokens.
    ═══════════════════════════════════════════════════════════════════════════ */
 :root {
-  --tinta: #0b0b0c;
-  --tinta-2: #2a2826;
-  --gris: #77716a;
-  --gris-2: #a8a198;
-  --marfil: #f4efe7;
-  --papel: #fbf9f5;
-  --blanco: #ffffff;
-  --filete: rgba(11, 11, 12, .12);
-  --oro: #a8864f;
-  --oro-suave: rgba(168, 134, 79, .14);
-  --rojo: #9b2c2c;
+  /* Noche de oud: fondo casi negro cálido, arena para el texto y oro para lo que importa.
+     --tinta es el color del TEXTO y de las superficies invertidas (botones, sellos). */
+  --tinta: #f1e6d2;
+  --tinta-2: #d9c9ac;
+  --gris: #a8977b;
+  --gris-2: #7c6e59;
+  --marfil: #efe3cc;          /* fondo de los nichos donde se funden las fotos */
+  --papel: #0c0906;           /* fondo de la página */
+  --blanco: #fffaf0;
+  --filete: rgba(241, 230, 210, .14);
+  --oro: #c9a24b;
+  --oro-2: #e6c77a;
+  --oro-suave: rgba(201, 162, 75, .16);
+  --rojo: #e58b78;
+  --tinta-doc: #1a140e;       /* texto de documentos claros (orden, resumen) */
   --didone: 'Bodoni Moda', 'Didot', 'Bodoni 72', Georgia, serif;
   --sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --arabe: 'Amiri', 'Geeza Pro', 'Noto Naskh Arabic', serif;
   --borde: 0px;
   --gutter: clamp(16px, 4vw, 56px);
   --ease: cubic-bezier(.2, .7, .1, 1);
   --resorte: cubic-bezier(.3, 1.35, .45, 1);
   --top-h: 64px;
-  color-scheme: light;
+  --arco: 50% 50% 0 0 / 30% 30% 0 0;
+  color-scheme: dark;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -107,47 +113,6 @@ main[data-vista="coleccion"] .sec, main[data-vista="pedido"] .sec, main[data-vis
 /* ── Aparición ──────────────────────────────────────────────────────────── */
 [data-rv] { opacity: 0; transform: translateY(28px); transition: opacity 1s var(--ease), transform 1.1s var(--ease); transition-delay: calc(var(--i, 0) * 70ms); }
 [data-rv].in { opacity: 1; transform: none; }
-
-/* ── Portada ────────────────────────────────────────────────────────────── */
-.heroe {
-  --p: 0; position: relative; height: 165vh; background: var(--marfil);
-}
-.heroe-txt, .heroe-frasco { position: sticky; top: 0; }
-.heroe-txt {
-  height: 100vh; margin-bottom: -100vh; z-index: 2; display: flex; flex-direction: column; justify-content: flex-end;
-  padding: 0 var(--gutter) clamp(48px, 9vh, 110px); pointer-events: none;
-  transform: translateY(calc(var(--p) * -14vh)); opacity: calc(1 - var(--p) * 1.6);
-}
-.heroe-txt > * { pointer-events: auto; max-width: 980px; }
-.heroe-txt .titular { mix-blend-mode: multiply; }
-.bajada { font-size: clamp(15px, 1.3vw, 18px); color: var(--tinta-2); max-width: 460px; margin: 22px 0 0; }
-.heroe-cta { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 30px; }
-.heroe-frasco {
-  height: 100vh; display: grid; place-items: center; overflow: hidden; z-index: 1;
-  /* Fondo propio: las fotos traen fondo blanco y se funden con multiply
-     contra este marfil (sin fondo, multiply no tiene contra qué mezclar). */
-  background: var(--marfil); isolation: isolate;
-}
-.heroe-frasco img {
-  width: min(62vh, 74vw); aspect-ratio: 1; object-fit: contain; mix-blend-mode: multiply;
-  transform: translate(calc(18vw - var(--p) * 18vw), calc(-6vh + var(--p) * 8vh)) scale(calc(.92 + var(--p) * .38)) rotate(calc(-6deg + var(--p) * 6deg));
-  animation: entra-frasco 1.8s var(--ease) both .15s;
-}
-.halo {
-  position: absolute; width: min(70vh, 84vw); aspect-ratio: 1; border-radius: 50%;
-  background: radial-gradient(circle, var(--oro-suave) 0%, transparent 62%);
-  transform: translate(calc(18vw - var(--p) * 18vw), -6vh) scale(calc(1 + var(--p) * .6));
-  animation: entra-halo 2.4s var(--ease) both;
-}
-@keyframes entra-frasco { from { opacity: 0; translate: 0 12vh; scale: .9; } }
-@keyframes entra-halo { from { opacity: 0; scale: .4; } }
-.heroe-baja { position: sticky; top: calc(100vh - 54px); height: 0; display: flex; justify-content: center; z-index: 3; }
-.heroe-baja span { width: 1px; height: 38px; background: var(--tinta); transform-origin: top; animation: baja 2.2s var(--ease) infinite; opacity: calc(1 - var(--p) * 4); }
-@keyframes baja { 0% { transform: scaleY(0); } 50% { transform: scaleY(1); transform-origin: top; } 51% { transform-origin: bottom; } 100% { transform: scaleY(0); transform-origin: bottom; } }
-@media (max-width: 720px) {
-  .heroe-frasco img, .halo { transform: translate(0, calc(-14vh + var(--p) * 10vh)) scale(calc(.82 + var(--p) * .3)); }
-  .heroe-txt { justify-content: flex-end; }
-}
 
 /* ── Cinta ──────────────────────────────────────────────────────────────── */
 .cinta { overflow: hidden; border-block: 1px solid var(--filete); background: var(--papel); padding: 18px 0; }
@@ -443,6 +408,142 @@ body[data-vista="inicio"] .pie { margin-top: 0; }
 @keyframes vt-sale { to { opacity: 0; transform: translateY(-12px); } }
 @keyframes vt-entra { from { opacity: 0; transform: translateY(18px); } }
 ::view-transition-group(*) { animation-duration: .7s; animation-timing-function: var(--ease); }
+
+
+.bajada { font-size: clamp(15px, 1.3vw, 18px); color: var(--tinta-2); max-width: 480px; margin: 22px 0 0; }
+.heroe-cta { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 30px; }
+@keyframes entra-frasco { from { opacity: 0; translate: 0 12vh; scale: .9; } }
+
+/* ═══ Perfumería árabe ════════════════════════════════════════════════════
+   Nichos en arco (mihrab) donde se funden las fotos, celosía de estrellas de
+   ocho puntas, caligrafía de fondo y polvo de oro. */
+body { background: var(--papel); }
+.eyebrow { color: var(--oro); }
+.btn.oro { background: var(--oro); color: #140f09; border-color: var(--oro); }
+.btn.oro::before { background: var(--tinta); }
+.btn.oro:hover { color: #140f09; }
+.btn.negro { background: var(--oro); color: #140f09; border-color: var(--oro); }
+.btn.negro::before { background: var(--tinta); }
+.btn.negro:hover { color: #140f09; }
+.btn.linea.claro { border-color: rgba(241, 230, 210, .5); color: var(--tinta); }
+.btn.linea.claro::before { background: var(--tinta); }
+.btn.linea.claro:hover { color: var(--papel); }
+button.chip { background: transparent; color: var(--tinta); cursor: pointer; }
+.chip.on, .seg input:checked + span, .paginas a.on { background: var(--oro); border-color: var(--oro); color: #140f09; }
+.marca { color: var(--oro-2); }
+
+.heroe {
+  position: relative; min-height: 100svh; display: grid; grid-template-columns: 1.15fr .85fr; align-items: center; gap: 4vw;
+  padding: calc(var(--top-h) + 4vh) var(--gutter) 8vh; overflow: hidden; isolation: isolate;
+  background:
+    radial-gradient(60% 70% at 72% 45%, rgba(201, 162, 75, .22), transparent 70%),
+    radial-gradient(80% 60% at 10% 100%, rgba(122, 74, 32, .35), transparent 70%),
+    var(--papel);
+}
+.arabesco {
+  position: absolute; inset: 0; z-index: -1; opacity: .5;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96'%3E%3Cg fill='none' stroke='%23c9a24b' stroke-opacity='.22' stroke-width='1'%3E%3Cpath d='M48 8 59.3 36.7 88 48 59.3 59.3 48 88 36.7 59.3 8 48 36.7 36.7Z'/%3E%3Cpath d='M19.7 19.7h56.6v56.6H19.7z' transform='rotate(45 48 48)'/%3E%3Ccircle cx='48' cy='48' r='9'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 96px;
+  -webkit-mask-image: radial-gradient(70% 80% at 70% 45%, #000 20%, transparent 75%);
+  mask-image: radial-gradient(70% 80% at 70% 45%, #000 20%, transparent 75%);
+  transform: translateY(calc(var(--p, 0) * 60px));
+}
+.caligrafia {
+  position: absolute; right: -2vw; top: 50%; z-index: -1; transform: translateY(-50%);
+  font: 700 clamp(160px, 30vw, 460px)/1 var(--arabe); color: var(--oro); opacity: .07; pointer-events: none; white-space: nowrap;
+}
+.heroe-txt { position: relative; max-width: 760px; }
+.heroe .titular.gigante { font-size: clamp(46px, 7.6vw, 124px); line-height: .95; }
+.heroe .bajada { color: var(--tinta-2); }
+.heroe-nicho { display: grid; justify-items: center; gap: 18px; }
+.nicho {
+  position: relative; width: min(100%, 420px, 52vh); aspect-ratio: 3 / 4; border-radius: var(--arco); overflow: hidden;
+  background: radial-gradient(90% 70% at 50% 35%, #fff8ea 0%, var(--marfil) 55%, #d9c49e 100%);
+  box-shadow: 0 0 0 1px rgba(201, 162, 75, .7), 0 0 0 10px rgba(12, 9, 6, .9), 0 0 0 11px rgba(201, 162, 75, .45), 0 40px 120px -20px rgba(201, 162, 75, .35);
+  isolation: isolate; display: grid; place-items: center;
+  animation: entra-nicho 1.6s var(--ease) both .1s;
+}
+.nicho img { width: 82%; height: 82%; object-fit: contain; mix-blend-mode: multiply; transform: translateY(calc(var(--p, 0) * -24px)) scale(calc(1 + var(--p, 0) * .06)); }
+.nicho::after { content: ''; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, .45) 50%, transparent 65%); transform: translateX(-120%); animation: brillo 6s ease-in-out 1.8s infinite; mix-blend-mode: soft-light; }
+@keyframes entra-nicho { from { opacity: 0; transform: translateY(40px) scale(.94); } }
+@keyframes brillo { 0%, 70% { transform: translateX(-120%); } 100% { transform: translateX(120%); } }
+.nicho-pie { text-align: center; font: 400 20px/1.3 var(--didone); }
+.nicho-pie small { display: block; font: 500 10px/1.8 var(--sans); letter-spacing: .26em; text-transform: uppercase; color: var(--oro); }
+.nicho-pie b { display: block; font-weight: 400; color: var(--oro-2); }
+.polvo { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.polvo i { position: absolute; left: var(--x); bottom: -10px; width: 3px; height: 3px; border-radius: 50%; background: var(--oro-2); box-shadow: 0 0 8px var(--oro); opacity: 0; animation: polvo var(--d) linear var(--r) infinite; }
+@keyframes polvo { 10% { opacity: .9; } 100% { transform: translate(30px, -90vh); opacity: 0; } }
+@media (max-width: 820px) {
+  .heroe { grid-template-columns: 1fr; padding-top: calc(var(--top-h) + 16px); gap: 26px; }
+  .heroe-nicho { order: -1; }
+  .nicho { width: min(70vw, 300px); }
+  .caligrafia { top: 22%; font-size: 52vw; }
+}
+
+.cinta { background: #070504; border-color: rgba(201, 162, 75, .25); }
+.cinta > div { color: var(--oro-2); }
+
+.catalogo { padding-top: clamp(56px, 8vw, 110px); scroll-margin-top: 0; }
+.cuenta-cat { font: 500 11px/1 var(--sans); letter-spacing: .2em; text-transform: uppercase; color: var(--gris); }
+.barra-cat {
+  position: sticky; top: 0; z-index: 30; display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center;
+  padding: 12px 0; margin-bottom: clamp(22px, 3vw, 38px); border-block: 1px solid var(--filete);
+  background: color-mix(in srgb, var(--papel) 90%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+}
+body:not(:has(.top.oculto)) .barra-cat { top: var(--top-h); }
+.busca-cat { flex: 1 1 200px; min-width: 0; border: 0; border-bottom: 1px solid var(--filete); background: transparent; padding: 9px 2px; font: 300 15px var(--sans); outline: none; }
+.busca-cat:focus { border-color: var(--oro); }
+.barra-cat select { border: 0; border-bottom: 1px solid var(--filete); background: transparent; padding: 9px 2px; font-size: 14px; }
+.barra-cat select option { background: var(--papel); }
+
+.card { display: flex; flex-direction: column; }
+.card[hidden] { display: none; }
+.card-foto { border-radius: var(--arco); background: radial-gradient(90% 70% at 50% 35%, #fff8ea 0%, var(--marfil) 60%, #dcc8a3 100%); box-shadow: 0 0 0 1px rgba(201, 162, 75, .35); }
+.card:hover .card-foto { box-shadow: 0 0 0 1px var(--oro), 0 24px 60px -24px rgba(201, 162, 75, .5); }
+.card-foto img { padding: 14% 12% 10%; }
+.sello { top: auto; bottom: 12px; left: 50%; transform: translateX(-50%); background: var(--oro); color: #140f09; }
+.card-txt { text-align: center; justify-items: center; flex: 1; }
+.card-comprar {
+  margin-top: 12px; display: flex; justify-content: center; align-items: center; gap: 10px; width: 100%; min-height: 42px;
+  border: 1px solid rgba(201, 162, 75, .55); background: transparent; color: var(--oro-2); cursor: pointer;
+  font: 500 11px/1 var(--sans); letter-spacing: .2em; text-transform: uppercase; transition: background .35s, color .35s, border-color .35s;
+}
+.card-comprar b { font-weight: 300; font-size: 17px; letter-spacing: 0; }
+.card-comprar:hover, .card-comprar:focus-visible { background: var(--oro); color: #140f09; border-color: var(--oro); }
+.card-comprar:active { transform: scale(.98); }
+
+.flota-cat {
+  position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 45; transform: translate(-50%, 160%);
+  background: var(--oro); color: #140f09; padding: 14px 26px; font: 600 11px/1 var(--sans); letter-spacing: .22em; text-transform: uppercase;
+  box-shadow: 0 18px 40px -12px rgba(201, 162, 75, .6); transition: transform .55s var(--resorte);
+}
+.flota-cat::after { content: ' ↓'; }
+.flota-cat.on { transform: translate(-50%, 0); }
+body.bolsa-abierta .flota-cat { transform: translate(-50%, 160%); }
+
+.relato { background: #060403; color: var(--tinta); }
+.relato-disco { background: radial-gradient(90% 70% at 50% 35%, #fff8ea 0%, var(--marfil) 60%, #d9c49e 100%); border-radius: var(--arco); box-shadow: 0 0 0 1px var(--oro), 0 0 0 10px #060403, 0 0 0 11px rgba(201, 162, 75, .45); }
+.relato-cta .btn { min-height: 44px; }
+
+.pie { background: #060403; color: var(--tinta); border-top: 1px solid rgba(201, 162, 75, .3); }
+.pie-marca { color: var(--oro); opacity: .9; }
+.pie .lr { border-color: rgba(201, 162, 75, .5); }
+
+.aviso { background: #1b140d; color: var(--tinta); border: 1px solid rgba(201, 162, 75, .5); }
+.mis-pedidos a:hover { background: var(--oro-suave); }
+.top-izq a, .top-der { color: var(--tinta); }
+
+/* Documentos claros sobre la noche: la orden y el resumen del pedido. */
+.reporte, .co-resumen {
+  --tinta: var(--tinta-doc); --tinta-2: #3a3027; --gris: #74685a; --gris-2: #a49784; --filete: rgba(26, 20, 14, .12);
+  color: var(--tinta-doc);
+}
+.reporte { background: #fbf6ec; border-color: rgba(201, 162, 75, .5); }
+.co-resumen { background: var(--marfil); }
+.co-resumen .btn.negro { background: var(--tinta-doc); color: var(--marfil); border-color: var(--tinta-doc); }
+.co-resumen .btn.negro::before { background: var(--oro); }
+.ficha-foto { background: radial-gradient(70% 60% at 50% 40%, #fff8ea 0%, var(--marfil) 55%, #d4bf98 100%); }
+.genero, .heroe-frasco { display: none; }
 
 /* ── Movimiento reducido ────────────────────────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
