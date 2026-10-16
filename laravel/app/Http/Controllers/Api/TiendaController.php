@@ -237,6 +237,49 @@ class TiendaController extends Controller
         return response()->json($fila);
     }
 
+    // ═══════════ Categorías de la tienda (sistema, con sesión) ═══════════
+
+    /** GET /botica/tienda/categorias — categorías con su conteo y la lista de perfumes para asignar. */
+    public function categorias()
+    {
+        $t = $this->tenant();
+        if (! $t || empty($t->id)) return response()->json(['message' => 'Empresa no resuelta.'], 400);
+        $tid = (int) $t->id;
+        $cats = DB::table('categories')->where('company_id', $tid)->orderBy('name')->get(['id', 'name']);
+        $prods = DB::table('products')->where('company_id', $tid)->whereRaw(ProductoVigente::sql('products'))
+            ->orderBy('name')->get(['id', 'name', 'manufacturer', 'category_id']);
+        $cuenta = $prods->groupBy('category_id')->map->count();
+        return response()->json([
+            'categorias' => $cats->map(fn ($c) => ['id' => (int) $c->id, 'nombre' => $c->name, 'n' => (int) ($cuenta[$c->id] ?? 0)])->values(),
+            'productos' => $prods->map(fn ($p) => ['id' => (int) $p->id, 'nombre' => $p->name, 'marca' => $p->manufacturer, 'cat' => $p->category_id ? (int) $p->category_id : null])->values(),
+            'sin_categoria' => (int) ($cuenta[''] ?? 0),
+        ]);
+    }
+
+    /** POST /botica/tienda/categorias/{id}/productos {ids:[...]} — estos perfumes pasan a esa categoría (los que salen quedan sin categoría). */
+    public function categoriaProductos(Request $request, $id)
+    {
+        $t = $this->tenant();
+        if (! $t || empty($t->id)) return response()->json(['message' => 'Empresa no resuelta.'], 400);
+        $tid = (int) $t->id;
+        $cid = (int) $id;
+        if (! DB::table('categories')->where('company_id', $tid)->where('id', $cid)->exists()) {
+            return response()->json(['message' => 'Categoría no encontrada.'], 404);
+        }
+        $ids = array_values(array_unique(array_map('intval', (array) $request->input('ids', []))));
+        DB::transaction(function () use ($tid, $cid, $ids) {
+            DB::table('products')->where('company_id', $tid)->where('category_id', $cid)
+                ->when($ids, fn ($q) => $q->whereNotIn('id', $ids))
+                ->update(['category_id' => null, 'updated_at' => now()]);
+            if ($ids) DB::table('products')->where('company_id', $tid)->whereIn('id', $ids)
+                ->update(['category_id' => $cid, 'updated_at' => now()]);
+        });
+        if (method_exists(ProductController::class, 'forgetProductsIndex')) {
+            try { ProductController::forgetProductsIndex(); } catch (\Throwable $e) { /* caché: no bloquea */ }
+        }
+        return $this->categorias();
+    }
+
     // ═══════════ Pedido y orden ═══════════
 
     public static function firmaOrden(int $tid, string $codigo): string

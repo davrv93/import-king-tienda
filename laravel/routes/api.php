@@ -1868,6 +1868,9 @@ Route::middleware(['oauth', 'tenant'])->group(function () {
 
 
     Route::match(['get', 'post'], '/botica/vitrina/config', 'Api\VitrinaController@config');
+    // Categorías de la tienda web (perfumería: una por marca). Clase en el mismo commit.
+    Route::get('/botica/tienda/categorias', 'Api\TiendaController@categorias');
+    Route::post('/botica/tienda/categorias/{id}/productos', 'Api\TiendaController@categoriaProductos')->whereNumber('id');
     Route::get('/botica/vitrina/buscar-productos',  'Api\VitrinaController@buscarProductos');
     Route::match(['get', 'post'], '/botica/encarte', 'Api\EncarteController@config');
     Route::post('/botica/encarte/redactar',         'Api\EncarteController@redactar');

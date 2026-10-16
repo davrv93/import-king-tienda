@@ -10,7 +10,9 @@
   --gris: #7b6d5a;
   --gris-2: #a89a85;
   --marfil: #f2e6cf;          /* fondo de los nichos donde se funden las fotos */
-  --papel: #faf6ee;           /* fondo de la página */
+  --papel: #f6eedf;           /* fondo de la página (arena) */
+  /* Degradado ligero del fondo en tema claro: arena → marfil dorado. */
+  --fondo: linear-gradient(175deg, #faf4e9 0%, #f3e8d4 40%, #ecdcbd 100%);
   --blanco: #fffdf8;
   --filete: rgba(29, 22, 14, .12);
   --oro: #b08a3e;
@@ -449,6 +451,7 @@ body[data-vista="inicio"] .pie { margin-top: 0; }
    Nichos en arco (mihrab) donde se funden las fotos, celosía de estrellas de
    ocho puntas, caligrafía de fondo y polvo de oro. */
 body { background: var(--papel); }
+:root:not([data-tema="oscuro"]) body { background: var(--fondo) fixed; }
 .eyebrow { color: var(--oro); }
 .btn.oro { background: var(--oro); color: #140f09; border-color: var(--oro); }
 .btn.oro::before { background: var(--tinta); }
@@ -469,7 +472,7 @@ button.chip { background: transparent; color: var(--tinta); cursor: pointer; }
   background:
     radial-gradient(60% 60% at 50% 70%, var(--resplandor), transparent 70%),
     radial-gradient(80% 60% at 10% 100%, var(--resplandor-2), transparent 70%),
-    var(--papel);
+    transparent;
 }
 .arabesco {
   position: absolute; inset: 0; z-index: -1; opacity: .5;
@@ -666,6 +669,38 @@ body.bolsa-abierta .flota-cat { transform: translate(-50%, 160%); }
   .top-izq { font-size: 10px; letter-spacing: .14em; }
 }
 
+/* ── Barra inferior del teléfono (Inicio · Catálogo · Pedidos + bolsa) ── */
+.dock { display: none; }
+@media (max-width: 720px) {
+  .dock {
+    position: fixed; left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 46;
+    display: flex; gap: 8px; align-items: stretch; pointer-events: none;
+  }
+  .dock > * { pointer-events: auto; }
+  .dock-nav {
+    flex: 1 1 auto; display: grid; grid-template-columns: repeat(3, 1fr); padding: 5px;
+    background: color-mix(in srgb, var(--papel) 88%, transparent); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    border: 1px solid color-mix(in srgb, var(--oro) 30%, transparent); border-radius: 999px; box-shadow: 0 10px 30px -12px rgba(20, 15, 9, .35);
+  }
+  .dock-nav a { display: grid; justify-items: center; gap: 2px; padding: 6px 4px; border-radius: 999px; color: var(--tinta-2); font: 500 10.5px/1 var(--sans); }
+  .dock-nav a.on { background: var(--oro-suave); color: var(--tinta); }
+  .dock-bolsa {
+    flex: 0 0 auto; display: none; align-items: center; gap: 8px; padding: 0 14px 0 6px; border: 0; cursor: pointer;
+    background: var(--tinta); color: var(--papel); border-radius: 999px; box-shadow: 0 10px 30px -12px rgba(20, 15, 9, .5);
+    font: 600 14px/1 var(--sans); font-variant-numeric: tabular-nums;
+  }
+  .dock.con-bolsa .dock-bolsa { display: flex; animation: entra-item .45s var(--ease) both; }
+  .dock-n { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--oro); color: #140f09; font-size: 13px; }
+  .dock-bolsa i { font-style: normal; font-size: 20px; opacity: .8; }
+  body { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+  .flota-cat { display: none; }
+  .aviso { left: 12px; right: 12px; bottom: calc(90px + env(safe-area-inset-bottom)); max-width: none; justify-content: space-between; transform: translateY(160%); }
+  .aviso.in { transform: none; }
+  .aviso span { min-width: 0; }
+  body.bolsa-abierta .dock { display: none; }
+  /* en la ficha la compra ya tiene su botón; la barra se queda */
+}
+
 /* ── Movimiento reducido ────────────────────────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } /* !important: anula todo movimiento, a pedido del sistema */
@@ -722,3 +757,9 @@ body.bolsa-abierta .flota-cat { transform: translate(-50%, 160%); }
 /* Las fotos llevan fondo transparente (mejorar-fotos.py): se pintan tal cual
    sobre cualquier tema. Sombra suave para que «apoyen» en el fondo. */
 .nicho img, .card-foto img, .ficha-foto img, .relato-disco img { filter: drop-shadow(0 18px 24px rgba(20, 15, 9, .22)); }
+
+/* Tema claro: las fotos se funden con el degradado. Algunas conservan restos
+   casi blancos del fondo original que, sobre arena, se veían como un recuadro. */
+:root:not([data-tema="oscuro"]) .nicho img,
+:root:not([data-tema="oscuro"]) .card-foto img,
+:root:not([data-tema="oscuro"]) .ficha-foto img { mix-blend-mode: multiply; }

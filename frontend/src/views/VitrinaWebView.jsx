@@ -8,6 +8,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { apiFetch, asArray, Button, Field, useDialog, useToast } from '../core/shared.jsx';
 import { usePermission } from '../core/permissions.js';
 import { getActiveVertical } from '../verticals/index.js';
+import CategoriasTienda from '../components/CategoriasTienda.jsx';
 
 const NAVY = '#0d2340';
 const soles = (v) => 'S/ ' + Number(v || 0).toFixed(2);
@@ -192,6 +193,7 @@ export default function VitrinaWebView({ toast: toastProp, currentUser }) {
             ))}
           </div>
 
+          {esTienda && <CategoriasTienda aviso={aviso} />}
           {esTienda && (
             <div style={{ border: '1px solid var(--line)', borderRadius: 12, padding: '14px 16px', display: 'grid', gap: 12 }}>
               <strong style={{ fontSize: 13 }}>3 · Cobro en la tienda web</strong>

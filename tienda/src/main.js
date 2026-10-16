@@ -52,6 +52,9 @@ const bolsa = {
       e.classList.toggle('on', n > 0);
       e.classList.remove('salto'); void e.offsetWidth; e.classList.add('salto');
     });
+    document.querySelectorAll('[data-dock-n]').forEach((e) => (e.textContent = n));
+    document.querySelectorAll('[data-dock-total]').forEach((e) => (e.textContent = soles(this.total())));
+    document.querySelector('.dock')?.classList.toggle('con-bolsa', n > 0);
     pintarBolsa();
   },
 };
@@ -90,8 +93,7 @@ function armazon() {
     <header class="top" id="top">
       <nav class="top-izq" aria-label="Principal">
         <a href="${BASE}#catalogo" data-nav-cat>Catálogo</a>
-        <a href="${L('coleccion?genero=mujer')}" class="sm-oculto">Ella</a>
-        <a href="${L('coleccion?genero=hombre')}" class="sm-oculto">Él</a>
+        <a href="${L('pedidos')}" class="sm-oculto">Mis pedidos</a>
       </nav>
       <a class="marca" href="${BASE}" aria-label="Inicio">${esc(nombreMarca())}</a>
       <div class="top-der">
@@ -110,6 +112,16 @@ function armazon() {
       </div>
     </header>
     <main id="main" tabindex="-1"></main>
+    <nav class="dock" aria-label="Navegación rápida">
+      <div class="dock-nav">
+        <a href="${BASE}" data-dock="inicio"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><span>Inicio</span></a>
+        <a href="${BASE}#catalogo" data-dock="catalogo"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>Catálogo</span></a>
+        <a href="${L('pedidos')}" data-dock="pedidos"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 8h6M9 12h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>Pedidos</span></a>
+      </div>
+      <button type="button" class="dock-bolsa" data-abrir-bolsa aria-label="Ver bolsa">
+        <span class="dock-n" data-dock-n>0</span><b data-dock-total>S/ 0.00</b><i aria-hidden="true">›</i>
+      </button>
+    </nav>
     <footer class="pie" id="pie"></footer>
     <div class="velo" data-cerrar-bolsa hidden></div>
     <aside class="bolsa" aria-label="Tu bolsa" aria-hidden="true"></aside>
@@ -188,7 +200,7 @@ function tarjeta(p, i = 0) {
   const agotado = p.stock <= 0;
   const detalle = [p.conc, p.ml ? `${p.ml} ml` : ''].filter(Boolean).join(' · ');
   return `
-    <article class="card${agotado ? ' agotado' : ''}" data-rv style="--i:${i % 8}" data-genero="${esc(p.genero || '')}" data-busca="${esc(`${p.nombre} ${p.marca} ${p.familia || ''}`.toLowerCase())}">
+    <article class="card${agotado ? ' agotado' : ''}" data-rv style="--i:${i % 8}" data-cat="${p.cat ?? ''}" data-busca="${esc(`${p.nombre} ${p.marca} ${p.familia || ''}`.toLowerCase())}">
       <a href="${href}" class="card-foto" aria-label="${esc(p.nombre)}">
         ${p.img ? `<img src="${img(p.img)}" alt="" loading="lazy" decoding="async" style="view-transition-name:pf-${p.id}" />` : `<span class="sin-foto">${esc((p.marca || p.nombre).slice(0, 1))}</span>`}
         ${p.oferta ? '<span class="sello">Oferta</span>' : agotado ? '<span class="sello gris">Agotado</span>' : ''}
@@ -319,12 +331,17 @@ async function catalogoCompleto() {
   return items;
 }
 
-const FILTROS_GENERO = [['', 'Todo'], ['mujer', 'Ella'], ['hombre', 'Él'], ['unisex', 'Unisex']];
-const pasaGenero = (g, filtro) => !filtro || (filtro === 'unisex' ? g === 'unisex' : (g || 'unisex') === filtro || (g || 'unisex') === 'unisex');
+// Filtros del catálogo = categorías que el negocio arma en el sistema (Tienda web → Categorías),
+// normalmente una por marca. Solo las que tienen perfumes.
+function categoriasConPerfumes(todos) {
+  const usadas = new Set(todos.map((p) => p.cat).filter(Boolean));
+  return (tienda.categorias || []).filter((c) => usadas.has(c.id));
+}
 
 async function vInicio(main) {
   const todos = await catalogoCompleto();
   recordar(todos);
+  const cats = categoriasConPerfumes(todos);
   const conFoto = todos.filter((p) => p.img).sort((a, b) => (b.stock > 0) - (a.stock > 0) || b.precio - a.precio);
   const destacados = todos.filter((p) => p.destacado && p.img);
   const estrellas = (destacados.length ? destacados : conFoto).slice(0, 3);
@@ -343,8 +360,7 @@ async function vInicio(main) {
         <p class="bajada" data-rv>${esc(bajada)}</p>
         <div class="heroe-cta" data-rv>
           <a class="btn oro" href="#catalogo" data-ir-catalogo>Ver catálogo completo</a>
-          <a class="btn linea claro" href="#catalogo" data-ir-catalogo="mujer">Ella</a>
-          <a class="btn linea claro" href="#catalogo" data-ir-catalogo="hombre">Él</a>
+          ${cats.slice(0, 3).map((c) => `<a class="btn linea claro" href="#catalogo" data-ir-catalogo="${c.id}">${esc(c.nombre)}</a>`).join('')}
         </div>
       </div>
       ${conFoto.length ? `
@@ -370,7 +386,7 @@ async function vInicio(main) {
     <section class="sec catalogo" id="catalogo">
       <div class="sec-cab fila"><div><span class="eyebrow" data-rv>Todo el catálogo</span><h2 class="titular">${partir('Elige tu fragancia')}</h2></div><span class="cuenta-cat" data-cuenta-cat>${todos.length} perfumes</span></div>
       <div class="barra-cat" role="toolbar" aria-label="Filtrar catálogo">
-        <div class="chips">${FILTROS_GENERO.map(([g, l]) => `<button type="button" class="chip${g ? '' : ' on'}" data-genero-f="${g}">${l}</button>`).join('')}</div>
+        <div class="chips">${[['', 'Todo'], ...cats.map((c) => [String(c.id), c.nombre])].map(([g, l]) => `<button type="button" class="chip${g ? '' : ' on'}" data-cat-f="${g}">${esc(l)}</button>`).join('')}</div>
         <input type="search" class="busca-cat" placeholder="Buscar en el catálogo" aria-label="Buscar en el catálogo" data-busca-cat />
         <select data-orden-cat aria-label="Ordenar">
           <option value="">Destacados</option>
@@ -411,9 +427,9 @@ async function vInicio(main) {
   // Referencias tomadas AHORA: render() mueve estos nodos del contenedor temporal al <main> real.
   const cuentaEl = main.querySelector('[data-cuenta-cat]');
   const vacioEl = main.querySelector('[data-vacio-cat]');
-  const botonesGenero = [...main.querySelectorAll('[data-genero-f]')];
+  const botonesCat = [...main.querySelectorAll('[data-cat-f]')];
   const aplicar = () => {
-    let vis = tarjetas.filter((t) => pasaGenero(t.dataset.genero, estado.g) && (!estado.f || t.dataset.busca.includes(estado.f)));
+    let vis = tarjetas.filter((t) => (!estado.g || t.dataset.cat === estado.g) && (!estado.f || t.dataset.busca.includes(estado.f)));
     const val = (t) => { const p = porId.get(t); return p.oferta ?? p.precio; };
     if (estado.o === 'precio_asc') vis.sort((a, b) => val(a) - val(b));
     else if (estado.o === 'precio_desc') vis.sort((a, b) => val(b) - val(a));
@@ -424,18 +440,18 @@ async function vInicio(main) {
     cuentaEl.textContent = `${vis.length} perfume${vis.length === 1 ? '' : 's'}`;
     vacioEl.hidden = vis.length > 0;
   };
-  const fijarGenero = (g) => {
-    estado.g = g;
-    botonesGenero.forEach((b) => b.classList.toggle('on', b.dataset.generoF === g));
+  const fijarCat = (g) => {
+    estado.g = String(g || '');
+    botonesCat.forEach((b) => b.classList.toggle('on', b.dataset.catF === estado.g));
     aplicar();
   };
-  main.querySelectorAll('[data-genero-f]').forEach((b) => (b.onclick = () => fijarGenero(b.dataset.generoF)));
+  botonesCat.forEach((b) => (b.onclick = () => fijarCat(b.dataset.catF)));
   main.querySelector('[data-busca-cat]').oninput = (e) => { estado.f = e.target.value.trim().toLowerCase(); aplicar(); };
   main.querySelector('[data-orden-cat]').onchange = (e) => { estado.o = e.target.value; aplicar(); };
   const cat = main.querySelector('#catalogo');
   main.querySelectorAll('[data-ir-catalogo]').forEach((a) => (a.onclick = (e) => {
     e.preventDefault();
-    if (a.dataset.irCatalogo !== undefined && a.dataset.irCatalogo !== '') fijarGenero(a.dataset.irCatalogo);
+    if (a.dataset.irCatalogo !== undefined && a.dataset.irCatalogo !== '') fijarCat(a.dataset.irCatalogo);
     cat.scrollIntoView({ behavior: QUIETO ? 'auto' : 'smooth', block: 'start' });
   }));
   // Botón flotante: solo entre la portada y el catálogo (en la portada ya
@@ -514,11 +530,12 @@ function bloqueLocal() {
 }
 
 async function vColeccion(main, q) {
-  const filtros = { f: q.get('f') || '', genero: q.get('genero') || '', familia: q.get('familia') || '', marca: q.get('marca') || '', orden: q.get('orden') || '' };
+  const filtros = { f: q.get('f') || '', cat: q.get('cat') || '', familia: q.get('familia') || '', marca: q.get('marca') || '', orden: q.get('orden') || '' };
   const pagina = Number(q.get('page') || 1);
   const r = await api.productos({ ...filtros, page: pagina });
   recordar(r.items);
-  const titulo = filtros.genero ? GENEROS[filtros.genero] : filtros.f ? `«${filtros.f}»` : 'La colección';
+  const catSel = (tienda.categorias || []).find((c) => String(c.id) === String(filtros.cat));
+  const titulo = catSel ? catSel.nombre : filtros.f ? `«${filtros.f}»` : 'La colección';
   const chip = (k, v, label) => {
     const on = filtros[k] === v;
     const nq = new URLSearchParams({ ...filtros, [k]: on ? '' : v });
@@ -532,7 +549,7 @@ async function vColeccion(main, q) {
     <section class="sec coleccion">
       <div class="sec-cab"><span class="eyebrow" data-rv>${r.total} perfume${r.total === 1 ? '' : 's'}</span><h1 class="titular grande">${partir(titulo)}</h1></div>
       <div class="filtros" data-rv>
-        <div class="chips">${Object.entries(GENEROS).map(([g, l]) => chip('genero', g, l)).join('')}</div>
+        ${(tienda.categorias || []).length ? `<div class="chips">${tienda.categorias.map((c) => chip('cat', String(c.id), c.nombre)).join('')}</div>` : ''}
         ${(tienda.familias || []).length ? `<div class="chips">${tienda.familias.map((f) => chip('familia', f, f)).join('')}</div>` : ''}
         ${(tienda.marcas || []).length > 1 ? `<div class="chips">${tienda.marcas.map((m) => chip('marca', m, m)).join('')}</div>` : ''}
         <label class="ordenar">Ordenar
@@ -952,6 +969,8 @@ async function render(conTransicion = false) {
     if (mio !== turno) return;
     main.replaceChildren(...tmp.childNodes);
     main.dataset.vista = path.split('/')[1] || 'inicio';
+    document.querySelectorAll('[data-dock]').forEach((a) => a.classList.toggle('on',
+      (a.dataset.dock === 'pedidos' && main.dataset.vista === 'pedidos') || (a.dataset.dock === 'inicio' && main.dataset.vista === 'inicio')));
     document.body.dataset.vista = main.dataset.vista;
     const ancla = location.hash && document.getElementById(location.hash.slice(1));
     if (ancla) ancla.scrollIntoView(); else scrollTo({ top: 0, behavior: 'instant' });
