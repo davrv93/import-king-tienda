@@ -443,10 +443,10 @@ body { background: var(--papel); }
 .eyebrow { color: var(--oro); }
 .btn.oro { background: var(--oro); color: #140f09; border-color: var(--oro); }
 .btn.oro::before { background: var(--tinta); }
-.btn.oro:hover { color: #140f09; }
+.btn.oro:hover { color: var(--papel); }
 .btn.negro { background: var(--oro); color: #140f09; border-color: var(--oro); }
 .btn.negro::before { background: var(--tinta); }
-.btn.negro:hover { color: #140f09; }
+.btn.negro:hover { color: var(--papel); }
 .btn.linea.claro { border-color: color-mix(in srgb, var(--tinta) 40%, transparent); color: var(--tinta); }
 .btn.linea.claro::before { background: var(--tinta); }
 .btn.linea.claro:hover { color: var(--papel); }
@@ -564,6 +564,7 @@ body.bolsa-abierta .flota-cat { transform: translate(-50%, 160%); }
 .co-resumen { background: var(--marfil); }
 .co-resumen .btn.negro { background: var(--tinta-doc); color: var(--marfil); border-color: var(--tinta-doc); }
 .co-resumen .btn.negro::before { background: var(--oro); }
+.co-resumen .btn.negro:hover { color: #140f09; }
 .ficha-foto { background: radial-gradient(70% 60% at 50% 40%, #fff8ea 0%, var(--marfil) 55%, #d4bf98 100%); }
 .genero, .heroe-frasco { display: none; }
 
