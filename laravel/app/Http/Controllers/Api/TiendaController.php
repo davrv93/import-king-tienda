@@ -391,6 +391,61 @@ class TiendaController extends Controller
     ];
 
     /** GET /public/tienda/orden/{codigo}/{firma} — la orden como reporte para el cliente. */
+    /** POST /public/tienda/orden/{codigo}/{firma}/voucher — el cliente adjunta su comprobante de pago. */
+    public function ordenVoucher(Request $request, $codigo, $firma)
+    {
+        $t = $this->tenant();
+        if (! $t || empty($t->id)) return response()->json(['message' => 'No encontrado.'], 404);
+        $tid = (int) $t->id;
+        $codigo = strtoupper((string) $codigo);
+        if (! hash_equals(self::firmaOrden($tid, $codigo), (string) $firma)) {
+            return response()->json(['message' => 'Enlace no válido.'], 404);
+        }
+        $ip = (string) $request->ip();
+        $k = "tienda-voucher:{$tid}:{$ip}";
+        if (RateLimiter::tooManyAttempts($k, 10)) {
+            return response()->json(['message' => 'Subiste varios archivos seguidos. Espera un momento.'], 429);
+        }
+        RateLimiter::hit($k, 600);
+
+        $p = DB::table('wa_pedidos')->where('company_id', $tid)->where('codigo', $codigo)->first();
+        if (! $p) return response()->json(['message' => 'No encontramos esa orden.'], 404);
+        if ($p->estado !== 'web') {
+            return response()->json(['message' => 'Esta orden ya no espera el pago: no hace falta adjuntar nada.'], 422);
+        }
+        $f = $request->file('voucher');
+        if (! $f || ! $f->isValid()) return response()->json(['message' => 'Adjunta la foto o el PDF de tu comprobante.'], 422);
+        if ($f->getSize() > 6 * 1024 * 1024) return response()->json(['message' => 'El archivo pesa más de 6 MB.'], 422);
+        $mime = (new \finfo(FILEINFO_MIME_TYPE))->file($f->getRealPath());
+        $ext = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp', 'application/pdf' => 'pdf'][$mime] ?? null;
+        if (! $ext) return response()->json(['message' => 'El comprobante debe ser una foto (JPG, PNG, WebP) o un PDF.'], 422);
+
+        $clave = "vouchers/{$tid}/{$codigo}-" . bin2hex(random_bytes(4)) . ".{$ext}";
+        $bin = file_get_contents($f->getRealPath());
+        $disco = null;
+        foreach (['s3', 'local'] as $dk) {
+            try { if (\Illuminate\Support\Facades\Storage::disk($dk)->put($clave, $bin)) { $disco = $dk; break; } }
+            catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning("voucher {$codigo} {$dk}: " . $e->getMessage()); }
+        }
+        if (! $disco) return response()->json(['message' => 'No se pudo guardar el archivo. Inténtalo otra vez.'], 500);
+
+        $cambios = [
+            'yape_ruta' => $clave, 'yape_disco' => $disco,
+            'yape_mime' => $ext === 'pdf' ? 'application/pdf' : 'image/' . ($ext === 'jpg' ? 'jpeg' : $ext),
+            'yape_monto' => null, 'yape_nombre' => null, 'yape_operacion' => null, 'yape_fecha' => null,
+            'updated_at' => now(),
+        ];
+        if (\Illuminate\Support\Facades\Schema::hasColumn('wa_pedidos', 'voucher_valido')) {
+            $cambios['voucher_valido'] = null; $cambios['voucher_nota'] = null;
+        }
+        DB::table('wa_pedidos')->where('id', $p->id)->update($cambios);
+        if (\App\Support\Botica\LectorVoucher::disponible()) {
+            $id = (int) $p->id;
+            app()->terminating(fn () => \App\Support\Botica\LectorVoucher::revisarPedido($id));
+        }
+        return response()->json(['ok' => true]);
+    }
+
     public function orden($codigo, $firma)
     {
         $t = $this->tenant();
@@ -444,6 +499,10 @@ class TiendaController extends Controller
             // Pedido web con voucher: ya está en «pago por confirmar».
             'etapa'      => $estado === 'web' && ! empty($p->yape_ruta) ? 1 : (self::ETAPAS[$estado] ?? null),
             'voucher'    => ! empty($p->yape_ruta),
+            'voucher_valido' => isset($p->voucher_valido) ? (is_null($p->voucher_valido) ? null : (bool) $p->voucher_valido) : null,
+            'voucher_nota' => $p->voucher_nota ?? null,
+            // El cliente puede adjuntar (o volver a subir) el comprobante mientras la orden espera el pago.
+            'puede_adjuntar' => $estado === 'web',
             'cerrado'    => in_array($estado, ['rechazado', 'cancelado', 'vencido'], true) ? $estado : null,
             'motivo'     => $estado === 'rechazado' ? (string) ($p->rechazo_motivo ?? '') : null,
             'cliente'    => (string) ($p->nombre ?? ''),

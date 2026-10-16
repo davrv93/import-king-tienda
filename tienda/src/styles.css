@@ -398,6 +398,15 @@ main[data-vista="coleccion"] .sec, main[data-vista="pedido"] .sec, main[data-vis
   .rep-num { text-align: left; }
 }
 
+/* Comprobante de pago en la página de la orden */
+.rep-pago { margin-top: 30px; padding-top: 22px; border-top: 1px solid var(--filete); display: grid; gap: 14px; }
+.rep-pago h3 { margin: 0; font: 400 24px/1.1 var(--didone); }
+.rep-pago-estado { margin: 0; padding: 12px 14px; font-size: 14px; border: 1px solid var(--filete); background: var(--oro-suave); }
+.rep-pago-estado.ok { border-color: rgba(4, 120, 87, .35); background: rgba(4, 120, 87, .07); }
+.rep-pago-estado.mal { border-color: var(--rojo); color: var(--rojo); background: rgba(155, 44, 44, .06); }
+.rep-pago-datos { display: grid; gap: 10px; }
+.rep-pago .voucher { position: relative; display: block; cursor: pointer; }
+
 /* ── Mis pedidos, legal ─────────────────────────────────────────────────── */
 .mis-pedidos { list-style: none; margin: 0 0 40px; padding: 0; border-top: 1px solid var(--tinta); }
 .mis-pedidos a { display: grid; grid-template-columns: 1.2fr 1fr 1fr auto; gap: 14px; align-items: center; padding: 20px 4px; border-bottom: 1px solid var(--filete); transition: padding .4s var(--ease), background .3s; }

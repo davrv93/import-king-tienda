@@ -44,6 +44,12 @@ export const api = {
     if (voucher) fd.append('voucher', voucher, voucher.name || 'voucher.jpg');
     return pedir('/public/tienda/pedido', { method: 'POST', body: fd });
   },
+  // El cliente adjunta (o reemplaza) el comprobante de pago de su orden.
+  ordenVoucher: (codigo, firma, archivo) => {
+    const fd = new FormData();
+    fd.append('voucher', archivo, archivo.name || 'voucher.jpg');
+    return pedir(`/public/tienda/orden/${encodeURIComponent(codigo)}/${firma}/voucher`, { method: 'POST', body: fd });
+  },
   orden: (codigo, firma) => pedir(`/public/tienda/orden/${encodeURIComponent(codigo)}/${firma}`, { sinCache: true }),
 };
 

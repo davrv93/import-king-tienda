@@ -596,6 +596,8 @@ Route::middleware(['tenant'])->group(function () {
     // grupo api y las fotos de la tienda lo agotarían. El freno va en el
     // controlador con clave propia.
     Route::post('/public/tienda/pedido', 'Api\TiendaController@pedido');
+    Route::post('/public/tienda/orden/{codigo}/{firma}/voucher', 'Api\TiendaController@ordenVoucher')
+        ->where('codigo', '[A-Za-z0-9]{2,10}-[0-9]{1,9}')->where('firma', '[a-f0-9]{24}');
     Route::get('/public/tienda/orden/{codigo}/{firma}', 'Api\TiendaController@orden')
         ->where('codigo', '[A-Za-z0-9]{2,10}-[0-9]{1,9}')->where('firma', '[a-f0-9]{24}');
 });

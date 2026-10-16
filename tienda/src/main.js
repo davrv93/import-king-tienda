@@ -816,6 +816,33 @@ async function vOrden(main, codigo, firma) {
           <div><dt>Comprobante</dt><dd>${o.comprobante ? `${esc(o.comprobante.numero)}${o.comprobante.url ? ` · <a href="${BASE}api${o.comprobante.url}" target="_blank" rel="noopener">Ver comprobante</a>` : ''}` : esc({ boleta: 'Boleta', factura: 'Factura', nota: 'Nota de venta' }[o.comprobante_tipo] || '—') + (o.etapa < 2 ? ' · se emite al confirmar el pago' : '')}</dd></div>
           ${o.vence ? `<div><dt>Vigencia</dt><dd>Hasta el ${new Date(o.vence.replace(' ', 'T')).toLocaleDateString('es-PE', { dateStyle: 'long' })}</dd></div>` : ''}
         </dl>
+        ${o.puede_adjuntar || o.voucher ? `
+        <section class="rep-pago no-print" data-pago-orden>
+          <h3>Comprobante de pago</h3>
+          ${o.voucher
+            ? (o.voucher_valido === false
+              ? `<p class="rep-pago-estado mal">La foto que subiste no parece un comprobante de pago${o.voucher_nota ? ` (${esc(o.voucher_nota)})` : ''}. Sube la captura de tu Yape o de tu transferencia.</p>`
+              : `<p class="rep-pago-estado ok">Recibimos tu comprobante. ${o.puede_adjuntar ? 'Lo estamos validando; si te equivocaste de foto puedes reemplazarla.' : ''}</p>`)
+            : `<p class="rep-pago-estado">Aún no adjuntaste tu comprobante. Paga ${soles(o.total)} y sube aquí la captura.</p>`}
+          ${o.puede_adjuntar ? `
+          <div class="rep-pago-datos">
+            <div class="seg" role="radiogroup" aria-label="Medio de pago">
+              <label><input type="radio" name="medio-orden" value="yape"${o.pago !== 'transferencia' ? ' checked' : ''} /><span>Yape</span></label>
+              <label><input type="radio" name="medio-orden" value="transferencia"${o.pago === 'transferencia' ? ' checked' : ''} /><span>Transferencia</span></label>
+            </div>
+            <div data-pago-orden-datos></div>
+          </div>
+          <label class="voucher" data-voucher-orden>
+            <input type="file" accept="image/*,application/pdf" />
+            <span class="voucher-vacio">
+              <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M4 15v4h16v-4" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
+              <b>${o.voucher ? 'Reemplazar comprobante' : 'Adjuntar comprobante'}</b><small>Foto de tu Yape o transferencia, o el PDF</small>
+            </span>
+            <span class="voucher-listo" hidden><img alt="" data-voucher-orden-img /><span data-voucher-orden-nombre></span><small>Toca para cambiarlo</small></span>
+          </label>
+          <button class="btn negro ancho" type="button" data-enviar-voucher disabled>Enviar comprobante</button>
+          <p class="co-error" role="alert" hidden data-voucher-orden-error></p>` : ''}
+        </section>` : ''}
         <footer class="rep-pie">
           <span>${esc(tienda.direccion || '')}</span>
           <button class="btn linea pequeño no-print" type="button" data-imprimir>Imprimir o guardar PDF</button>
@@ -824,6 +851,46 @@ async function vOrden(main, codigo, firma) {
     </section>`;
   if (recien) rodarCodigo(main.querySelector('[data-codigo]'), o.codigo);
   main.querySelectorAll('[data-imprimir]').forEach((b) => (b.onclick = () => print()));
+
+  // ── Adjuntar el comprobante desde la página de la orden ──
+  const caja = main.querySelector('[data-voucher-orden]');
+  if (caja) {
+    const datos = main.querySelector('[data-pago-orden-datos]');
+    const pintarDatos = () => {
+      const m = main.querySelector('input[name=medio-orden]:checked')?.value || 'yape';
+      datos.innerHTML = datosDePago(m);
+      datos.querySelectorAll('[data-copiar]').forEach((b) => (b.onclick = async () => {
+        try { await navigator.clipboard.writeText(b.dataset.copiar); b.textContent = 'Copiado'; setTimeout(() => (b.textContent = 'Copiar'), 1600); } catch { /* sin portapapeles */ }
+      }));
+    };
+    main.querySelectorAll('input[name=medio-orden]').forEach((r) => (r.onchange = pintarDatos));
+    pintarDatos();
+    const btn = main.querySelector('[data-enviar-voucher]');
+    const err = main.querySelector('[data-voucher-orden-error]');
+    let archivo = null;
+    caja.querySelector('input').addEventListener('change', async (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      archivo = await reducirFoto(f);
+      caja.querySelector('.voucher-vacio').hidden = true;
+      caja.querySelector('.voucher-listo').hidden = false;
+      const im = caja.querySelector('[data-voucher-orden-img]');
+      if (/^image\//.test(archivo.type)) { im.hidden = false; im.src = URL.createObjectURL(archivo); } else im.hidden = true;
+      caja.querySelector('[data-voucher-orden-nombre]').textContent = /pdf/.test(archivo.type) ? f.name : 'Comprobante listo';
+      btn.disabled = false; err.hidden = true;
+    });
+    btn.onclick = async () => {
+      if (!archivo) return;
+      btn.disabled = true; btn.textContent = 'Enviando…'; err.hidden = true;
+      try {
+        await api.ordenVoucher(o.codigo, firma, archivo);
+        avisar('Recibimos tu comprobante. Lo validamos y te avisamos.');
+        await render(false);
+      } catch (ex) {
+        btn.disabled = false; btn.textContent = 'Enviar comprobante';
+        err.hidden = false; err.textContent = ex.message;
+      }
+    };
+  }
 }
 
 function vMisPedidos(main) {
