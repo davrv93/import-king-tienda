@@ -29,7 +29,7 @@
   --ease: cubic-bezier(.2, .7, .1, 1);
   --resorte: cubic-bezier(.3, 1.35, .45, 1);
   --top-h: 64px;
-  --arco: 50% 50% 0 0 / 30% 30% 0 0;
+  --arco: 0;  /* marcos rectos: el dueño no quiso el arco */
   color-scheme: light;
 }
 /* Tema OSCURO: noche de oud. Se elige con el botón de la cabecera y se recuerda. */
