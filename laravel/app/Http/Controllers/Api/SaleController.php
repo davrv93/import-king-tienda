@@ -63,12 +63,17 @@ class SaleController extends Controller
                 $cash = DB::table('cash_sessions')->where('status', 'open')->orderByDesc('id')->first();
             }
         }
-        if (! $cash) return response()->json(['message' => 'No se puede vender: caja cerrada.'], 422);
+        // Excepción acotada: una NOTA DE VENTA que nace de confirmar una orden de la
+        // tienda web (ValidacionPedido manda sin_caja=1) no exige caja abierta. El
+        // pago ya entró por Yape/transferencia; la venta queda sin caja asignada.
+        $notaSinCaja = ! $cash && $request->boolean('sin_caja')
+            && in_array((string) $request->input('document_type'), ['nota', 'nota_venta'], true);
+        if (! $cash && ! $notaSinCaja) return response()->json(['message' => 'No se puede vender: caja cerrada.'], 422);
 
         // Candado de caja: una caja abierta pertenece al usuario que la abrió.
         // Dos usuarios distintos NO pueden operar la misma caja a la vez.
         $currentUserId = $this->userId($request);
-        if ($cash->user_id && $currentUserId && (int) $cash->user_id !== (int) $currentUserId) {
+        if ($cash && $cash->user_id && $currentUserId && (int) $cash->user_id !== (int) $currentUserId) {
             return response()->json([
                 'message' => 'Esta caja está siendo operada por ' . ($cash->opened_by_name ?: 'otro usuario') . '. Abre tu propia caja para vender.',
             ], 403);
@@ -209,7 +214,7 @@ class SaleController extends Controller
             $dispatchStatus = in_array($dispatchMethod, ['delivery', 'recojo']) || $dispatchAddress
                 ? 'por_preparar' : 'entregado_mostrador';
             $saleData = [
-                'cash_session_id' => $cash->id,
+                'cash_session_id' => $cash->id ?? null,
                 'user_id' => $this->userId($request),
                 'number' => $number,
                 'document_type' => $documentType,
@@ -448,7 +453,7 @@ class SaleController extends Controller
                 }
             }
             $this->syncLoyaltyAccount($request, $promotionContext, $promotionQuote, $total);
-            $this->updateCashSession($cash->id, $payments, $total);
+            if ($cash) $this->updateCashSession($cash->id, $payments, $total);
             $this->audit($request, 'sale', $saleId, 'created', ['number'=>$number, 'total'=>$total, 'payments'=>$payments]);
             $this->pushDispatchTracking($request, ['sale_id' => $saleId], 'sale_created', 'Venta POS registrada', 'emitido', 'Comprobante '.$number.' generado y stock descontado por FEFO.', ['tracking' => $saleData['dispatch_tracking_code'] ?? null]);
             if ($dispatchStatus === 'entregado_mostrador') {

@@ -710,13 +710,34 @@ body.bolsa-abierta .flota-cat { transform: translate(-50%, 160%); }
 }
 
 /* ── Impresión: la orden como documento ─────────────────────────────────── */
+/* Cabecera de la orden con logo */
+.rep-emisor { display: flex; gap: 14px; align-items: center; min-width: 0; }
+.rep-logo { width: 64px; height: 64px; object-fit: contain; flex: none; }
+.rep-emisor small { display: block; }
+.rep-legal { margin: 26px 0 0; font-size: 11.5px; color: var(--gris); text-align: center; }
+
+/* ── Impresión / PDF de la orden: A4 con márgenes, fondo blanco, en claro ── */
+@page { size: A4; margin: 14mm 13mm 16mm; }
 @media print {
-  .top, .pie, .confirmado, .no-print, .aviso, .bolsa, .velo, .buscador { display: none !important; } /* !important: el documento impreso es solo la orden */
-  body { background: var(--blanco); }
-  .sec { padding: 0 !important; } /* !important: anula el padding responsivo de pantalla */
-  .reporte { border: 0; box-shadow: none; padding: 0; }
-  [data-rv] { opacity: 1; transform: none; }
-  .linea-tiempo::after { animation: none; }
+  :root, :root[data-tema="oscuro"] {
+    --tinta: #1a140e; --tinta-2: #3a3027; --gris: #6f6455; --gris-2: #a49784; --filete: rgba(26, 20, 14, .14);
+    --papel: #fff; --blanco: #fff; --oro: #9a7836; --oro-2: #7d5f27; --oro-suave: rgba(154, 120, 54, .08);
+  }
+  html, body, :root:not([data-tema="oscuro"]) body { background: #fff !important; color: #1a140e; padding: 0 !important; } /* !important: anula el degradado y el espacio de la barra inferior */
+  .top, .pie, .dock, .confirmado, .no-print, .aviso, .bolsa, .velo, .buscador, .flota-cat, .skip { display: none !important; } /* !important: el PDF es solo la orden */
+  .sec, .sec.orden { padding: 0 !important; margin: 0 !important; max-width: none !important; } /* !important: anula el padding y el ancho de pantalla */
+  .reporte { border: 0; box-shadow: none; padding: 0; background: #fff; }
+  [data-rv] { opacity: 1 !important; transform: none !important; } /* !important: lo que aún no «apareció» con el scroll también se imprime */
+  .linea-tiempo::after, .linea-tiempo li.hecho span { animation: none; }
+  .rep-cab { padding-bottom: 16px; }
+  .rep-num b { font-size: 28px; }
+  .rep-items { font-size: 12.5px; }
+  .rep-items td { padding: 10px 6px; }
+  .rep-items tfoot td { font-size: 22px; }
+  .rep-prod img { width: 34px; height: 40px; }
+  .rep-datos { grid-template-columns: repeat(3, 1fr); gap: 14px 24px; }
+  .rep-pie { margin-top: 18px; }
+  .linea-tiempo, .rep-items, .rep-datos { break-inside: avoid; }
 }
 
 /* ═══ La ciudad de noche (ficha): parallax con scroll ═════════════════════ */

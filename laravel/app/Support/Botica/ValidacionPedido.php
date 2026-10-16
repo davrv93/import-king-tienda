@@ -28,12 +28,14 @@ class ValidacionPedido
         }
         $items = json_decode((string) $p->items, true) ?: [];
         if (! $items) return ['ok' => false, 'message' => 'El pedido no tiene productos.'];
-        if (! $user) return ['ok' => false, 'message' => 'No hay caja abierta: abre caja o valida desde el sistema.'];
+        if (! $user) return ['ok' => false, 'message' => 'Valida el pedido desde el sistema (falta el usuario que confirma).'];
 
         self::asegurarTenant($cid);
 
         $payload = [
             'client_uuid'   => 'wa-pedido-' . $p->id, // idempotencia: reintentar no duplica
+            // Pedido de la tienda web con nota de venta: no exige caja abierta.
+            'sin_caja'      => ($p->origen ?? null) === 'web' && ! in_array($p->comprobante_tipo, ['boleta', 'factura'], true),
             'document_type' => in_array($p->comprobante_tipo, ['boleta', 'factura'], true) ? $p->comprobante_tipo : 'nota_venta',
             'items' => array_map(fn ($it) => [
                 'product_id' => (int) $it['product_id'],

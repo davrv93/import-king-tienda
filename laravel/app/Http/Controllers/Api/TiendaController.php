@@ -534,6 +534,11 @@ class TiendaController extends Controller
             }
         }
 
+        // Órdenes migradas de Tumisoft: el comprobante se emitió allá.
+        if (! $comprobante && preg_match('/convertido allí en ([A-Z0-9]+-\d+)/u', (string) ($p->nota ?? ''), $m)) {
+            $comprobante = ['tipo' => 'nota', 'numero' => $m[1], 'url' => null];
+        }
+
         $estado = (string) $p->estado;
         return response()->json([
             'codigo'     => $codigo,

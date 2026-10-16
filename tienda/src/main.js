@@ -814,7 +814,14 @@ async function vOrden(main, codigo, firma) {
         </div>` : ''}
       <article class="reporte" data-rv>
         <header class="rep-cab">
-          <div><div class="rep-marca">${esc(nombreMarca())}</div><small>${esc([tienda.razon, tienda.ruc && /^\d{11}$/.test(tienda.ruc) ? `RUC ${tienda.ruc}` : ''].filter(Boolean).join(' · '))}</small></div>
+          <div class="rep-emisor">
+            ${tienda.logo ? `<img class="rep-logo" src="${img(tienda.logo)}" alt="" />` : ''}
+            <div>
+              <div class="rep-marca">${esc(nombreMarca())}</div>
+              <small>${esc([tienda.razon, tienda.ruc && /^\d{11}$/.test(tienda.ruc) ? `RUC ${tienda.ruc}` : ''].filter(Boolean).join(' · '))}</small>
+              <small>${esc([tienda.direccion, tienda.whatsapp ? `WhatsApp ${String(tienda.whatsapp).replace(/^51/, '')}` : ''].filter(Boolean).join(' · '))}</small>
+            </div>
+          </div>
           <div class="rep-num"><small>Orden</small><b>${esc(o.codigo)}</b><small>${fecha.toLocaleString('es-PE', { dateStyle: 'long', timeStyle: 'short' })}</small></div>
         </header>
         ${cerrado ? `<div class="rep-cerrado">${esc(cerrado)}${o.motivo ? ` · ${esc(o.motivo)}` : ''}</div>` : `
@@ -860,8 +867,9 @@ async function vOrden(main, codigo, firma) {
           <button class="btn negro ancho" type="button" data-enviar-voucher disabled>Enviar comprobante</button>
           <p class="co-error" role="alert" hidden data-voucher-orden-error></p>` : ''}
         </section>` : ''}
+        <p class="rep-legal">Orden de venta · documento interno, no es comprobante de pago SUNAT. ${o.comprobante ? `Comprobante emitido: ${esc(o.comprobante.numero)}.` : 'El comprobante se emite al confirmar el pago.'} Gracias por tu compra.</p>
         <footer class="rep-pie">
-          <span>${esc(tienda.direccion || '')}</span>
+          <span>${esc(tienda.nombre || '')}${tienda.whatsapp ? ` · WhatsApp ${esc(String(tienda.whatsapp).replace(/^51/, ''))}` : ''}</span>
           <button class="btn linea pequeño no-print" type="button" data-imprimir>Imprimir o guardar PDF</button>
         </footer>
       </article>
