@@ -1,0 +1,68 @@
+/* ════════════════════════════════════════════════════════════════════════════
+ * decision-memory.css — estilos propios de views/DecisionMemoryView.jsx
+ *
+ * Reglas sacadas de la hoja global (styles.css y la capa móvil) sin cambiar un
+ * solo valor: solo las usa esta pantalla, así que viajan en su chunk y no en la
+ * entrada. Las importa views/DecisionMemoryView.jsx; Vite las inyecta DESPUÉS de la hoja global.
+ *
+ * Por eso aquí solo vive lo que no empata en especificidad con una regla
+ * posterior del shell (capa móvil, densidad, composición, temas): eso se queda
+ * en styles.css para que la cascada no cambie.
+ * ════════════════════════════════════════════════════════════════════════════ */
+
+/* ── desde styles.css ── */
+/* Memoria de buenas decisiones */
+.dm-hero { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 14px; align-items: stretch; }
+@media (max-width: 1000px) {
+ .dm-hero { grid-template-columns: minmax(0, 1fr); }
+}
+.dm-hero-main { border: 1px solid var(--primary-border); border-radius: 14px; padding: 16px 18px; background: linear-gradient(135deg, var(--primary-bg), var(--panel) 60%); }
+.dm-hero-kpis { display: flex; flex-direction: column; gap: 8px; }
+.dm-hero-kpis .agenda-kpi { flex: 1; }
+.dm-cvs { display: flex; flex-direction: column; gap: 6px; }
+.dm-cvs-row { display: grid; grid-template-columns: 140px minmax(0, 1fr) 150px; gap: 10px; align-items: center; font-size: 12.5px; }
+.dm-cvs-row b { text-align: right; font-variant-numeric: tabular-nums; }
+.dm-cvs-bar { height: 12px; border-radius: 6px; background: var(--panel-3); overflow: hidden; }
+.dm-cvs-bar i { display: block; height: 100%; border-radius: 6px; transition: width .6s ease; }
+.dm-story { border: 1px solid var(--line); border-left: 4px solid var(--primary); border-radius: 12px; padding: 12px 16px; background: var(--panel); }
+.dm-story-head { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 12.5px; }
+.dm-story p { margin: 6px 0 0; font-size: 14px; line-height: 1.6; }
+.dm-card { border: 1px solid var(--line); border-radius: 12px; background: var(--panel); overflow: hidden; }
+.dm-card.open { border-color: var(--primary-border); }
+.dm-card-head { display: flex; gap: 12px; align-items: flex-start; width: 100%; text-align: left; border: 0; background: transparent; padding: 12px 14px; cursor: pointer; color: inherit; font: inherit; }
+.dm-card-head p { margin: 0; font-size: 12.5px; line-height: 1.45; }
+.dm-card-icon { font-size: 24px; line-height: 1; width: 34px; text-align: center; flex: none; }
+.dm-card-impact { text-align: right; flex: none; min-width: 120px; }
+.dm-card-impact b { display: block; font-size: 16px; color: var(--primary); font-variant-numeric: tabular-nums; }
+.dm-card-body { border-top: 1px solid var(--line); padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 10px; }
+.dm-evidencia { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+.dm-evidencia > div { background: var(--panel-2); border-radius: 9px; padding: 8px 10px; }
+.dm-cf { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 800px) {
+ .dm-cf { grid-template-columns: minmax(0, 1fr); }
+}
+.dm-cf > div { border-radius: 10px; padding: 10px 12px; }
+.dm-cf p { margin: 4px 0 6px; font-size: 12.5px; line-height: 1.45; }
+.dm-cf b { font-variant-numeric: tabular-nums; }
+.dm-cf-si { background: var(--success-bg); border: 1px solid var(--success-border); }
+ .dm-cf-si small, .dm-cf-si b { color: var(--success); }
+.dm-cf-no { background: var(--panel-2); border: 1px solid var(--line); }
+ .dm-cf-no small { color: var(--muted); }
+ .dm-cf-no b { color: var(--danger); }
+.dm-next { font-size: 12.5px; background: var(--primary-bg); border-radius: 9px; padding: 8px 10px; }
+.dm-next .viz-link { margin-left: 6px; font-weight: 700; }
+/* Buenas decisiones · frente al pronóstico */
+.dm-vs { border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; background: var(--panel); display: flex; flex-direction: column; gap: 8px; }
+.dm-vs-head { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; align-items: baseline; }
+.dm-cvs-stack { display: flex; gap: 1px; }
+.dm-cvs-stack i { border-radius: 0; }
+.dm-cvs-stack i:first-child { border-radius: 6px 0 0 6px; }
+.dm-cvs-stack i:last-child { border-radius: 0 6px 6px 0; }
+.dm-vs-split { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; }
+.dm-vs-split > div { display: grid; grid-template-columns: 10px auto 1fr; gap: 8px; align-items: baseline; border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; background: var(--panel-2); font-size: 12px; }
+.dm-vs-split i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; align-self: center; }
+.dm-vs-split b { font-size: 14px; font-variant-numeric: tabular-nums; }
+.dm-vs-split span { color: var(--muted); }
+.dm-vs-ctl { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 12px; }
+.dm-vs-ctl label { display: inline-flex; gap: 6px; align-items: center; }
+.dm-vs-ctl .pc-input { height: 28px; font-size: 12px; }

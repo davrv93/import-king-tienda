@@ -1,0 +1,73 @@
+{
+  "name": "pjg/factsalud",
+  "type": "project",
+  "description": "PjgFactSalud - sistema de farmacia/botica peruana con Laravel, PostgreSQL, React y Docker.",
+  "keywords": ["laravel", "botica", "farmacia", "peru", "sunat"],
+  "license": "MIT",
+  "require": {
+    "php": "^8.2|^8.3|^8.4",
+    "ext-bcmath": "*",
+    "ext-json": "*",
+    "ext-mbstring": "*",
+    "ext-openssl": "*",
+    "ext-pdo": "*",
+    "ext-pdo_pgsql": "*",
+    "greenter/greenter": "^5.0",
+    "guzzlehttp/guzzle": "^7.2",
+    "laravel/framework": "^12.0",
+    "laravel/tinker": "^2.10",
+    "league/flysystem-aws-s3-v3": "^3.0",
+    "smalot/pdfparser": "^2.12"
+  },
+  "require-dev": {
+    "fakerphp/faker": "^1.23",
+    "mockery/mockery": "^1.6",
+    "nunomaduro/collision": "^8.0",
+    "phpunit/phpunit": "^11.0",
+    "spatie/laravel-ignition": "^2.0"
+  },
+  "autoload": {
+    "psr-4": {
+      "App\\": "app/",
+      "Database\\Seeders\\": "database/seeders/"
+    },
+    "classmap": [
+      "database/seeders"
+    ]
+  },
+  "autoload-dev": {
+    "psr-4": {
+      "Tests\\": "tests/"
+    }
+  },
+  "scripts": {
+    "post-autoload-dump": [
+      "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
+      "@php artisan package:discover --ansi"
+    ],
+    "post-root-package-install": [
+      "@php -r \"file_exists('.env') || copy('.env.example', '.env');\""
+    ],
+    "post-create-project-cmd": [
+      "@php artisan key:generate --ansi"
+    ]
+  },
+  "extra": {
+    "laravel": {
+      "dont-discover": []
+    }
+  },
+  "config": {
+    "platform": {
+      "php": "8.3.0"
+    },
+    "optimize-autoloader": true,
+    "preferred-install": "dist",
+    "sort-packages": true,
+    "allow-plugins": {
+      "pestphp/pest-plugin": true
+    }
+  },
+  "minimum-stability": "dev",
+  "prefer-stable": true
+}

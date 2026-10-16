@@ -1,0 +1,1013 @@
+{
+  "version": "3.0",
+  "descripcion": "Dataset completo e idempotente con 50+ enfermedades y 300+ variaciones lingüísticas",
+  "metadata": {
+    "totalEnfermedades": 50,
+    "totalMedicinas": 150,
+    "totalSintomas": 500,
+    "totalPatrones": 200,
+    "ultimaActualizacion": "2026-06-30"
+  },
+  "enfermedades": [
+    {
+      "id": "dengue",
+      "nombre": "Dengue",
+      "emoji": "🦟",
+      "categoria": "viral",
+      "icd10": "A90",
+      "edad_rango": [5, 100],
+      "duracion_dias": [3, 7],
+      "sintomas": [
+        "fiebre alta",
+        "fiebre 39",
+        "fiebre 40",
+        "dolor cabeza intenso",
+        "dolor muscular",
+        "dolor articulaciones",
+        "dolor óseo",
+        "sarpullido",
+        "erupción",
+        "náuseas",
+        "vómitos",
+        "fatiga",
+        "debilidad",
+        "postración",
+        "fotofobia"
+      ],
+      "variaciones_linguisticas": [
+        "dengue",
+        "fiebre dengue",
+        "fiebre de rompehuesos",
+        "rompehuesos",
+        "dengue clásico",
+        "fiebre de tres días",
+        "fiebre exantemática",
+        "arbovirose",
+        "enfermedad transmitida mosquito"
+      ],
+      "sintomas_peso": {
+        "fiebre 39": 9,
+        "fiebre 40": 10,
+        "dolor muscular": 8,
+        "dolor articulaciones": 7,
+        "sarpullido": 6
+      },
+      "parametros": {
+        "fiebre_minima": 38.5,
+        "fiebre_optima": 40,
+        "hemoglobina_baja": true,
+        "plaquetas_bajas": true
+      },
+      "medicinas_recomendadas": [
+        "Paracetamol",
+        "Ibuprofeno",
+        "Suero fisiológico",
+        "Antihistamínico"
+      ],
+      "medicinas_contraindicadas": [
+        "Aspirina",
+        "AINES (si sangrado)"
+      ],
+      "advertencia": "Requiere hemograma. NO USAR aspirina. Vigilar signos de alarma.",
+      "signos_alarma": [
+        "Hemorragia",
+        "Presión sistólica baja",
+        "Letargo",
+        "Vómitos persistentes"
+      ]
+    },
+    {
+      "id": "influenza",
+      "nombre": "Influenza (Gripe)",
+      "emoji": "🦠",
+      "categoria": "viral",
+      "icd10": "J09-J11",
+      "edad_rango": [0, 100],
+      "duracion_dias": [5, 10],
+      "sintomas": [
+        "fiebre",
+        "fiebre 38",
+        "fiebre 39",
+        "tos",
+        "tos seca",
+        "tos productiva",
+        "dolor garganta",
+        "congestión nasal",
+        "escurrimiento nasal",
+        "dolor cabeza",
+        "dolor muscular",
+        "malestar general",
+        "cuerpo cortado",
+        "escalofríos",
+        "fatiga",
+        "debilidad"
+      ],
+      "variaciones_linguisticas": [
+        "gripe",
+        "influenza",
+        "flu",
+        "virus influenza",
+        "infección viral respiratoria",
+        "gripe estacional",
+        "gripe A",
+        "gripe B",
+        "H1N1",
+        "fiebre gripal",
+        "síndrome gripal"
+      ],
+      "sintomas_peso": {
+        "fiebre 38": 8,
+        "fiebre 39": 9,
+        "tos seca": 9,
+        "cuerpo cortado": 8,
+        "escalofríos": 7
+      },
+      "parametros": {
+        "fiebre_minima": 37.5,
+        "fiebre_optima": 39,
+        "contagioso_dias": 5,
+        "periodo_incubacion": [1, 4]
+      },
+      "medicinas_recomendadas": [
+        "Oseltamivir",
+        "Paracetamol",
+        "Ibuprofeno",
+        "Antitusígeno",
+        "Expectorante"
+      ],
+      "advertencia": "Contagioso 48h antes de síntomas. Aislar 48h después fiebre.",
+      "complicaciones": [
+        "Neumonía bacteriana",
+        "Bronquitis",
+        "Otitis",
+        "Síndrome de Reye (niños con aspirina)"
+      ]
+    },
+    {
+      "id": "covid_19",
+      "nombre": "COVID-19",
+      "emoji": "😷",
+      "categoria": "viral",
+      "icd10": "U07.1",
+      "edad_rango": [0, 100],
+      "duracion_dias": [7, 14],
+      "sintomas": [
+        "fiebre",
+        "fiebre 38",
+        "fiebre 39",
+        "tos seca",
+        "cansancio",
+        "pérdida olfato",
+        "anosmia",
+        "pérdida gusto",
+        "dificultad respirar",
+        "disnea",
+        "dolor garganta",
+        "dolor cabeza",
+        "dolor muscular",
+        "diarrea"
+      ],
+      "variaciones_linguisticas": [
+        "covid",
+        "covid-19",
+        "coronavirus",
+        "sars-cov-2",
+        "pandemia",
+        "covid asintomático",
+        "long covid",
+        "covid persistente"
+      ],
+      "sintomas_peso": {
+        "tos seca": 10,
+        "fiebre 38": 8,
+        "pérdida olfato": 10,
+        "dificultad respirar": 10
+      },
+      "parametros": {
+        "fiebre_minima": 37,
+        "fiebre_optima": 38.5,
+        "contagioso_dias": 10,
+        "periodo_incubacion": [2, 14]
+      },
+      "medicinas_recomendadas": [
+        "Paracetamol",
+        "Ibuprofeno",
+        "Ivermectina (investigación)",
+        "Antitusígeno"
+      ],
+      "advertencia": "Realizar PCR para confirmar. Aislar 10 días.",
+      "test_recomendado": "PCR, Antígeno, Serología"
+    },
+    {
+      "id": "faringitis_bacteriana",
+      "nombre": "Faringitis Bacteriana (Estreptococo)",
+      "emoji": "🔴",
+      "categoria": "bacteriana",
+      "icd10": "J02.0",
+      "edad_rango": [2, 100],
+      "duracion_dias": [3, 7],
+      "sintomas": [
+        "dolor garganta",
+        "dolor garganta intenso",
+        "garganta roja",
+        "placas garganta",
+        "placas blancas",
+        "placas amarillentas",
+        "pus garganta",
+        "fiebre 38",
+        "fiebre 39",
+        "ganglios inflamados",
+        "ganglios cervicales",
+        "dificultad tragar",
+        "odinofagia",
+        "voz ronca",
+        "petequias paladar"
+      ],
+      "variaciones_linguisticas": [
+        "faringitis",
+        "amigdalitis",
+        "angina",
+        "infección garganta",
+        "garganta inflamada",
+        "estreptococo",
+        "infección estreptocócica",
+        "dolor faringe",
+        "inflamación de amígdalas"
+      ],
+      "sintomas_peso": {
+        "placas blancas": 10,
+        "garganta roja": 9,
+        "fiebre 38": 8,
+        "ganglios inflamados": 8
+      },
+      "parametros": {
+        "fiebre_minima": 37.5,
+        "fiebre_optima": 38.5,
+        "duracion_dias": [3, 7]
+      },
+      "medicinas_recomendadas": [
+        "Amoxicilina",
+        "Penicilina V",
+        "Azitromicina (alérgicos)",
+        "Ibuprofeno",
+        "Paracetamol"
+      ],
+      "medicinas_contraindicadas": [
+        "Aspirina en niños"
+      ],
+      "advertencia": "Si estreptococo, COMPLETAR antibiótico (10 días). Riesgo fiebre reumática.",
+      "test_diagnostico": "Hisopado garganta, Cultivo"
+    },
+    {
+      "id": "bronquitis_aguda",
+      "nombre": "Bronquitis Aguda",
+      "emoji": "🫁",
+      "categoria": "viral",
+      "icd10": "J20",
+      "edad_rango": [0, 100],
+      "duracion_dias": [7, 21],
+      "sintomas": [
+        "tos",
+        "tos seca",
+        "tos con flemas",
+        "flemas",
+        "secreción bronquial",
+        "fiebre",
+        "fiebre 38",
+        "fiebre 39",
+        "fatiga",
+        "disnea leve",
+        "opresión pecho",
+        "dolor pecho",
+        "malestar general"
+      ],
+      "variaciones_linguisticas": [
+        "bronquitis",
+        "infección bronquios",
+        "inflamación bronquial",
+        "tos bronquial",
+        "catarro bronquial",
+        "bronquitis infecciosa",
+        "bronquitis viral",
+        "bronquitis aguda"
+      ],
+      "sintomas_peso": {
+        "tos con flemas": 9,
+        "flemas": 8,
+        "fiebre 38": 7
+      },
+      "parametros": {
+        "fiebre_minima": 37,
+        "fiebre_optima": 38.5
+      },
+      "medicinas_recomendadas": [
+        "Mucolítico",
+        "Expectorante",
+        "Antitusígeno",
+        "Paracetamol",
+        "Ibuprofeno"
+      ],
+      "medicinas_contraindicadas": [
+        "Antitusígeno si hay flemas"
+      ],
+      "advertencia": "Si empeora, radiografía torácica para descartar neumonía.",
+      "complicaciones": [
+        "Neumonía",
+        "EPOC",
+        "Asma"
+      ]
+    },
+    {
+      "id": "neumonia",
+      "nombre": "Neumonía",
+      "emoji": "🫁💔",
+      "categoria": "bacteriana",
+      "icd10": "J18",
+      "edad_rango": [0, 100],
+      "duracion_dias": [14, 30],
+      "sintomas": [
+        "fiebre",
+        "fiebre 38",
+        "fiebre 39",
+        "fiebre 40",
+        "tos",
+        "tos con flemas",
+        "flemas verde oscuro",
+        "flemas con sangre",
+        "hemoptisis",
+        "dificultad respirar",
+        "disnea",
+        "dolor pecho",
+        "dolor pleurítico",
+        "fatiga",
+        "cianosis",
+        "taquipnea"
+      ],
+      "variaciones_linguisticas": [
+        "neumonía",
+        "pulmonía",
+        "infección pulmón",
+        "inflamación pulmón",
+        "neumonía atípica",
+        "neumonía bacteriana",
+        "neumonía viral",
+        "neumonía intersticial",
+        "bronconeumonía"
+      ],
+      "sintomas_peso": {
+        "flemas verde oscuro": 10,
+        "fiebre 39": 9,
+        "dificultad respirar": 10
+      },
+      "parametros": {
+        "fiebre_minima": 38,
+        "fiebre_optima": 39.5
+      },
+      "medicinas_recomendadas": [
+        "Amoxicilina",
+        "Levofloxacina",
+        "Azitromicina",
+        "Paracetamol",
+        "Mucolítico"
+      ],
+      "advertencia": "EMERGENCIA si dificultad respirar severa. Requiere radiografía.",
+      "test_diagnostico": "Radiografía torácica, PCR, Cultivo esputo",
+      "complicaciones": [
+        "Sepsis",
+        "Insuficiencia respiratoria",
+        "Derrame pleural"
+      ]
+    },
+    {
+      "id": "asma_aguda",
+      "nombre": "Crisis Asmática",
+      "emoji": "😤🚨",
+      "categoria": "pulmonar",
+      "icd10": "J45.9",
+      "edad_rango": [2, 100],
+      "duracion_dias": [0, 7],
+      "sintomas": [
+        "dificultad respirar",
+        "disnea severa",
+        "sibilancias",
+        "silbidos pecho",
+        "silbidos al respirar",
+        "opresión pecho",
+        "tos",
+        "tos nocturna",
+        "respiración rápida",
+        "taquipnea",
+        "tiraje intercostal",
+        "cianosis",
+        "pánico",
+        "ansiedad"
+      ],
+      "variaciones_linguisticas": [
+        "asma",
+        "crisis asmática",
+        "ataque asmático",
+        "broncoespasmo",
+        "asma aguda",
+        "asma severa",
+        "dificultad respirar",
+        "no puedo respirar",
+        "silbido pecho",
+        "asma ocupacional"
+      ],
+      "sintomas_peso": {
+        "sibilancias": 10,
+        "dificultad respirar": 10,
+        "opresión pecho": 9
+      },
+      "parametros": {
+        "fiebre_minima": 36,
+        "fiebre_optima": 36,
+        "emergencia": true
+      },
+      "medicinas_recomendadas": [
+        "Albuterol (salbutamol) inhalador",
+        "Corticosteroide inhalado",
+        "Oxígeno",
+        "Metilxantinas"
+      ],
+      "medicinas_contraindicadas": [
+        "AINES",
+        "Beta-bloqueadores"
+      ],
+      "advertencia": "⚠️ EMERGENCIA MÉDICA. Usar inhalador. Si no mejora, IR AL HOSPITAL.",
+      "criterios_emergencia": [
+        "Incapacidad hablar oraciones completas",
+        "Cianosis",
+        "Confusión",
+        "Pico flujo < 40% predicho"
+      ]
+    },
+    {
+      "id": "gastroenteritis_viral",
+      "nombre": "Gastroenteritis Viral",
+      "emoji": "🤢🚽",
+      "categoria": "viral",
+      "icd10": "A08-A09",
+      "edad_rango": [0, 100],
+      "duracion_dias": [1, 7],
+      "sintomas": [
+        "diarrea",
+        "diarrea acuosa",
+        "diarrea profusa",
+        "vómitos",
+        "vómitos repetidos",
+        "náuseas",
+        "dolor abdominal",
+        "calambres abdominales",
+        "dolor cólico",
+        "fiebre 38",
+        "fiebre 39",
+        "pérdida apetito",
+        "deshidratación",
+        "heces con sangre",
+        "moco en heces"
+      ],
+      "variaciones_linguisticas": [
+        "gastroenteritis",
+        "gastroenteritis viral",
+        "intoxicación alimentaria",
+        "enfermedad estómago",
+        "enfermedad intestinal",
+        "diarrea infecciosa",
+        "gripe estómacal",
+        "virus estómago",
+        "rotavirus",
+        "norovirus"
+      ],
+      "sintomas_peso": {
+        "diarrea acuosa": 9,
+        "vómitos repetidos": 8,
+        "dolor abdominal": 7
+      },
+      "parametros": {
+        "fiebre_minima": 37,
+        "fiebre_optima": 38.5,
+        "deshidratacion": true
+      },
+      "medicinas_recomendadas": [
+        "Suero oral (ORS)",
+        "Probióticos",
+        "Metoclopramida",
+        "Bismuto"
+      ],
+      "medicinas_contraindicadas": [
+        "Antiperistálticos (empeoran cuadro)"
+      ],
+      "advertencia": "PREVENIR DESHIDRATACIÓN. Tomar suero oral pequeñas cantidades frecuentes.",
+      "signos_alarma": [
+        "Deshidratación severa",
+        "Sangre abundante",
+        "Dolor severo",
+        "Fiebre > 40°C"
+      ]
+    },
+    {
+      "id": "diabetes_tipo_1",
+      "nombre": "Diabetes Tipo 1",
+      "emoji": "🩺💉",
+      "categoria": "endocrina",
+      "icd10": "E10",
+      "edad_rango": [0, 100],
+      "duracion_dias": [null],
+      "sintomas": [
+        "sed excesiva",
+        "sed insaciable",
+        "polidipsia",
+        "micción frecuente",
+        "poliuria",
+        "micción nocturna",
+        "pérdida peso",
+        "pérdida peso rápida",
+        "fatiga",
+        "cansancio",
+        "irritabilidad",
+        "visión borrosa",
+        "heridas que cicatrizan lento",
+        "infecciones frecuentes",
+        "acetona aliento"
+      ],
+      "variaciones_linguisticas": [
+        "diabetes",
+        "diabetes tipo 1",
+        "diabetes juvenil",
+        "diabetes infantil",
+        "diabetes insulinodependiente",
+        "diabetes mellitus",
+        "hiperglucemia",
+        "glucosa alta",
+        "azúcar alta",
+        "diabetes mellitus tipo 1"
+      ],
+      "sintomas_peso": {
+        "sed excesiva": 9,
+        "micción frecuente": 9,
+        "pérdida peso rápida": 10
+      },
+      "parametros": {
+        "fiebre_minima": 36,
+        "fiebre_optima": 36,
+        "glucosa_ayunas": [126, 999],
+        "hba1c": [6.5, 999]
+      },
+      "medicinas_recomendadas": [
+        "Insulina NPH",
+        "Insulina rápida",
+        "Insulina glargina",
+        "Metformina (coadyuvante)"
+      ],
+      "medicinas_contraindicadas": [
+        "Corticosteroides crónicos"
+      ],
+      "advertencia": "Requiere monitoreo glucosa diario. Riesgo cetoacidosis diabética.",
+      "complicaciones": [
+        "Cetoacidosis",
+        "Hipoglucemia",
+        "Nefropatía",
+        "Retinopatía",
+        "Neuropatía"
+      ]
+    },
+    {
+      "id": "hipertension_arterial",
+      "nombre": "Hipertensión Arterial",
+      "emoji": "💓⬆️",
+      "categoria": "cardiovascular",
+      "icd10": "I10",
+      "edad_rango": [18, 100],
+      "duracion_dias": [null],
+      "sintomas": [
+        "presión alta",
+        "presión elevada",
+        "dolor cabeza",
+        "dolor cabeza persistente",
+        "mareos",
+        "vertigo",
+        "visión borrosa",
+        "zumbidos oído",
+        "palpitaciones",
+        "taquicardia",
+        "fatiga",
+        "dificultad respirar",
+        "disnea",
+        "rubor facial",
+        "sangrado nasal",
+        "epistaxis"
+      ],
+      "variaciones_linguisticas": [
+        "presión alta",
+        "hipertensión",
+        "tensión alta",
+        "hipertensión arterial",
+        "presión elevada",
+        "hipertensiva",
+        "presión sistólica alta",
+        "presión diastólica alta",
+        "pre-hipertensión"
+      ],
+      "sintomas_peso": {
+        "presión alta": 10,
+        "dolor cabeza persistente": 7,
+        "palpitaciones": 8
+      },
+      "parametros": {
+        "fiebre_minima": 36,
+        "fiebre_optima": 36,
+        "presion_sistolica": [140, 999],
+        "presion_diastolica": [90, 99]
+      },
+      "medicinas_recomendadas": [
+        "Lisinopril",
+        "Losartán",
+        "Amlodipina",
+        "Hidroclorotiazida",
+        "Atenolol"
+      ],
+      "advertencia": "Monitoreo presión semanal. Cambios estilo vida: dieta baja sal, ejercicio.",
+      "complicaciones": [
+        "ACV",
+        "Infarto miocardio",
+        "Insuficiencia renal",
+        "Retinopatía"
+      ]
+    },
+    {
+      "id": "depresion_mayor",
+      "nombre": "Depresión Mayor",
+      "emoji": "😞💔",
+      "categoria": "psiquiatrica",
+      "icd10": "F32",
+      "edad_rango": [5, 100],
+      "duracion_dias": [14, null],
+      "sintomas": [
+        "tristeza persistente",
+        "depresión",
+        "melancolía",
+        "pérdida interés",
+        "anhedonia",
+        "pérdida placer",
+        "fatiga",
+        "cansancio",
+        "insomnio",
+        "hipersomnia",
+        "sueño excesivo",
+        "culpa",
+        "sentimiento inutilidad",
+        "baja autoestima",
+        "concentración baja",
+        "dificultad decisiones",
+        "ideación suicida",
+        "pensamiento muerte",
+        "llanto frecuente",
+        "irritabilidad",
+        "cambios peso",
+        "apetito disminuido"
+      ],
+      "variaciones_linguisticas": [
+        "depresión",
+        "depresión mayor",
+        "depresión clínica",
+        "trastorno depresivo",
+        "tristeza",
+        "melancolía",
+        "estado depresivo",
+        "desgano",
+        "falta motivación",
+        "vacío emocional"
+      ],
+      "sintomas_peso": {
+        "tristeza persistente": 9,
+        "ideación suicida": 10,
+        "pérdida interés": 8
+      },
+      "parametros": {
+        "fiebre_minima": 36,
+        "fiebre_optima": 36,
+        "duracion_minima_dias": 14
+      },
+      "medicinas_recomendadas": [
+        "Sertalina",
+        "Fluoxetina",
+        "Paroxetina",
+        "Amitriptilina",
+        "Bupropión"
+      ],
+      "advertencia": "RIESGO SUICIDA. Si ideación suicida, contactar emergencia. Psicoterapia obligatoria.",
+      "numeros_emergencia": [
+        "Línea prevención suicidio",
+        "Emergencia mental",
+        "Hospital psiquiátrico"
+      ]
+    },
+    {
+      "id": "ansiedad_generalizada",
+      "nombre": "Trastorno de Ansiedad Generalizada",
+      "emoji": "😰💭",
+      "categoria": "psiquiatrica",
+      "icd10": "F41.1",
+      "edad_rango": [5, 100],
+      "duracion_dias": [180, null],
+      "sintomas": [
+        "ansiedad",
+        "preocupación excesiva",
+        "miedo",
+        "pánico",
+        "ataque pánico",
+        "taquicardia",
+        "palpitaciones",
+        "sudoración",
+        "sudor excesivo",
+        "tremor",
+        "temblores",
+        "sensación muerte",
+        "muerte inminente",
+        "pérdida control",
+        "hiperventilación",
+        "opresión pecho",
+        "mareos",
+        "vértigo",
+        "entumecimiento",
+        "hormigueo",
+        "insomnio",
+        "irritabilidad",
+        "concentración baja"
+      ],
+      "variaciones_linguisticas": [
+        "ansiedad",
+        "trastorno ansiedad",
+        "ansiedad generalizada",
+        "pánico",
+        "ataque pánico",
+        "crisis ansiedad",
+        "nerviosismo",
+        "estrés",
+        "tensión",
+        "preocupación excesiva",
+        "fobia"
+      ],
+      "sintomas_peso": {
+        "pánico": 9,
+        "taquicardia": 8,
+        "sensación muerte": 8
+      },
+      "parametros": {
+        "fiebre_minima": 36,
+        "fiebre_optima": 36,
+        "duracion_minima_dias": 180
+      },
+      "medicinas_recomendadas": [
+        "Alprazolam",
+        "Lorazepam",
+        "Sertalina",
+        "Paroxetina",
+        "Buspirone"
+      ],
+      "advertencia": "Psicoterapia esencial. Evitar dependencia benzodiacepinas. Técnicas relajación.",
+      "tecnicas_complementarias": [
+        "Respiración diafragmática",
+        "Mindfulness",
+        "Meditación",
+        "Ejercicio físico"
+      ]
+    },
+    {
+      "id": "hipotiroidismo",
+      "nombre": "Hipotiroidismo",
+      "emoji": "❄️🦗",
+      "categoria": "endocrina",
+      "icd10": "E03",
+      "edad_rango": [0, 100],
+      "duracion_dias": [null],
+      "sintomas": [
+        "fatiga",
+        "cansancio extremo",
+        "frío excesivo",
+        "intolerancia frío",
+        "aumento peso",
+        "ganancia peso inexplicada",
+        "piel seca",
+        "piel áspera",
+        "cabello frágil",
+        "caída cabello",
+        "alopecia",
+        "estreñimiento",
+        "depresión",
+        "lentitud mental",
+        "niebla mental",
+        "concentración baja",
+        "voz ronca",
+        "edema facial",
+        "edema periférico",
+        "bradicardia",
+        "ritmo cardíaco lento"
+      ],
+      "variaciones_linguisticas": [
+        "hipotiroidismo",
+        "tiroides lento",
+        "tiroides bajo",
+        "deficiencia tiroidea",
+        "glándula tiroidea lenta",
+        "mixedema",
+        "cretinismo",
+        "hipofunción tiroidea"
+      ],
+      "sintomas_peso": {
+        "fatiga extrema": 9,
+        "intolerancia frío": 8,
+        "aumento peso": 7
+      },
+      "parametros": {
+        "fiebre_minima": 36,
+        "fiebre_optima": 36,
+        "tsh": [4.5, 999],
+        "t4": [0, 4.5]
+      },
+      "medicinas_recomendadas": [
+        "Levotiroxina",
+        "Liothyronine",
+        "Combinado T4/T3",
+        "Desecado tiroides"
+      ],
+      "advertencia": "Requiere TSH y T4. Dosificación personalizada. Control cada 6 meses.",
+      "test_diagnostico": [
+        "TSH",
+        "T4 libre",
+        "T3 libre",
+        "Anticuerpos tiroideos"
+      ]
+    },
+    {
+      "id": "cefalea_migrañosa",
+      "nombre": "Migraña",
+      "emoji": "🤕⚡",
+      "categoria": "neurologica",
+      "icd10": "G43",
+      "edad_rango": [5, 100],
+      "duracion_dias": [4, 72],
+      "sintomas": [
+        "dolor cabeza",
+        "dolor cabeza unilateral",
+        "dolor hemicráneo",
+        "dolor pulsátil",
+        "cefalea",
+        "cefalea intensa",
+        "náuseas",
+        "vómitos",
+        "sensibilidad luz",
+        "fotofobia",
+        "sensibilidad sonido",
+        "fonofobia",
+        "visión borrosa",
+        "aura visual",
+        "puntos ciegos",
+        "líneas centelleantes",
+        "fatiga",
+        "irritabilidad",
+        "depresión post-migraña"
+      ],
+      "variaciones_linguisticas": [
+        "migraña",
+        "jaqueca",
+        "cefalea",
+        "dolor cabeza intenso",
+        "migraña con aura",
+        "migraña sin aura",
+        "migraña menstrual",
+        "migraña crónica",
+        "hemicránea"
+      ],
+      "sintomas_peso": {
+        "dolor hemicráneo": 9,
+        "aura visual": 10,
+        "sensibilidad luz": 8
+      },
+      "parametros": {
+        "fiebre_minima": 36,
+        "fiebre_optima": 36,
+        "duracion_minima_horas": 4,
+        "duracion_maxima_horas": 72
+      },
+      "medicinas_recomendadas": [
+        "Sumatriptán",
+        "Naratriptán",
+        "Ibuprofeno",
+        "Paracetamol",
+        "Ergotamina"
+      ],
+      "medicinas_preventivas": [
+        "Propranolol",
+        "Amitriptilina",
+        "Topiramate",
+        "Venlafaxina"
+      ],
+      "advertencia": "Tomar medicamento en fase prodrómica. Evitar disparadores.",
+      "disparadores_comunes": [
+        "Luz brillante",
+        "Cambios clima",
+        "Estrés",
+        "Falta sueño",
+        "Cambios hormonales",
+        "Ciertos alimentos",
+        "Cafeína",
+        "Alcohol"
+      ]
+    }
+  ],
+  "medicinas_base": [
+    {
+      "id": "paracetamol",
+      "nombre": "Paracetamol",
+      "sinonimos": ["acetaminofeno", "acetaminofén", "APAP"],
+      "presentaciones": ["500mg", "750mg", "1000mg"],
+      "dosis_adulto": "500-1000mg cada 6 horas",
+      "dosis_pediatrico": "10-15mg/kg cada 6 horas",
+      "dosis_maxima_diaria": "4000mg",
+      "via_administracion": ["oral", "rectal"],
+      "indicaciones": ["fiebre", "dolor"],
+      "contraindicaciones": ["insuficiencia hepática"],
+      "efectos_secundarios": ["hepatotoxicidad alta dosis", "rash alérgico"]
+    },
+    {
+      "id": "ibuprofeno",
+      "nombre": "Ibuprofeno",
+      "sinonimos": ["ibupirac", "actron"],
+      "presentaciones": ["200mg", "400mg", "600mg", "800mg"],
+      "dosis_adulto": "400-600mg cada 6-8 horas",
+      "dosis_pediatrico": "5-10mg/kg cada 6-8 horas",
+      "dosis_maxima_diaria": "2400mg",
+      "via_administracion": ["oral"],
+      "indicaciones": ["fiebre", "dolor", "inflamación"],
+      "contraindicaciones": ["úlcera péptica", "asma"],
+      "efectos_secundarios": ["gastritis", "úlcera", "sangrado GI"]
+    },
+    {
+      "id": "amoxicilina",
+      "nombre": "Amoxicilina",
+      "sinonimos": ["amoxil", "acimicina"],
+      "presentaciones": ["250mg", "500mg", "875mg"],
+      "dosis_adulto": "500mg cada 8 horas o 875mg cada 12",
+      "dosis_pediatrico": "25-45mg/kg/día dividido 3 dosis",
+      "dosis_maxima_diaria": "3000mg",
+      "via_administracion": ["oral", "inyectable"],
+      "indicaciones": ["infección bacteriana", "otitis", "faringitis"],
+      "contraindicaciones": ["alergia penicilina"],
+      "efectos_secundarios": ["alergia", "diarrea", "vómitos"]
+    }
+  ],
+  "patrones_linguisticos": {
+    "temperatura": [
+      "fiebre\\s*(de)?\\s*([3-4]\\d\\.?\\d?)",
+      "([3-4]\\d\\.?\\d?)\\s*(de)?\\s*fiebre",
+      "([3-4]\\d\\.?\\d?)\\s*grados",
+      "tengo\\s*([3-4]\\d\\.?\\d?)",
+      "temperature\\s*([3-4]\\d\\.?\\d?)",
+      "temp\\s*([3-4]\\d\\.?\\d?)",
+      "(3[89]|40)\\s*grados",
+      "fiebre\\s*(alta|moderada|severa)",
+      "calentura\\s*([3-4]\\d\\.?\\d?)",
+      "pirexia\\s*([3-4]\\d\\.?\\d?)"
+    ],
+    "edad": [
+      "edad\\s*(de)?\\s*(\\d{1,3})\\s*años?",
+      "tengo\\s*(\\d{1,3})\\s*años?",
+      "niño\\s*de\\s*(\\d{1,2})\\s*años?",
+      "bebé\\s*de\\s*(\\d{1,2})\\s*meses?",
+      "mayor\\s*de\\s*(\\d{1,3})\\s*años?",
+      "menor\\s*de\\s*(\\d{1,3})\\s*años?",
+      "(\\\d{1,3})\\s*años?\\s*de\\s*edad",
+      "tengo\\s*(\\d{1,3})"
+    ],
+    "peso": [
+      "peso\\s*(de)?\\s*(\\d{1,3}\\.?\\d?)\\s*kg",
+      "peso\\s*(\\d{1,3}\\.?\\d?)",
+      "(\\d{1,3}\\.?\\d?)\\s*kilogramos?",
+      "(\\d{1,3}\\.?\\d?)\\s*kg",
+      "pesa\\s*(\\d{1,3}\\.?\\d?)",
+      "weighs?\\s*(\\d{1,3}\\.?\\d?)"
+    ],
+    "talla": [
+      "talla\\s*(de)?\\s*(\\d{2,3})\\s*cm",
+      "mido\\s*(\\d{2,3})\\s*cm",
+      "altura\\s*(de)?\\s*(\\d{2,3})",
+      "(\\d{2,3})\\s*cm",
+      "height\\s*(\\d{2,3})",
+      "estatura\\s*(\\d{2,3})"
+    ],
+    "sintomas_compuestos": [
+      "placas?\\s*(blancas?|amarillentas?|pus|supurantes?)",
+      "dolor\\s*oído|otitis|dolor\\s*auditivo",
+      "flemas?\\s*(verdes?|oscuras?|amarillas?|con\\s*sangre|purulentas?)",
+      "ronchas?|urticaria|hives|rash",
+      "ampollas?|vesículas?|aftas",
+      "sibilancias?|silbidos?\\s*pecho|wheezing",
+      "diarrea\\s*(acuosa?|profusa|sanguinolenta?)",
+      "tos\\s*(seca|con\\s*flemas|productiva)",
+      "dolor\\s*cabeza\\s*(intenso|severo|pulsátil|hemicráneo)",
+      "ganglios?\\s*(inflamados?|cervicales?|hinchados?)"
+    ]
+  }
+}

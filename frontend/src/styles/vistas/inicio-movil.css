@@ -1,0 +1,59 @@
+/* ════════════════════════════════════════════════════════════════════════════
+ * inicio-movil.css — estilos propios de components/movil/InicioMovil.jsx
+ *
+ * Reglas sacadas de la hoja global (styles.css y la capa móvil) sin cambiar un
+ * solo valor: solo las usa esta pantalla, así que viajan en su chunk y no en la
+ * entrada. Las importa components/movil/InicioMovil.jsx; Vite las inyecta DESPUÉS de la hoja global.
+ *
+ * Por eso aquí solo vive lo que no empata en especificidad con una regla
+ * posterior del shell (capa móvil, densidad, composición, temas): eso se queda
+ * en styles.css para que la cascada no cambie.
+ * ════════════════════════════════════════════════════════════════════════════ */
+
+/* ── desde styles/movil-pantallas.css (capa móvil de esta pantalla) ── */
+/* ── Inicio móvil (components/movil/InicioMovil.jsx) ───────────────────────
+   Sustituye al Dashboard por debajo de 640px. Todo sale de los tokens; los
+   tamaños son los de la mesa «El sistema»: importe 34/800, título 22/700,
+   dato tocable 15/600, apoyo 13/400. Sin @media: el componente solo se monta
+   en móvil. */
+.mv-inicio { display: flex; flex-direction: column; gap: 14px; padding: 4px 0 24px; }
+.mv-inicio-cab { display: flex; align-items: center; justify-content: space-between; min-height: 40px; }
+.mv-inicio-sede { font-size: 13px; font-weight: 600; color: var(--text-2); max-width: 70%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mv-inicio-avatar { width: 40px; height: 40px; border-radius: 999px; border: 0; background: var(--text); color: var(--panel); font: inherit; font-size: 13px; font-weight: 700; }
+.mv-inicio-saludo h1 { margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -0.025em; line-height: 1.15; color: var(--text); text-wrap: balance; }
+.mv-inicio-saludo p { margin: 3px 0 0; font-size: 13px; color: var(--muted); }
+.mv-inicio-tarjeta { background: var(--panel); border: 1.5px solid var(--line); border-radius: var(--radius); padding: 18px; }
+.mv-inicio-etiqueta { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.mv-inicio-cifra-fila { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; margin-top: 6px; }
+.mv-inicio-cifra { font-size: 34px; font-weight: 800; letter-spacing: -0.035em; line-height: 1; color: var(--text); font-variant-numeric: tabular-nums; }
+.mv-inicio-variacion { display: inline-flex; align-items: center; gap: 4px; padding: 5px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.mv-inicio-variacion.sube { background: var(--success-bg, var(--primary-bg)); color: var(--success); }
+.mv-inicio-variacion.baja { background: var(--danger-bg); color: var(--danger); }
+.mv-inicio-tendencia { width: 100%; height: 44px; display: block; margin-top: 12px; }
+.mv-inicio-tendencia-area { fill: var(--primary-bg); }
+.mv-inicio-tendencia-linea { fill: none; stroke: var(--primary); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.mv-inicio-pie { display: flex; gap: 10px; margin-top: 14px; padding-top: 14px; border-top: 1.5px solid var(--line); }
+.mv-inicio-pie > div { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
+.mv-inicio-pie > div + div { border-left: 1.5px solid var(--line); padding-left: 10px; }
+.mv-inicio-pie strong { font-size: 19px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
+.mv-inicio-pie span { font-size: 12px; color: var(--muted); }
+.mv-inicio-esqueleto { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.mv-inicio-esqueleto i { display: block; height: 12px; border-radius: 6px; background: var(--panel-3); }
+.mv-inicio-vacio, .mv-inicio-fallo { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.mv-inicio-vacio strong, .mv-inicio-fallo strong { font-size: 15px; font-weight: 700; color: var(--text); }
+.mv-inicio-vacio p, .mv-inicio-fallo p { margin: 0 0 6px; font-size: 13px; line-height: 1.5; color: var(--muted); }
+.mv-inicio-vacio .btn, .mv-inicio-fallo .btn { align-self: flex-start; min-height: 48px; padding: 0 20px; border-radius: 12px; font-size: 14.5px; font-weight: 700; }
+.mv-inicio-seccion { display: flex; flex-direction: column; gap: 8px; }
+.mv-inicio-seccion-cab { display: flex; align-items: baseline; justify-content: space-between; }
+.mv-inicio-seccion-cab h2 { margin: 0; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.mv-inicio-seccion-cab span { font-size: 12px; font-weight: 600; color: var(--muted); }
+.mv-inicio-tranquilo { padding: 14px; font-size: 13px; line-height: 1.5; color: var(--muted); background: var(--panel); border: 1.5px dashed var(--line); border-radius: var(--radius); }
+.mv-inicio-atencion { display: flex; align-items: center; gap: 12px; min-height: 64px; width: 100%; padding: 12px 14px; text-align: left; background: var(--panel); border: 1.5px solid var(--line); border-radius: var(--radius); color: var(--muted-2); font: inherit; }
+.mv-inicio-atencion:active { background: var(--panel-2); }
+.mv-inicio-atencion-ico { flex: none; width: 38px; height: 38px; border-radius: 11px; display: flex; align-items: center; justify-content: center; font-size: 17px; background: var(--panel-2); }
+.mv-inicio-atencion.tono-danger .mv-inicio-atencion-ico { background: var(--danger-bg); }
+.mv-inicio-atencion.tono-warning .mv-inicio-atencion-ico { background: var(--warning-bg); }
+.mv-inicio-atencion.tono-info .mv-inicio-atencion-ico { background: var(--info-bg, var(--primary-bg)); }
+.mv-inicio-atencion-texto { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.mv-inicio-atencion-titulo { font-size: 14.5px; font-weight: 600; color: var(--text); }
+.mv-inicio-atencion-detalle { font-size: 12.5px; color: var(--muted); margin-top: 1px; }

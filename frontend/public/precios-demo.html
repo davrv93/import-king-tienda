@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inteligencia de precios · Botica Lima</title>
+<style>
+  :root{
+    --paper:#F6F9F8; --card:#FFF; --ink:#15211E; --soft:#4B5A55; --muted:#7B8B85;
+    --line:#DCE5E2; --line2:#EDF2F0; --acc:#16695A; --acc2:#0E4A3F; --accbg:#E3F0EB;
+    --barato:#16965F; --caro:#C0442F; --caro-bg:#FBEDE9; --barato-bg:#E5F3EB; --warn:#C08A1E;
+    --yo:#1D6FB8; --yo-bg:#E6F0FA;
+    --serif:ui-serif,Georgia,"Iowan Old Style",serif;
+    --sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  @media (prefers-color-scheme:dark){:root{
+    --paper:#0E1513;--card:#141D1A;--ink:#E7EEEB;--soft:#AAB9B4;--muted:#7D8D87;
+    --line:#253430;--line2:#1B2723;--acc:#4FB79C;--acc2:#7FD3BC;--accbg:#163029;
+    --barato:#57C88C;--caro:#E58A76;--caro-bg:#33201B;--barato-bg:#16302A;--warn:#D9A441;
+    --yo:#69AEE8;--yo-bg:#152838;
+  }}
+  :root[data-theme="dark"]{--paper:#0E1513;--card:#141D1A;--ink:#E7EEEB;--soft:#AAB9B4;--muted:#7D8D87;--line:#253430;--line2:#1B2723;--acc:#4FB79C;--acc2:#7FD3BC;--accbg:#163029;--barato:#57C88C;--caro:#E58A76;--caro-bg:#33201B;--barato-bg:#16302A;--warn:#D9A441;--yo:#69AEE8;--yo-bg:#152838;}
+  :root[data-theme="light"]{--paper:#F6F9F8;--card:#FFF;--ink:#15211E;--soft:#4B5A55;--muted:#7B8B85;--line:#DCE5E2;--line2:#EDF2F0;--acc:#16695A;--acc2:#0E4A3F;--accbg:#E3F0EB;--barato:#16965F;--caro:#C0442F;--caro-bg:#FBEDE9;--barato-bg:#E5F3EB;--warn:#C08A1E;--yo:#1D6FB8;--yo-bg:#E6F0FA;}
+  *{box-sizing:border-box}
+  body{background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased;margin:0}
+  .wrap{max-width:1080px;margin:0 auto;padding:28px 20px 80px}
+  .eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--acc)}
+  h1{font-family:var(--serif);font-size:clamp(26px,4vw,36px);line-height:1.1;font-weight:600;margin:6px 0 4px;letter-spacing:-.01em}
+  .sub{color:var(--soft);margin:0 0 4px;font-size:14px}
+  .loc{font-size:12.5px;color:var(--muted)}
+  .loc b{color:var(--soft)}
+  .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:20px 0 14px}
+  select{font-family:var(--sans);font-size:13.5px;font-weight:600;padding:8px 12px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);max-width:340px}
+  .radiochips{display:flex;gap:5px}
+  .chip{font-size:12px;padding:6px 11px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--soft);cursor:pointer;font-weight:600}
+  .chip.on{border-color:var(--acc);background:var(--accbg);color:var(--acc2)}
+  .grid{display:grid;grid-template-columns:1.15fr 1fr;gap:14px;margin-bottom:16px}
+  @media(max-width:760px){.grid{grid-template-columns:1fr}}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;box-shadow:0 1px 2px rgba(20,40,35,.04),0 8px 22px rgba(20,40,35,.05)}
+  .panel h2{font-size:12px;font-family:var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 10px;font-weight:600}
+  #map{width:100%;height:340px;border-radius:10px;display:block;background:var(--paper);cursor:default}
+  .maplegend{display:flex;gap:14px;flex-wrap:wrap;font-size:11px;color:var(--muted);margin-top:8px}
+  .dot{display:inline-block;width:9px;height:9px;border-radius:50%;vertical-align:middle;margin-right:3px}
+  .ia-hero{display:flex;flex-direction:column;gap:0}
+  .mi-precio-row{display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap;margin-bottom:10px}
+  .big{font-size:30px;font-weight:850;line-height:1;font-variant-numeric:tabular-nums}
+  .lbl{font-size:10px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted)}
+  .delta{font-size:12px;font-weight:700;margin-top:3px}
+  .ia-box{background:color-mix(in srgb,var(--acc) 6%,var(--card));border:1px solid color-mix(in srgb,var(--acc) 20%,transparent);border-radius:10px;padding:11px 13px;margin-top:4px}
+  .ia-tag{display:inline-block;font-size:9px;font-weight:800;color:#fff;background:var(--acc);border-radius:99px;padding:1px 7px;letter-spacing:.4px;vertical-align:middle;margin-left:6px}
+  .ia-txt{font-size:12.5px;line-height:1.5;margin:6px 0 0}
+  .stat-row{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px}
+  .stat .lbl{font-size:9.5px}
+  .stat .v{font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
+  .listhead{display:flex;justify-content:space-between;align-items:baseline;margin:0 0 8px}
+  .listhead h2{margin:0}
+  .hint{font-size:11px;color:var(--muted)}
+  .row{display:grid;grid-template-columns:26px 48px 1fr auto 30px;gap:8px;align-items:center;padding:7px 9px;border-radius:9px;border:1px solid var(--line);margin-bottom:4px;transition:background .12s}
+  .row.yo{background:var(--yo-bg);border-color:color-mix(in srgb,var(--yo) 35%,transparent)}
+  .row.comp{background:color-mix(in srgb,var(--warn) 9%,transparent);border-color:color-mix(in srgb,var(--warn) 35%,transparent)}
+  .row.invs{outline:2px solid var(--acc);outline-offset:-1px}
+  .star{border:none;background:none;cursor:pointer;font-size:15px;line-height:1;padding:0;opacity:.35}
+  .star.on{opacity:1}
+  .km{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .km.yo{color:var(--yo);font-weight:700}
+  .bnm{font-size:12.5px;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .bdir{font-size:10px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pr{font-size:14px;font-weight:800;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+  .vsbtn{border:1px solid var(--line);background:none;cursor:pointer;border-radius:6px;font-size:11px;padding:2px 7px;color:var(--acc)}
+  .vsbtn.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+  .na{color:var(--muted);font-size:11px;text-align:right}
+  .versus{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:6px}
+  .versus h2{font-family:var(--serif);font-size:18px;font-weight:600;margin:0 0 4px;text-transform:none;letter-spacing:0;color:var(--ink)}
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  th{text-align:right;font-family:var(--mono);font-size:10px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);font-weight:500;padding:0 8px 8px 0}
+  th:first-child{text-align:left}
+  td{padding:7px 8px 7px 0;border-top:1px solid var(--line2);text-align:right;font-variant-numeric:tabular-nums}
+  td:first-child{text-align:left;font-weight:600}
+  td.mine{color:var(--yo);font-weight:800}
+  td.win{color:var(--barato)}
+  td.lose{color:var(--caro);font-weight:700}
+  .foot{border-top:1px solid var(--line);margin-top:26px;padding-top:16px;color:var(--muted);font-size:11.5px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+  a{color:var(--acc)}
+  button:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+</style>
+
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Inteligencia de precios · datos reales de staging</div>
+    <h1>¿Quién me gana en precio, y a qué distancia?</h1>
+    <p class="sub">Precios que las boticas de mi zona reportan al Observatorio de DIGEMID, cruzados con mi catálogo y con la ubicación de cada una.</p>
+    <p class="loc">📍 <b id="miNombre"></b> · <span id="miDir"></span></p>
+  </header>
+
+  <div class="toolbar">
+    <select id="prodSel" aria-label="Medicamento"></select>
+    <div class="radiochips" id="radioChips"></div>
+  </div>
+
+  <div class="grid">
+    <div class="panel">
+      <h2>Mapa de la zona</h2>
+      <canvas id="map" width="640" height="340"></canvas>
+      <div class="maplegend">
+        <span><span class="dot" style="background:var(--yo)"></span>Tú</span>
+        <span><span class="dot" style="background:var(--barato)"></span>Más barata que tú</span>
+        <span><span class="dot" style="background:var(--caro)"></span>Más cara</span>
+        <span>⭐ Competencia marcada</span>
+        <span id="mapHint" style="margin-left:auto"></span>
+      </div>
+    </div>
+
+    <div class="panel ia-hero">
+      <h2>Tu posición</h2>
+      <div class="mi-precio-row">
+        <div>
+          <div class="lbl">Tú lo vendes a</div>
+          <div class="big" id="miPrecio"></div>
+          <div class="delta" id="miDelta"></div>
+        </div>
+        <div class="stat-row" id="statRow"></div>
+      </div>
+      <div class="ia-box">
+        <span class="lbl" style="font-size:11px;color:var(--acc2);font-weight:700">Conclusión<span class="ia-tag">IA</span></span>
+        <p class="ia-txt" id="iaTxt"></p>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-bottom:16px">
+    <div class="listhead">
+      <h2>Boticas cerca · <span id="listaProd"></span></h2>
+      <span class="hint">☆ marca competencia · 🆚 arma el versus (hasta 3)</span>
+    </div>
+    <div id="lista"></div>
+  </div>
+
+  <div class="versus" id="versusBox" style="display:none">
+    <h2 id="versusTitle"></h2>
+    <p class="hint" id="versusSub" style="margin:0 0 12px"></p>
+    <div style="overflow-x:auto"><table id="versusTable"></table></div>
+    <p class="hint" style="margin-top:10px">Solo productos que ambos venden. Verde = tú más barato; rojo = tú más caro. Mi precio es de mi catálogo emparejado.</p>
+  </div>
+
+  <div class="foot">
+    <span>PjgFactSalud — demo con datos reales de La Molina (28 boticas geocodificadas, 12 productos)</span>
+    <span>El mapa dibuja coordenadas reales; no usa tiles de Google.</span>
+  </div>
+</div>
+
+<script id="DATA" type="application/json">{"boticas":[{"cod":"0119210","nombre":"BOTICA LIMA","dir":"Alameda del Corregidor 2957, La Molina 15024, Peru","distrito":"LA MOLINA","lat":-12.1125979,"lng":-76.9414767,"km":0,"yo":true,"comp":false,"precios":{"2564":1.5,"2965":0.5,"3006":0.5,"3116":0.6,"3205":11,"3517":0.6,"3554":0.5,"3585":0.5,"3589":0.5}},{"cod":"0127807","nombre":"BOTICA MEDSFARMA","dir":"Jirón Pongo de Manseriche, La Molina 15024, Peru","distrito":"LA MOLINA","lat":-12.1069865,"lng":-76.9357791,"km":0.88,"yo":false,"comp":false,"precios":{"2798":0.3,"3006":0.2,"3205":12.9,"3530":5}},{"cod":"0127355","nombre":"BOTICA GOODFARMA","dir":"Av. los Fresnos 1232, La Molina 15024, Peru","distrito":"LA MOLINA","lat":-12.1029443,"lng":-76.9422034,"km":1.08,"yo":false,"comp":false,"precios":{"2564":1.5,"3006":5,"3517":1,"3530":6,"3554":0.2,"3585":0.4}},{"cod":"0048670","nombre":"FARMA EXPRESS","dir":"Rio Huallaga, La Molina 15024, Peru","distrito":"LA MOLINA","lat":-12.1026842,"lng":-76.9437252,"km":1.13,"yo":false,"comp":true,"precios":{"2564":1.3,"2798":0.25,"2965":0.45,"3006":0.18,"3116":0.14,"3205":8.5,"3517":0.35,"3523":0.7,"3530":3.8,"3554":0.08,"3585":0.15}},{"cod":"0030174","nombre":"BOTICAS MIFARMA","dir":"Av. los Fresnos, La Molina 15024, Peru","distrito":"LA MOLINA","lat":-12.1017922,"lng":-76.9425014,"km":1.21,"yo":false,"comp":false,"precios":{"2564":1.3,"2798":0.11,"2965":0.24,"3006":0.08,"3116":0.09,"3205":7.4,"3517":0.21,"3523":0.44,"3530":0.9,"3554":0.05,"3585":0.13,"3589":0.06}},{"cod":"0125520","nombre":"TU SALUD","dir":"Av. los Fresnos, La Molina 15024, Peru","distrito":"LA MOLINA","lat":-12.1017922,"lng":-76.9425014,"km":1.21,"yo":false,"comp":false,"precios":{"2564":2,"2798":0.5,"2965":0.5,"3006":0.3,"3116":0.5,"3205":11,"3517":0.8,"3523":0.8,"3530":4,"3554":0.5,"3585":0.5,"3589":0.5}},{"cod":"0083711","nombre":"INKAFARMA","dir":"Alameda de los Cóndores, La Molina 15024, Peru","distrito":"LA MOLINA","lat":-12.1028321,"lng":-76.9465714,"km":1.22,"yo":false,"comp":false,"precios":{"2564":1.3,"2798":0.11,"2965":0.23,"3006":0.08,"3116":0.09,"3205":7.2,"3517":0.21,"3523":0.43,"3530":2.4,"3554":0.05,"3585":0.13,"3589":0.06}},{"cod":"0117640","nombre":"BIOMACRUZ","dir":"Av. los Fresnos 1099, La Molina 15024, Peru","distrito":"LA MOLINA","lat":-12.1011705,"lng":-76.9428037,"km":1.28,"yo":false,"comp":false,"precios":{"2564":1.3,"2965":0.4,"3006":0.1,"3116":0.08,"3205":20,"3517":0.4,"3523":0.5}},{"cod":"0111774","nombre":"PLUSSFARMA","dir":"Av. los Fresnos 2083, Lima 15024, Peru","distrito":"LA MOLINA","lat":-12.1008311,"lng":-76.9432334,"km":1.32,"yo":false,"comp":false,"precios":{"3205":11}},{"cod":"0099255","nombre":"PLUSSFARMA","dir":"Av. los Fresnos 1881, Lima 15024, Peru","distrito":"LA MOLINA","lat":-12.1008311,"lng":-76.9432334,"km":1.32,"yo":false,"comp":false,"precios":{"3116":0.3,"3205":10,"3523":0.5,"3554":0.25,"3585":0.3,"3589":0.2}},{"cod":"0095433","nombre":"MIFARMA","dir":"Alameda de los Cóndores 688, La Molina 15024, Peru","distrito":"LA MOLINA","lat":-12.10086,"lng":-76.943894,"km":1.33,"yo":false,"comp":false,"precios":{"2564":1.3,"2798":0.11,"2965":0.24,"3006":0.08,"3116":0.09,"3205":7.4,"3517":0.21,"3523":0.44,"3530":0.9,"3554":0.05,"3585":0.13,"3589":0.06}},{"cod":"0011344","nombre":"BOTICA SANTA ISABEL","dir":"Portada Del Sol & Avenida los Fresnos, La Molina 15024, Peru","distrito":"LA MOLINA","lat":-12.1003025,"lng":-76.9438844,"km":1.39,"yo":false,"comp":false,"precios":{"2965":0.5}},{"cod":"0126903","nombre":"BOTICA MASSALUD","dir":"Portada Del Sol & Avenida los Fresnos, La Molina 15024, Peru","distrito":"LA MOLINA","lat":-12.1003025,"lng":-76.9438844,"km":1.39,"yo":false,"comp":false,"precios":{"2798":0.3,"3517":0.4,"3523":1,"3589":0.3}},{"cod":"0100890","nombre":"BOTICA GRUPO HOYOS","dir":"Av. los Fresnos 1904, Lima 15024, Peru","distrito":"LA MOLINA","lat":-12.1002492,"lng":-76.9440514,"km":1.4,"yo":false,"comp":false,"precios":{"2798":0.5,"2965":0.5,"3006":6.9,"3116":0.5,"3523":1,"3530":5.9,"3554":0.2,"3585":0.5,"3589":0.5}},{"cod":"0019338","nombre":"BOTICAS Y SALUD","dir":"Las Cascadas 197, La Molina 15024, Peru","distrito":"LA MOLINA","lat":-12.1015149,"lng":-76.9496948,"km":1.52,"yo":false,"comp":false,"precios":{"2564":1.02,"2798":0.14,"2965":0.25,"3006":0.08,"3116":0.16,"3205":6.3,"3517":0.25,"3523":0.46,"3530":2.05,"3554":0.05,"3585":0.14,"3589":0.07}},{"cod":"0116038","nombre":"FARMACIA FARMA MEDIC PERU","dir":"W335+5X8, La Molina 15024, Peru","distrito":"LA MOLINA","lat":-12.0970939,"lng":-76.9400578,"km":1.73,"yo":false,"comp":false,"precios":{"2564":2.5,"2798":0.3,"2965":0.5,"3006":6,"3517":0.5,"3523":1.2,"3530":5,"3585":0.2,"3589":0.3}},{"cod":"0016157","nombre":"CENTRO MEDICO COMUNAL VIÑA ALTA LA MOLINA","dir":"Av. los Olivos, La Molina 15024, Peru","distrito":"LA MOLINA","lat":-12.0962607,"lng":-76.9410815,"km":1.82,"yo":false,"comp":false,"precios":{"2564":2,"2798":0.3,"2965":0.3,"3006":0.2,"3116":0.2,"3205":10,"3517":0.3,"3523":0.6,"3530":3.5,"3554":0.1,"3585":0.2,"3589":0.2}},{"cod":"0122854","nombre":"CORREGIDOR","dir":"Alameda del Corregidor, La Molina 15024, Peru","distrito":"LA MOLINA","lat":-12.0976943,"lng":-76.9510851,"km":1.96,"yo":false,"comp":false,"precios":{"2564":2,"2798":0.3,"2965":0.5,"3006":0.15,"3116":0.2,"3205":11,"3517":0.5,"3523":0.8,"3530":4.5,"3554":0.1,"3585":0.3,"3589":0.25}},{"cod":"0083777","nombre":"MIFARMA","dir":"Alameda del Corregidor, La Molina 15024, Peru","distrito":"LA MOLINA","lat":-12.0976943,"lng":-76.9510851,"km":1.96,"yo":false,"comp":false,"precios":{"2564":1.3,"2798":0.11,"2965":0.24,"3006":0.08,"3116":0.09,"3205":7.4,"3517":0.21,"3523":0.44,"3530":0.9,"3554":0.05,"3585":0.13,"3589":0.06}},{"cod":"0126260","nombre":"PROSALUD","dir":"Alameda del Corregidor, La Molina 15024, Peru","distrito":"LA MOLINA","lat":-12.0976943,"lng":-76.9510851,"km":1.96,"yo":false,"comp":false,"precios":{"2564":1.5,"2798":0.6,"2965":0.4,"3006":0.3,"3116":0.2,"3530":4,"3554":0.5,"3589":0.15}},{"cod":"0123209","nombre":"BOTICA FARMA HOYOS","dir":"Alameda del Corregidor, La Molina 15024, Peru","distrito":"LA MOLINA","lat":-12.0976943,"lng":-76.9510851,"km":1.96,"yo":false,"comp":false,"precios":{"2798":0.5,"2965":0.5,"3006":6.9,"3116":0.5,"3523":1,"3530":5.9,"3554":0.2,"3585":0.5,"3589":0.5}},{"cod":"0117543","nombre":"FARMACIA DEL CENTRO DE DIAGNOSTICO CLINICA INTERNACIONAL - SEDE LA MOLINA","dir":"Los Bambues, Lima 15024, Peru","distrito":"LA MOLINA","lat":-12.0914995,"lng":-76.9487035,"km":2.47,"yo":false,"comp":false,"precios":{"2564":1.32,"2798":1.1,"2965":0.33,"3006":0.11,"3116":0.12,"3205":10.54,"3517":0.21,"3523":0.74,"3530":3.27,"3554":0.07,"3589":0.13}},{"cod":"0095017","nombre":"BOTICAS MIFARMA","dir":"Las Retamas, Lima 15024, Peru","distrito":"LA MOLINA","lat":-12.0919986,"lng":-76.9506353,"km":2.5,"yo":false,"comp":false,"precios":{"2564":1.3,"2798":0.11,"2965":0.24,"3006":0.08,"3116":0.09,"3205":7.4,"3517":0.21,"3523":0.44,"3530":0.9,"3554":0.05,"3585":0.13,"3589":0.06}},{"cod":"0116280","nombre":"INKAFARMA","dir":"Las Retamas 115, La Molina 15024, Peru","distrito":"LA MOLINA","lat":-12.0918331,"lng":-76.9507066,"km":2.52,"yo":false,"comp":false,"precios":{"2564":1.3,"2798":0.11,"2965":0.23,"3006":0.08,"3116":0.09,"3205":7.2,"3517":0.21,"3523":0.43,"3530":2.4,"3554":0.05,"3585":0.13,"3589":0.06}},{"cod":"0083438","nombre":"FARMACIA DE LA CLINICA DE LA FAMILIA","dir":"C. las Caobas 152, La Molina 15024, Peru","distrito":"LA MOLINA","lat":-12.0909727,"lng":-76.9494977,"km":2.56,"yo":false,"comp":false,"precios":{"2798":1,"3006":0.8,"3205":13,"3585":0.5,"3589":0.8}},{"cod":"0116561","nombre":"BOTICAS MIFARMA","dir":"Av. Raúl Ferrero 1355, Lima 15024, Peru","distrito":"LA MOLINA","lat":-12.0916337,"lng":-76.9516656,"km":2.58,"yo":false,"comp":false,"precios":{"2564":1.3,"2798":0.11,"2965":0.24,"3006":0.08,"3116":0.09,"3205":7.4,"3517":0.21,"3523":0.44,"3530":0.9,"3554":0.05,"3585":0.13,"3589":0.06}},{"cod":"0045357","nombre":"BOTICAS PERU","dir":"Av. Raúl Ferrero, Lima, Peru","distrito":"LA MOLINA","lat":-12.0900681,"lng":-76.9494803,"km":2.65,"yo":false,"comp":false,"precios":{"2564":1.31,"2798":0.14,"2965":0.24,"3006":0.1,"3116":0.09,"3205":7.5,"3517":0.22,"3523":0.4,"3530":1.9,"3554":0.05,"3585":0.1,"3589":0.06}},{"cod":"0095679","nombre":"FARMACIA SANNA CENTRO CLINICO LA MOLINA","dir":"Av. Raúl Ferrero, Lima, Peru","distrito":"LA MOLINA","lat":-12.0900681,"lng":-76.9494803,"km":2.65,"yo":false,"comp":false,"precios":{"2564":1.4,"2798":0.5,"3006":0.15,"3116":0.5,"3205":6.75,"3517":0.39,"3523":1,"3530":2.47,"3554":0.14,"3585":0.3,"3589":0.5}}],"mi":{"lat":-12.1125979,"lng":-76.9414767,"dir":"Alameda del Corregidor 2957, La Molina 15024, Peru","nombre":"Botica Lima","distrito":"LA MOLINA"},"productos":[{"pid":3006,"nombre":"PARACETAMOL","mi_precio":3.5},{"pid":2798,"nombre":"OMEPRAZOL","mi_precio":10},{"pid":3589,"nombre":"LORATADINA","mi_precio":3},{"pid":2965,"nombre":"AMOXICILINA","mi_precio":4.5},{"pid":3517,"nombre":"CIPROFLOXACINO","mi_precio":0.5},{"pid":3554,"nombre":"ENALAPRIL","mi_precio":3},{"pid":3530,"nombre":"CLOTRIMAZOL","mi_precio":8},{"pid":3585,"nombre":"KETOROLACO","mi_precio":3.5},{"pid":3205,"nombre":"SALBUTAMOL","mi_precio":12},{"pid":3523,"nombre":"CLINDAMICINA","mi_precio":6},{"pid":2564,"nombre":"AZITROMICINA","mi_precio":1.5},{"pid":3116,"nombre":"FUROSEMIDA","mi_precio":0.6}],"ia":{"3006":"Jefe, tenemos 29 boticas cerca con el paracetamol más barato que nuestros S/ 0.50, lo que nos deja por encima de la mediana de la zona. Le sugiero revisar si nuestro servicio o ubicación justifican esa diferencia frente a la competencia, antes de tomar cualquier decisión sobre el precio.","2798":"Jefe, tenemos 35 boticas cerca y el precio mínimo en la zona está en S/ 0.08, mientras que la mediana es de S/ 0.14. Hay varias opciones más baratas en la cuadra, así que le sugiero revisar si nuestro servicio o ubicación justifican mantener el precio actual frente a la competencia.","3589":"Jefe, estamos con la loratadina a S/ 0.50, pero hay 28 boticas cerca que la venden más barato, incluso desde S/ 0.05. Sería bueno revisar si nuestro servicio o ubicación justifican esa diferencia frente a la competencia o si nos estamos quedando fuera de mercado.","2965":"Jefe, estamos vendiendo la amoxicilina a S/ 0.50, que es el precio más alto de la zona, mientras que 27 boticas cercanas la tienen más barata. Le sugiero revisar si nuestro servicio o ubicación justifican esta diferencia frente a la mediana de S/ 0.24, antes de decidir cualquier ajuste.","3517":"Jefe, tenemos 30 boticas cerca vendiendo el ciprofloxacino más barato que nosotros, con una mediana de zona bastante menor a nuestro precio de S/ 0.60. Le sugiero revisar si nuestro valor agregado en atención o ubicación justifica esta diferencia, o si es momento de ajustar la estrategia para no perder tanta rotación.","3554":"Jefe, estamos con el precio más alto de la zona en el Enalapril, ya que 30 boticas de las 33 que nos rodean lo venden más barato. Le sugiero revisar si nuestro servicio o ubicación justifican esta diferencia frente a la competencia, para ver si nos mantenemos así o ajustamos la estrategia.","3530":"Jefe, tenemos 33 boticas cerca y el precio de mercado está en S/ 2.40, pero hay locales que lo venden hasta a S/ 0.90. Le sugiero revisar si nuestro servicio o ubicación justifican la diferencia frente a esas opciones más económicas para no perder competitividad.","3585":"Jefe, estamos con el precio más alto de la zona en S/ 0.50, mientras que 26 boticas cercanas venden el Ketorolaco mucho más barato. Le sugiero revisar si nuestro servicio o ubicación justifican esta diferencia, o si es momento de ajustar costos para no perder clientes.","3205":"Jefe, tenemos el Salbutamol a S/ 11, pero hay 25 boticas cerca que lo venden más barato, con una mediana de S/ 7.40 en la zona. Le sugiero revisar si nuestro servicio o ubicación justifican esa diferencia frente a la competencia antes de tomar cualquier decisión.","3523":"Jefe, tenemos 32 boticas cerca y el precio de mercado en la zona está en S/ 0.44, mientras que el mínimo llega a S/ 0.40. Le sugiero revisar su costo actual frente a estos valores para asegurar que su margen sea competitivo sin sacrificar el valor de su servicio.","2564":"Jefe, estamos un poco por encima de la mediana de la zona y hay 24 boticas cerca con precios más bajos que el nuestro. Le sugiero revisar si nuestro servicio o ubicación justifican esa diferencia frente a la competencia para decidir si mantenemos el precio o ajustamos la estrategia.","3116":"Jefe, estamos con el precio más alto de la zona para la furosemida, ya que 31 boticas cercanas la venden más barato que nosotros. Le sugiero revisar si nuestro servicio o ubicación justifican esta diferencia, o si es momento de ajustar el costo para ser más competitivos."}}</script>
+<script>
+"use strict";
+const D = JSON.parse(document.getElementById('DATA').textContent);
+const money = v => v==null?'—':'S/ '+Number(v).toFixed(2);
+const marcadas = {};           // cod -> bool (competencia)
+const versus = [];             // cods elegidos (máx 3)
+let prodPid = D.productos[0].pid;
+let radio = 3;
+
+const el = id => document.getElementById(id);
+el('miNombre').textContent = D.mi.nombre;
+el('miDir').textContent = D.mi.dir;
+
+// selector de productos
+const sel = el('prodSel');
+D.productos.forEach(p=>{
+  const o=document.createElement('option'); o.value=p.pid;
+  const n=D.boticas.filter(b=>!b.yo && p.pid in b.precios).length;
+  o.textContent=`${p.nombre} · ${n} boticas`; sel.appendChild(o);
+});
+sel.onchange=()=>{prodPid=+sel.value; render();};
+
+// chips de radio
+[1,2,3,4].forEach(r=>{
+  const c=document.createElement('button'); c.className='chip'+(r===radio?' on':''); c.textContent=r+' km';
+  c.onclick=()=>{radio=r; document.querySelectorAll('.radiochips .chip').forEach(x=>x.classList.remove('on')); c.classList.add('on'); render();};
+  el('radioChips').appendChild(c);
+});
+
+const prod = ()=> D.productos.find(p=>p.pid===prodPid);
+const miPrecioDe = pid => { const p=D.productos.find(x=>x.pid===pid); return p?p.mi_precio:null; };
+
+// boticas visibles para el producto y radio actuales (con precio, sin mi propia botica en la lista de rivales)
+function visibles(){
+  const pid=prodPid;
+  return D.boticas
+    .filter(b=> b.km<=radio && (pid in b.precios))
+    .map(b=>({...b, precio:b.precios[pid], comp: (b.cod in marcadas)?marcadas[b.cod]:b.comp}))
+    .sort((a,b)=> (Number(b.comp)-Number(a.comp)) || (a.km-b.km));
+}
+
+function statsDe(vis){
+  const rivales=vis.filter(b=>!b.yo);
+  if(!rivales.length) return null;
+  const ps=rivales.map(b=>b.precio).sort((a,b)=>a-b);
+  const med = ps.length%2? ps[(ps.length-1)/2] : (ps[ps.length/2-1]+ps[ps.length/2])/2;
+  return {n:rivales.length, min:ps[0], max:ps[ps.length-1], med:+med.toFixed(2),
+          cerca:rivales[0]? rivales.slice().sort((a,b)=>a.km-b.km)[0].km : null};
+}
+
+// ---- MAPA (canvas, coordenadas reales) ----
+const cv=el('map'), ctx=cv.getContext('2d');
+function dpr(){const r=cv.getBoundingClientRect();cv.width=r.width*devicePixelRatio;cv.height=r.height*devicePixelRatio;ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);return {w:r.width,h:r.height};}
+function drawMap(){
+  const {w,h}=dpr();
+  ctx.clearRect(0,0,w,h);
+  const css=getComputedStyle(document.documentElement);
+  const C=n=>css.getPropertyValue(n).trim();
+  const vis=visibles();
+  const pts=[{lat:D.mi.lat,lng:D.mi.lng,yo:true}, ...D.boticas.filter(b=>!b.yo && b.km<=radio)];
+  const lats=pts.map(p=>p.lat), lngs=pts.map(p=>p.lng);
+  let minLa=Math.min(...lats),maxLa=Math.max(...lats),minLo=Math.min(...lngs),maxLo=Math.max(...lngs);
+  const pad=0.12; const dLa=(maxLa-minLa)||.01, dLo=(maxLo-minLo)||.01;
+  minLa-=dLa*pad;maxLa+=dLa*pad;minLo-=dLo*pad;maxLo+=dLo*pad;
+  // corregir aspecto por latitud
+  const mLat=(minLa+maxLa)/2, kx=Math.cos(mLat*Math.PI/180);
+  const X=lo=> ( (lo-minLo)/(maxLo-minLo) )*w;
+  const Y=la=> ( 1-(la-minLa)/(maxLa-minLa) )*h;
+  // anillos de distancia alrededor de mí
+  const mx=X(D.mi.lng), my=Y(D.mi.lat);
+  const kmPorPx = ( (maxLo-minLo)*111*kx )/w; // km por pixel horizontal aprox
+  ctx.strokeStyle=C('--line'); ctx.setLineDash([4,4]); ctx.lineWidth=1;
+  [0.5,1,2].forEach(km=>{ const rpx=km/kmPorPx; if(rpx<Math.max(w,h)){ctx.beginPath();ctx.arc(mx,my,rpx,0,7);ctx.stroke(); ctx.fillStyle=C('--muted');ctx.font='9px ui-monospace';ctx.fillText(km+'km', mx+rpx-16, my-3);} });
+  ctx.setLineDash([]);
+  // boticas
+  const pid=prodPid, miP=miPrecioDe(pid);
+  const dots=[];
+  D.boticas.forEach(b=>{
+    if(b.yo) return;
+    if(b.km>radio) return;
+    const x=X(b.lng), y=Y(b.lat);
+    const has=pid in b.precios, pr=b.precios[pid];
+    let col=C('--muted');
+    if(has) col = pr<miP-0.001? C('--barato') : (pr>miP+0.001? C('--caro') : C('--muted'));
+    const comp=(b.cod in marcadas)?marcadas[b.cod]:b.comp;
+    ctx.beginPath();ctx.arc(x,y,comp?7:5,0,7);ctx.fillStyle=col;ctx.globalAlpha=has?.92:.4;ctx.fill();ctx.globalAlpha=1;
+    if(comp){ctx.font='12px sans-serif';ctx.fillText('⭐',x-6,y-8);}
+    dots.push({x,y,b});
+  });
+  // yo
+  ctx.beginPath();ctx.arc(mx,my,7,0,7);ctx.fillStyle=C('--yo');ctx.fill();
+  ctx.strokeStyle=C('--card');ctx.lineWidth=2;ctx.stroke();
+  ctx.fillStyle=C('--yo');ctx.font='bold 10px sans-serif';ctx.fillText('TÚ',mx+10,my+4);
+  cv._dots=dots; cv._me={x:mx,y:my};
+}
+cv.onmousemove=e=>{
+  const r=cv.getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top;
+  const near=(cv._dots||[]).find(d=>Math.hypot(d.x-x,d.y-y)<9);
+  el('mapHint').textContent = near? `${near.b.nombre} · ${money(near.b.precios[prodPid])} · ${near.b.km} km` : '';
+  cv.style.cursor=near?'pointer':'default';
+};
+cv.onclick=e=>{
+  const r=cv.getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top;
+  const near=(cv._dots||[]).find(d=>Math.hypot(d.x-x,d.y-y)<9);
+  if(near){ const cur=(near.b.cod in marcadas)?marcadas[near.b.cod]:near.b.comp; marcadas[near.b.cod]=!cur; render(); }
+};
+
+// ---- LISTA ----
+function drawLista(){
+  const vis=visibles(), miP=miPrecioDe(prodPid);
+  el('listaProd').textContent = prod().nombre;
+  const box=el('lista'); box.innerHTML='';
+  vis.forEach(b=>{
+    const row=document.createElement('div');
+    row.className='row'+(b.yo?' yo':'')+(b.comp&&!b.yo?' comp':'')+(versus.includes(b.cod)?' invs':'');
+    const caro = b.precio>miP+0.001, barato=b.precio<miP-0.001;
+    const col = b.yo?'var(--yo)':(caro?'var(--caro)':(barato?'var(--barato)':'var(--muted)'));
+    row.innerHTML =
+      (b.yo?'<span></span>':`<button class="star ${b.comp?'on':''}" title="Marcar competencia">${b.comp?'⭐':'☆'}</button>`)+
+      `<span class="km ${b.yo?'yo':''}">${b.yo?'📍 tú':(b.km<1?Math.round(b.km*1000)+' m':b.km+' km')}</span>`+
+      `<div style="min-width:0"><div class="bnm">${b.nombre}</div><div class="bdir">${b.dir||b.distrito}</div></div>`+
+      `<span class="pr" style="color:${col}">${money(b.precio)}</span>`+
+      (b.yo?'<span></span>':`<button class="vsbtn ${versus.includes(b.cod)?'on':''}" title="Comparar">🆚</button>`);
+    if(!b.yo){
+      row.querySelector('.star').onclick=()=>{const cur=(b.cod in marcadas)?marcadas[b.cod]:b.comp;marcadas[b.cod]=!cur;render();};
+      row.querySelector('.vsbtn').onclick=()=>{const i=versus.indexOf(b.cod); if(i>=0)versus.splice(i,1); else if(versus.length<3)versus.push(b.cod); render();};
+    }
+    box.appendChild(row);
+  });
+}
+
+// ---- VERSUS (hasta 3 boticas) ----
+function drawVersus(){
+  const box=el('versusBox');
+  if(!versus.length){box.style.display='none';return;}
+  box.style.display='block';
+  const rivales = versus.map(c=>D.boticas.find(b=>b.cod===c)).filter(Boolean);
+  el('versusTitle').textContent = 'Tú vs '+rivales.map(r=>r.nombre).join(' vs ');
+  el('versusSub').textContent = rivales.length===1?'Comparación con una botica.':(rivales.length+' boticas frente a ti, producto por producto.');
+  // productos que YO tengo y al menos una rival también
+  const filas=[];
+  D.productos.forEach(p=>{
+    const mi=p.mi_precio;
+    const cols=rivales.map(r=> (p.pid in r.precios)? r.precios[p.pid] : null);
+    if(cols.some(c=>c!=null)) filas.push({nombre:p.nombre, mi, cols});
+  });
+  const t=el('versusTable');
+  t.innerHTML = '<thead><tr><th>Producto</th><th>Tú</th>'+rivales.map(r=>`<th>${r.nombre.split(' ').slice(0,2).join(' ')}</th>`).join('')+'</tr></thead>';
+  const tb=document.createElement('tbody');
+  filas.forEach(f=>{
+    const tr=document.createElement('tr');
+    let html=`<td>${f.nombre}</td><td class="mine">${money(f.mi)}</td>`;
+    f.cols.forEach(c=>{ if(c==null){html+='<td class="na">—</td>';} else {const cls=c<f.mi-0.001?'win':(c>f.mi+0.001?'lose':''); html+=`<td class="${cls}">${money(c)}</td>`;} });
+    tr.innerHTML=html; tb.appendChild(tr);
+  });
+  t.appendChild(tb);
+}
+
+function render(){
+  const vis=visibles(), miP=miPrecioDe(prodPid), st=statsDe(vis);
+  el('miPrecio').textContent=money(miP);
+  if(st){
+    const d=miP-st.med;
+    el('miDelta').innerHTML = Math.abs(d)<.005?'= en la mediana':(d>0?`▲ ${money(d)} sobre la mediana`:`▼ ${money(-d)} bajo la mediana`);
+    el('miDelta').style.color = d>0.005?'var(--caro)':(d<-0.005?'var(--barato)':'var(--muted)');
+    el('statRow').innerHTML =
+      `<div class="stat"><div class="lbl">Mediana</div><div class="v">${money(st.med)}</div></div>`+
+      `<div class="stat"><div class="lbl">Rango</div><div class="v">${money(st.min)}–${money(st.max)}</div></div>`+
+      `<div class="stat"><div class="lbl">Boticas</div><div class="v">${st.n}</div></div>`+
+      `<div class="stat"><div class="lbl">Más cerca</div><div class="v">${st.cerca<1?Math.round(st.cerca*1000)+' m':st.cerca+' km'}</div></div>`;
+  } else { el('miDelta').textContent=''; el('statRow').innerHTML=''; }
+  el('iaTxt').textContent = D.ia[prodPid] || 'Sin conclusión para este producto.';
+  drawMap(); drawLista(); drawVersus();
+}
+window.addEventListener('resize',()=>drawMap());
+render();
+</script>
+
+</body>
+</html>

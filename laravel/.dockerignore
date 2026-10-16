@@ -1,0 +1,27 @@
+# El compose monta ./laravel sobre /var/www/html, así que TODO lo que el
+# Dockerfile copie a esa ruta queda tapado por el bind-mount en runtime.
+# Copiar datos pesados al contexto no aporta nada y sí cuesta: el 22/08/2026
+# el build de app-backend murió con "no space left on device" copiando
+# 2,2 GB de storage/app (1,4 GB de digemid_imports + 801 MB de backups).
+.git
+.gitignore
+node_modules
+
+# vendor/ lo produce el `composer install` del propio Dockerfile. Si se cuela
+# desde el disco de quien construye, la imagen sale con las dependencias de
+# ESA máquina en vez de las del composer.lock. En GitHub Actions no existe
+# (va en .gitignore), pero un build a mano en el servidor sí lo tendría.
+vendor
+
+# Datos de runtime: los aporta el bind-mount, no la imagen.
+storage/app/digemid_imports
+storage/app/backups
+storage/app/public
+storage/logs
+storage/framework/cache/data
+storage/framework/sessions
+storage/framework/views
+
+# Respaldos que dejan los despliegues
+*.bak_*
+*.bak

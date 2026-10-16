@@ -1,0 +1,693 @@
+/* ════════════════════════════════════════════════════════════════════════════
+ * dashboard.css — estilos propios de views/DashboardView.jsx
+ *
+ * Reglas sacadas de la hoja global (styles.css y la capa móvil) sin cambiar un
+ * solo valor: solo las usa esta pantalla, así que viajan en su chunk y no en la
+ * entrada. Las importa views/DashboardView.jsx; Vite las inyecta DESPUÉS de la hoja global.
+ *
+ * Por eso aquí solo vive lo que no empata en especificidad con una regla
+ * posterior del shell (capa móvil, densidad, composición, temas): eso se queda
+ * en styles.css para que la cascada no cambie.
+ * ════════════════════════════════════════════════════════════════════════════ */
+
+/* ── desde styles.css ── */
+.semantic-chip.is-muted {
+  cursor: default;
+  background: rgba(15, 23, 42, 0.04);
+  color: var(--muted, #64748b);
+}
+.semantic-result-badge.is-ok {
+  color: #15803d;
+  background: rgba(21, 128, 61, 0.12);
+  border: 1px solid rgba(21, 128, 61, 0.2);
+}
+.semantic-result-badge.is-danger {
+  color: #b91c1c;
+  background: rgba(185, 28, 28, 0.12);
+  border: 1px solid rgba(185, 28, 28, 0.2);
+}
+.semantic-callout.is-danger {
+  background: rgba(254, 242, 242, 0.98);
+  border-color: rgba(185, 28, 28, 0.24);
+}
+.dash-dot.yellow {
+  background: #f59e0b;
+}
+/* HOTFIX DASHBOARD VISUAL SIMPLE 2026-06-29 */
+.dash4-shell {
+  display: grid;
+  gap: 10px;
+}
+.dash4-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 14px;
+  border: 1px solid #dbe3ee;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #ffffff 0%, #f7fbff 100%);
+}
+.dash4-kicker {
+  display: inline-block;
+  color: #0f766e;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.dash4-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.dash4-filters {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.dash4-chip {
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid #cfdbe7;
+  background: #fff;
+  color: #334155;
+  font-weight: 900;
+  cursor: pointer;
+}
+.dash4-error {
+  padding: 14px 16px;
+  border-radius: 16px;
+  border: 1px solid #fecaca;
+  background: #fef2f2;
+  color: #991b1b;
+  font-weight: 800;
+}
+.dash4-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  align-items: start;
+}
+/* Los items de grid/flex tienen min-width:auto por defecto: un hijo ancho (p.ej.
+   un gráfico o una tabla con min-width) hace crecer su columna y desborda el
+   dashboard en horizontal, perdiéndose contenido. min-width:0 en TODOS los
+   niveles (shell → fila de KPIs → grid de tarjetas → tarjetas/paneles) deja que
+   el scroll interno de cada bloque haga su trabajo y la página nunca se ensancha. */
+.dash4-shell > *,
+.dash4-kpi-row > *,
+.dash4-grid > *,
+.dash4-grid > .dash4-panel,
+.dash4-grid > .dash4-card,
+.dash4-panel,
+.dash4-card {
+  min-width: 0;
+}
+/* Cinturón de seguridad: el shell del dashboard nunca fuerza scroll horizontal a
+   la página; cada bloque interno (gráficos, tablas) ya trae su propio overflow. */
+.dash4-shell {
+  max-width: 100%;
+  overflow-x: clip;
+}
+.dash4-panel {
+  padding: 12px;
+  border: 1px solid #dbe3ee;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.045);
+  overflow: hidden;
+}
+.dash4-panel-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  align-items: start;
+  margin-bottom: 10px;
+}
+/* Tendencia de ventas */
+.dash4-trend-card {
+  display: grid;
+  gap: 6px;
+  padding-top: 2px;
+}
+.dash4-chart-shell {
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #fff, #f8fafc);
+  padding: 12px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-color: #cbd5e1 transparent;
+  scrollbar-width: thin;
+}
+.dash4-chart-shell::-webkit-scrollbar {
+  height: 8px;
+}
+.dash4-chart-shell::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 99px;
+}
+.dash4-trend-shell {
+  min-height: 142px;
+}
+.dash4-month-shell {
+  min-height: 244px;
+}
+.dash4-month-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  height: 210px;
+  width: 100%;
+}
+.dash4-month-bar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0;
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 58px;
+}
+.dash4-month-bar-value {
+  width: 100%;
+  min-height: 16px;
+  padding: 0;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  white-space: nowrap;
+  overflow: visible;
+  text-overflow: clip;
+  letter-spacing: -0.02em;
+}
+/* Reporte 2 */
+.dash4-finance {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+}
+.dash4-ring-card {
+  display: grid;
+  place-items: center;
+}
+.dash4-ring {
+  width: 110px;
+  height: 110px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+}
+.dash4-ring-center {
+  width: 84px;
+  height: 84px;
+  border-radius: 999px;
+  background: #fff;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  box-shadow: inset 0 0 0 1px #e2e8f0;
+}
+.dash4-finance-data {
+  display: grid;
+  gap: 8px;
+}
+.dash4-stack-track {
+  display: flex;
+  overflow: hidden;
+  height: 14px;
+  border-radius: 999px;
+  background: #e2e8f0;
+}
+.dash4-stack-track i {
+  display: block;
+  height: 100%;
+}
+.dash4-stack-cogs {
+  background: #94a3b8;
+}
+.dash4-stack-profit {
+  background: #0f766e;
+}
+.dash4-stack-legend {
+  display: flex;
+  gap: 12px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 800;
+}
+.dash4-mini-kpis {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.dash4-mini-kpis article:last-child {
+  grid-column: 1 / -1;
+}
+.dash4-mini-kpis article {
+  padding: 8px;
+  border-radius: 12px;
+  background: #f8fafc;
+}
+/* Reporte 3 */
+.dash4-hbars {
+  display: grid;
+  gap: 8px;
+}
+.dash4-hbar-row {
+  display: grid;
+  grid-template-columns: minmax(120px, 160px) minmax(0, 1fr) 64px;
+  gap: 8px;
+  align-items: center;
+}
+.dash4-hbar-label {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  gap: 10px;
+  align-items: center;
+}
+.dash4-hbar-track {
+  height: 11px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  overflow: hidden;
+}
+.dash4-hbar-track i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #6366f1, #8b5cf6);
+}
+.dash4-hbar-row b {
+  color: #0f172a;
+  text-align: right;
+}
+/* Reporte 4 */
+.dash4-risk-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
+  gap: 10px;
+}
+.dash4-risk-card {
+  min-height: 66px;
+  border: 1px solid #dbe3ee;
+  border-radius: 14px;
+  background: #fff;
+  cursor: pointer;
+  padding: 10px 12px;
+  text-align: left;
+}
+.dash4-risk-card.yellow {
+  background: #fffbeb;
+  border-color: #fde68a;
+  color: #92400e;
+}
+.dash4-risk-card.orange {
+  background: #fff7ed;
+  border-color: #fdba74;
+  color: #9a3412;
+}
+.dash4-risk-stack {
+  margin-top: 8px;
+}
+.dash4-risk-track {
+  display: flex;
+  overflow: hidden;
+  height: 14px;
+  border-radius: 999px;
+  background: #e2e8f0;
+}
+.dash4-risk-track i {
+  display: block;
+  height: 100%;
+}
+.dash4-risk-track i.yellow {
+  background: #f59e0b;
+}
+.dash4-risk-track i.orange {
+  background: #fb923c;
+}
+.dash4-risk-legend {
+  display: flex;
+  gap: 12px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 800;
+}
+.dash4-risk-legend .dot.yellow {
+  background: #f59e0b;
+}
+.dash4-empty-text {
+  color: #64748b;
+  margin: 6px 0 0;
+}
+/* Modal */
+.dash4-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(15, 23, 42, 0.45);
+}
+.dash4-modal {
+  width: min(1100px, 96vw);
+  max-height: 88vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  border-radius: 24px;
+  background: #fff;
+  border: 1px solid #dbe3ee;
+  box-shadow: 0 30px 80px rgba(15, 23, 42, 0.34);
+}
+.dash4-modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 22px;
+  border-bottom: 1px solid #e2e8f0;
+}
+.dash4-modal-head .dash4-close {
+  width: 42px;
+  height: 42px;
+  border-radius: 999px;
+  border: 1px solid #dbe3ee;
+  background: #fff;
+  color: #0f172a;
+  font-size: 24px;
+  font-weight: 900;
+  cursor: pointer;
+}
+.dash4-table-wrap {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+.dash4-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.dash4-table td strong {
+  display: block;
+  color: #0f172a;
+}
+.dash4-table td small {
+  display: block;
+  color: #64748b;
+}
+.dash4-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 950;
+}
+.dash4-badge-red {
+  background: #fee2e2;
+  color: #991b1b;
+}
+.dash4-badge-yellow {
+  background: #fef3c7;
+  color: #92400e;
+}
+.dash4-badge-green {
+  background: #dcfce7;
+  color: #166534;
+}
+.dash4-empty {
+  text-align: center !important;
+  color: #64748b;
+  padding: 24px !important;
+}
+@media (max-width: 1200px) {
+  .dash4-grid {
+    grid-template-columns: 1fr;
+  }
+  .dash4-finance {
+    grid-template-columns: 1fr;
+  }
+  .dash4-mini-kpis {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (max-width: 760px) {
+  .dash4-top {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .dash4-risk-cards {
+    grid-template-columns: 1fr;
+  }
+  .dash4-hbar-row {
+    grid-template-columns: 1fr;
+  }
+  .dash4-mini-kpis {
+    grid-template-columns: 1fr;
+  }
+}
+/* ═══════════════════════════════════════════════════════════════════
+   DASHBOARD v2 — nuevos componentes  (añadir al final de styles.css)
+   ═══════════════════════════════════════════════════════════════════ */
+/* ── Fila de KPIs rápidos ─────────────────────────────────────── */
+.dash4-kpi-row {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 12px;
+}
+@media (max-width: 1400px) {
+  .dash4-kpi-row {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+@media (max-width: 900px) {
+  .dash4-kpi-row {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (max-width: 560px) {
+  .dash4-kpi-row {
+    grid-template-columns: 1fr;
+  }
+}
+.dash4-kpi-card {
+  padding: 10px 12px;
+  border: 1px solid #dbe3ee;
+  border-radius: 14px;
+  background: #f8fafc;
+  transition: box-shadow 0.15s;
+}
+.dash4-kpi-card:hover {
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.07);
+}
+/* ── Panel ancho (span 2 columnas) ───────────────────────────── */
+.dash4-panel--wide {
+  grid-column: 1 / -1;
+}
+/* ── Tendencia summary ────────────────────────────────────────── */
+.dash4-trend-summary {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 3px;
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 800;
+}
+.dash4-trend-summary span::before {
+  content: "· ";
+  color: #cbd5e1;
+}
+.dash4-trend-summary span:first-child::before {
+  content: none;
+}
+/* ── Alerta de margen negativo ────────────────────────────────── */
+.dash4-finance-alert {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #991b1b;
+  font-size: 11px;
+}
+/* ── Nota de inventario ───────────────────────────────────────── */
+.dash4-inventory-note {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #f8fafc;
+  border: 1px solid #dbe3ee;
+  color: #475569;
+  font-size: 12px;
+}
+/* ── Lista de vencimientos ────────────────────────────────────── */
+.dash4-expiry-list {
+  display: grid;
+  gap: 8px;
+}
+.dash4-expiry-row {
+  display: grid;
+  grid-template-columns: 42px 1fr 70px;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+.dash4-expiry-row b {
+  color: #0f172a;
+  text-align: right;
+  font-size: 12px;
+}
+.dash4-see-more {
+  margin-top: 4px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px dashed #cbd5e1;
+  background: transparent;
+  color: #0f766e;
+  font-weight: 900;
+  font-size: 13px;
+  cursor: pointer;
+  text-align: center;
+  transition: background 0.15s;
+}
+.dash4-see-more:hover {
+  background: #f0fdfa;
+}
+@media (max-width: 1200px) {
+  .dash4-panel--wide {
+    grid-column: auto;
+  }
+}
+/* ── Dashboard v2: mejor contraste y mobile ──────────────────── */
+/* KPI cards: accent bar izquierda + sombra más pronunciada */
+.dash4-kpi-card {
+  padding: 12px 14px !important;
+  border: 1.5px solid #dbe3ee !important;
+  border-radius: 14px !important;
+  background: #fff !important;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06) !important;
+  border-left: 4px solid #cbd5e1 !important;
+  transition:
+    box-shadow 0.15s,
+    border-color 0.15s !important;
+}
+.dash4-kpi-card:hover {
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.1) !important;
+}
+/* Colores para KPI cards con tono */
+.dash4-kpi-card[style*="background: rgb(240, 253, 250)"],
+.dash4-kpi-card[style*="background: #f0fdfa"] {
+  border-left-color: #0f766e !important;
+}
+.dash4-kpi-card[style*="background: rgb(254, 242, 242)"],
+.dash4-kpi-card[style*="background: #fef2f2"] {
+  border-left-color: #dc2626 !important;
+}
+.dash4-kpi-card[style*="background: rgb(255, 251, 235)"],
+.dash4-kpi-card[style*="background: #fffbeb"] {
+  border-left-color: #d97706 !important;
+}
+.dash4-kpi-card span {
+  font-size: 10px !important;
+  letter-spacing: 0.08em !important;
+}
+/* Panels: sombra más visible */
+.dash4-panel {
+  box-shadow:
+    0 2px 10px rgba(15, 23, 42, 0.07),
+    0 0 0 1px #e8edf4 !important;
+  border: 1.5px solid #e0e7ef !important;
+}
+/* Panel header: separador visual */
+.dash4-panel-head {
+  padding-bottom: 10px !important;
+  border-bottom: 1.5px solid #f1f5f9 !important;
+  margin-bottom: 12px !important;
+}
+.dash4-panel-head h3 {
+  font-size: 14px !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.01em !important;
+}
+/* Shell background sutil */
+.dash4-shell {
+  padding: 2px;
+}
+.workspace.view-dashboard .dash4-card-head .dash4-kicker {
+  font-size: 11px;
+}
+@media (max-width: 768px) {
+  .dash4-top {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .dash4-toolbar {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .dash4-grid {
+    grid-template-columns: 1fr !important;
+  }
+  .dash4-kpi-row {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 8px !important;
+  }
+  .dash4-finance {
+    grid-template-columns: 90px 1fr !important;
+    gap: 8px !important;
+  }
+  .dash4-ring {
+    width: 80px !important;
+    height: 80px !important;
+  }
+  .dash4-ring-center {
+    width: 60px !important;
+    height: 60px !important;
+  }
+  .dash4-mini-kpis {
+    grid-template-columns: repeat(2, 1fr) !important;
+  }
+  .dash4-hbar-row {
+    grid-template-columns: minmax(100px, 130px) 1fr 60px !important;
+  }
+  .dash4-risk-cards {
+    grid-template-columns: repeat(3, 1fr) !important;
+  }
+}
+@media (max-width: 480px) {
+  .dash4-kpi-row {
+    grid-template-columns: 1fr 1fr !important;
+  }
+  .dash4-risk-cards {
+    grid-template-columns: 1fr !important;
+  }
+  .dash4-hbar-row {
+    grid-template-columns: 1fr !important;
+  }
+  .dash4-hbar-row > b {
+    display: none;
+  }
+}

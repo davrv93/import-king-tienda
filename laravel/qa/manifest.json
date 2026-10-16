@@ -1,0 +1,827 @@
+{
+  "version": 1,
+  "fuente": "docs/pruebas-e2e-botica.md + docs/pruebas-casos-botica.md",
+  "actualizado": "2026-09-16",
+  "motores": [
+    "puppeteer",
+    "playwright"
+  ],
+  "nota": "Un caso con estado 'listo' tiene spec implementado. 'por_escribir' aparece en la UI como PENDIENTE, nunca como verde. Ningun caso se inventa: cada id sale de los documentos de pruebas.",
+  "tandas": {
+    "nota": "La tanda 'lenta' son los specs que abren sesion REAL (login + backend) y tardan minutos en la maquina acotada; la 'rapida' son los de mocks, que corren en segundos. Lightpanda corre solo la rapida; la lenta va por Chrome.",
+    "lenta": [
+      "e2e/pos.spec.mjs",
+      "e2e/caja.spec.mjs",
+      "e2e/pedidos.spec.mjs",
+      "e2e/sucursales.spec.mjs",
+      "e2e/transversal.spec.mjs",
+      "e2e/recetas.spec.mjs",
+      "e2e/promos.spec.mjs"
+    ]
+  },
+  "modulos": [
+    {
+      "id": "pos",
+      "label": "Punto de venta",
+      "icono": "🛒",
+      "casos": [
+        {
+          "id": "E2E-BOT-001",
+          "titulo": "El POS monta sin errores",
+          "cubre": "CP-TRA-003",
+          "vista": "pos",
+          "rol": "vendedor",
+          "capa": "front",
+          "runner": "e2e",
+          "spec": "e2e/pos.spec.mjs",
+          "specId": "E2E-BOT-001",
+          "explicacion": "La vista POS monta, el menu ofrece «Punto de venta» y no hay errores de JavaScript.",
+          "estado": "listo"
+        },
+        {
+          "id": "E2E-BOT-002",
+          "titulo": "Sin caja abierta el POS bloquea",
+          "cubre": "CP-POS-001",
+          "vista": "pos",
+          "rol": "vendedor",
+          "capa": "front",
+          "runner": "e2e",
+          "spec": "e2e/pos.spec.mjs",
+          "specId": "E2E-BOT-002",
+          "explicacion": "Con 0 cajas el selector queda cerrado y dice «Abre un turno para vender».",
+          "estado": "listo"
+        },
+        {
+          "id": "E2E-BOT-003",
+          "titulo": "Dos cajas abiertas se eligen",
+          "cubre": "CP-CAJ-008",
+          "vista": "pos",
+          "rol": "vendedor",
+          "capa": "front",
+          "runner": "e2e",
+          "spec": "e2e/pos.spec.mjs",
+          "specId": "E2E-BOT-003",
+          "explicacion": "Con 2 sesiones abiertas el selector queda abierto y avisa «Elegir entre 2 cajas abiertas».",
+          "estado": "listo"
+        },
+        {
+          "id": "E2E-BOT-004",
+          "titulo": "El cobro se bloquea sin caja",
+          "cubre": "CP-POS-001",
+          "vista": "pos",
+          "rol": "vendedor",
+          "capa": "front",
+          "runner": "e2e",
+          "spec": "e2e/pos.spec.mjs",
+          "specId": "E2E-BOT-004",
+          "explicacion": "El boton de cobro queda disabled, rotulado «Caja cerrada», y hay camino a Caja.",
+          "estado": "listo"
+        },
+        {
+          "id": "E2E-BOT-005",
+          "titulo": "FEFO por lote y cuadre de stock",
+          "cubre": "CP-POS-014, CP-POS-016",
+          "vista": "pos",
+          "rol": "vendedor",
+          "capa": "ambos",
+          "runner": "e2e",
+          "spec": "e2e/pos.spec.mjs",
+          "specId": "E2E-BOT-005",
+          "explicacion": "Al vender con 2 lotes se consume el FEFO y la suma de lotes iguala el stock.",
+          "estado": "listo"
+        },
+        {
+          "id": "E2E-BOT-006",
+          "titulo": "El cajero no anula boletas",
+          "cubre": "CP-POS-035, CP-POS-037",
+          "vista": "pos",
+          "rol": "vendedor",
+          "capa": "front",
+          "runner": "e2e",
+          "spec": "e2e/pos.spec.mjs",
+          "specId": "E2E-BOT-006",
+          "explicacion": "En la lista y el detalle de una boleta no se ofrece anular; el ticket del dia si se puede anular.",
+          "estado": "listo"
+        },
+        {
+          "id": "E2E-BOT-007",
+          "titulo": "Descuento sobre umbral alerta",
+          "cubre": "CP-POS-028",
+          "vista": "pos",
+          "rol": "admin",
+          "capa": "ambos",
+          "runner": "e2e",
+          "spec": "e2e/pos.spec.mjs",
+          "specId": "E2E-BOT-007",
+          "explicacion": "La venta se acepta y la bitacora muestra la ALERTA del descuento que supera el umbral.",
+          "estado": "listo"
+        },
+        {
+          "id": "E2E-BOT-008",
+          "titulo": "Pagos que no cuadran no venden",
+          "cubre": "CP-POS-012",
+          "vista": "pos",
+          "rol": "vendedor",
+          "capa": "ambos",
+          "runner": "e2e",
+          "spec": "e2e/pos.spec.mjs",
+          "specId": "E2E-BOT-008",
+          "explicacion": "Con S/45 sobre S/50 aparece el mensaje de descuadre y la venta no se registra.",
+          "estado": "listo"
+        },
+        {
+          "id": "E2E-BOT-013",
+          "titulo": "Controlado exige receta",
+          "cubre": "CP-REC-001, CP-REC-004",
+          "vista": "pos",
+          "rol": "vendedor",
+          "capa": "front",
+          "runner": "e2e",
+          "spec": "e2e/pos.spec.mjs",
+          "specId": "E2E-BOT-013",
+          "explicacion": "El POS avisa que el controlado requiere receta y cobrar abre ese paso; salir exige pulsar «Continuar sin receta» (premisa revisada: el visto es explícito, no silencioso).",
+          "estado": "listo"
+        },
+        {
+          "id": "E2E-BOT-015",
+          "titulo": "Bloqueo DIGEMID del lote observado",
+          "cubre": "CP-DIG-019",
+          "vista": "pos",
+          "rol": "vendedor",
+          "capa": "ambos",
+          "runner": "e2e",
+          "spec": "e2e/pos.spec.mjs",
+          "specId": "E2E-BOT-015",
+          "explicacion": "Vender stock solo en lote observado da el mensaje de bloqueo DIGEMID, no stock insuficiente.",
+          "estado": "listo"
+        },
+        {
+          "id": "E2E-BOT-018",
+          "titulo": "Cupon descuenta por linea",
+          "cubre": "CP-PRE-008, CP-PRE-013",
+          "vista": "pos",
+          "rol": "vendedor",
+          "capa": "front",
+          "runner": "e2e",
+          "spec": "e2e/promos.spec.mjs",
+          "specId": "E2E-BOT-018",
+          "explicacion": "El cupon VERANO10 muestra el descuento por linea y el total cuadra con la suma.",
+          "estado": "listo"
+        },
+        {
+          "id": "E2E-BOT-POS-LIMPIA",
+          "titulo": "El POS no deja cajas de prueba abiertas",
+          "cubre": "higiene de datos de la propia matriz",
+          "vista": "POS",
+          "rol": "admin",
+          "capa": "front",
+          "runner": "e2e",
+          "spec": "e2e/pos.spec.mjs",
+          "explicacion": "Cierra las cajas QA-… que este spec abrió. Existe porque las dejaba abiertas en BOTICA-01 y la pantalla de caja las mostraba como la caja actual, haciendo fallar tres checks de otro módulo.",
+          "estado": "listo"
+        }
+      ]
+    },
+    {
+      "id": "catalogo",
+      "label": "Catalogo",
+      "icono": "💊",
+      "casos": [
+        {
+          "id": "E2E-BOT-009",
+          "titulo": "El Registro Sanitario se conserva",
+          "cubre": "CP-CAT-006, CP-RUB-002",
+          "vista": "catalog",
+          "rol": "admin",
+          "capa": "ambos",
+          "runner": "e2e",
+          "spec": "e2e/catalogo.spec.mjs",
+          "specId": "E2E-BOT-009",
+          "explicacion": "Al editar el precio, el RS y el principio activo siguen cargados; el alta avisa si falta el principio activo.",
+          "estado": "listo"
+        },
+        {
+          "id": "E2E-BOT-010",
+          "titulo": "Baja masiva pide confirmacion",
+          "cubre": "CP-CAT-004",
+          "vista": "catalog",
+          "rol": "admin",
+          "capa": "ambos",
+          "runner": "e2e",
+          "spec": "e2e/catalogo.spec.mjs",
+          "specId": "E2E-BOT-010",
+          "explicacion": "Seleccionar 2 productos y dar de baja masiva pide confirmacion y los saca del POS.",
+          "estado": "listo"
+        },
+        {
+          "id": "E2E-BOT-020",
+          "titulo": "Sin permiso no da de baja",
+          "cubre": "CP-CAT-003",
+          "vista": "catalog",
+          "rol": "vendedor",
+          "capa": "ambos",
+          "runner": "e2e",
+          "spec": "e2e/catalogo.spec.mjs",
+          "specId": "E2E-BOT-020",
+          "explicacion": "Intentar dar de baja sin catalog:baja: el boton no esta o el servidor responde 403.",
+          "estado": "listo"
+        }
+      ]
+    },
+    {
+      "id": "stock",
+      "label": "Stock y vencimientos",
+      "icono": "📦",
+      "casos": [
+        {
+          "id": "E2E-BOT-011",
+          "titulo": "Lote por vencer con accion",
+          "cubre": "CP-STK-001, CP-STK-004",
+          "vista": "expiry_guardian",
+          "rol": "admin",
+          "capa": "ambos",
+          "runner": "e2e",
+          "spec": "e2e/stock.spec.mjs",
+          "specId": "E2E-BOT-011",
+          "explicacion": "Un lote a 5 dias sale con severidad alta y la accion de rematar o devolver.",
+          "estado": "listo"
+        },
+        {
+          "id": "E2E-BOT-012",
+          "titulo": "Sin perdidas el mensaje es honesto",
+          "cubre": "CP-STK-011",
+          "vista": "expiry_guardian",
+          "rol": "admin",
+          "capa": "front",
+          "runner": "e2e",
+          "spec": "e2e/stock.spec.mjs",
+          "specId": "E2E-BOT-012",
+          "explicacion": "Sin lotes en riesgo dice que la rotacion FEFO funciona y los KPIs van en cero.",
+          "estado": "listo"
+        }
+      ]
+    },
+    {
+      "id": "recetas",
+      "label": "Recetas y controlados",
+      "icono": "📝",
+      "casos": [
+        {
+          "id": "E2E-BOT-014",
+          "titulo": "El control de recetas no miente",
+          "cubre": "CP-REC-007",
+          "vista": "hc_recetas",
+          "rol": "admin",
+          "capa": "ambos",
+          "runner": "e2e",
+          "spec": "e2e/recetas.spec.mjs",
+          "specId": "E2E-BOT-014",
+          "explicacion": "En un rango con anuladas y «vistos», solo cuentan las ventas con receta vigentes.",
+          "estado": "listo"
+        }
+      ]
+    },
+    {
+      "id": "digemid",
+      "label": "DIGEMID",
+      "icono": "🚨",
+      "casos": [
+        {
+          "id": "E2E-BOT-016",
+          "titulo": "Listado liviano y PDF aparte",
+          "cubre": "CP-DIG-002",
+          "vista": "digemid",
+          "rol": "admin",
+          "capa": "ambos",
+          "runner": "e2e",
+          "spec": "e2e/digemid.spec.mjs",
+          "specId": "E2E-BOT-016",
+          "explicacion": "El listado de alertas responde liviano y el PDF llega por su propio endpoint.",
+          "estado": "listo"
+        },
+        {
+          "id": "E2E-BOT-017",
+          "titulo": "Probar retiros responde dos veces",
+          "cubre": "CP-DIG-024",
+          "vista": "avisos_whatsapp",
+          "rol": "admin",
+          "capa": "front",
+          "runner": "e2e",
+          "spec": "e2e/digemid.spec.mjs",
+          "specId": "E2E-BOT-017",
+          "explicacion": "El boton «Probar» responde con prefijo [PRUEBA] y sin afectados lo dice.",
+          "estado": "listo"
+        }
+      ]
+    },
+    {
+      "id": "promos",
+      "label": "Promos y fidelidad",
+      "icono": "🎁",
+      "casos": [
+        {
+          "id": "E2E-BOT-019",
+          "titulo": "Canje con programa apagado",
+          "cubre": "CP-POS-032",
+          "vista": "sales_loyalty",
+          "rol": "vendedor",
+          "capa": "front",
+          "runner": "e2e",
+          "spec": "e2e/promos.spec.mjs",
+          "specId": "E2E-BOT-019",
+          "explicacion": "Ofertas explica el apagado y conserva los saldos; contra el backend real el canje responde 422 loyalty_disabled. El botón de canje vive en el Micro POS.",
+          "estado": "listo"
+        }
+      ]
+    },
+    {
+      "id": "caja",
+      "label": "Caja",
+      "icono": "💰",
+      "casos": [
+        {
+          "id": "E2E-BOT-020C",
+          "titulo": "La corrida de caja arranca con el terminal QA libre",
+          "cubre": "higiene de datos de la propia matriz",
+          "vista": "Caja / Monitoreo",
+          "rol": "admin",
+          "capa": "front",
+          "runner": "e2e",
+          "spec": "e2e/caja.spec.mjs",
+          "explicacion": "Cierra cualquier caja QA-E2E-01 que haya quedado abierta y comprueba que el terminal queda libre. Existe porque el 18-09-2026 una caja olvidada a las 09:58 hizo fallar todas las corridas del dia con un 500 de clave duplicada, que se leia como un fallo del backend y arrastraba ocho casos mas.",
+          "estado": "listo"
+        },
+        {
+          "id": "E2E-BOT-021",
+          "titulo": "Abrir turno liga el POS a mi caja",
+          "cubre": "CP-CAJ-005, CP-CAJ-007",
+          "vista": "cash",
+          "rol": "vendedor",
+          "capa": "ambos",
+          "runner": "e2e",
+          "spec": "e2e/caja.spec.mjs",
+          "specId": "E2E-BOT-021",
+          "explicacion": "Con fondo S/200 la caja queda open y el POS vinculado a esa caja (abierto y verificado por pantalla).",
+          "estado": "listo"
+        },
+        {
+          "id": "E2E-BOT-022",
+          "titulo": "Monitor con alertas de efectivo y terminal",
+          "cubre": "CP-CAJ-022, CP-CAJ-023",
+          "vista": "cash",
+          "rol": "admin",
+          "capa": "front",
+          "runner": "e2e",
+          "spec": "e2e/caja.spec.mjs",
+          "specId": "E2E-BOT-022",
+          "explicacion": "Muestra alerta de efectivo alto y de terminal duplicado; sin cajas lo dice.",
+          "estado": "listo"
+        },
+        {
+          "id": "E2E-BOT-023",
+          "titulo": "Cerrar con descuadre queda pendiente",
+          "cubre": "CP-CAJ-014, CP-CAJ-021",
+          "vista": "cash",
+          "rol": "vendedor",
+          "capa": "ambos",
+          "runner": "e2e",
+          "spec": "e2e/caja.spec.mjs",
+          "specId": "E2E-BOT-023",
+          "explicacion": "Contar S/20 menos deja el cierre en pending y avisa del descuadre (cerrado desde Arqueo).",
+          "estado": "listo"
+        },
+        {
+          "id": "E2E-BOT-024",
+          "titulo": "Cambio de turno express",
+          "cubre": "CP-CAJ-018",
+          "vista": "cash",
+          "rol": "vendedor",
+          "capa": "ambos",
+          "runner": "e2e",
+          "spec": "e2e/caja.spec.mjs",
+          "specId": "E2E-BOT-024",
+          "explicacion": "El entrante abre caja con el efectivo declarado y sale el ticket parcial (endpoint con sesión real; el botón vive en MICRO).",
+          "estado": "listo"
+        }
+      ]
+    },
+    {
+      "id": "sucursales",
+      "label": "Sucursales y compras",
+      "icono": "🏬",
+      "casos": [
+        {
+          "id": "E2E-BOT-025",
+          "titulo": "Traspaso sin stock acumula errores",
+          "cubre": "CP-SUC-009",
+          "vista": "sucursales",
+          "rol": "admin",
+          "capa": "ambos",
+          "runner": "e2e",
+          "spec": "e2e/sucursales.spec.mjs",
+          "specId": "E2E-BOT-025",
+          "explicacion": "Traspasar 8 con 5 da el mensaje acumulado de stock insuficiente y nada se mueve.",
+          "estado": "listo"
+        },
+        {
+          "id": "E2E-BOT-026",
+          "titulo": "Traspasos con nombre de sucursal",
+          "cubre": "CP-SUC-015",
+          "vista": "sucursales",
+          "rol": "admin",
+          "capa": "ambos",
+          "runner": "e2e",
+          "spec": "e2e/sucursales.spec.mjs",
+          "specId": "E2E-BOT-026",
+          "explicacion": "El listado muestra nombres y codigos de sucursal, nunca ids sueltos.",
+          "estado": "listo"
+        },
+        {
+          "id": "E2E-BOT-027",
+          "titulo": "Sin minimos se calcula por precio",
+          "cubre": "CP-SUC-024",
+          "vista": "orden_compra",
+          "rol": "admin",
+          "capa": "front",
+          "runner": "e2e",
+          "spec": "e2e/ordencompra.spec.mjs",
+          "specId": "E2E-BOT-027",
+          "explicacion": "Sin minimos anotados la pantalla declara que el reparto va solo por precio.",
+          "estado": "listo"
+        },
+        {
+          "id": "E2E-BOT-028",
+          "titulo": "Avisa cuantos no tienen precio",
+          "cubre": "CP-SUC-021",
+          "vista": "orden_compra",
+          "rol": "admin",
+          "capa": "front",
+          "runner": "e2e",
+          "spec": "e2e/ordencompra.spec.mjs",
+          "specId": "E2E-BOT-028",
+          "explicacion": "Tras comparar avisa cuantos productos no tienen cotizacion.",
+          "estado": "listo"
+        }
+      ]
+    },
+    {
+      "id": "pedidos",
+      "label": "Pedidos WhatsApp y delivery",
+      "icono": "🛵",
+      "casos": [
+        {
+          "id": "E2E-BOT-029",
+          "titulo": "Bandeja con badge y sin_tabla",
+          "cubre": "CP-PED-004, CP-PED-005",
+          "vista": "wa_pedidos",
+          "rol": "admin",
+          "capa": "front",
+          "runner": "e2e",
+          "spec": "e2e/pedidos.spec.mjs",
+          "specId": "E2E-BOT-029",
+          "explicacion": "Badge en 1 con un pedido por validar y sin_tabla se explica, no rompe.",
+          "estado": "listo"
+        },
+        {
+          "id": "E2E-BOT-030",
+          "titulo": "Validar exige caja abierta",
+          "cubre": "CP-PED-009, CP-PED-014",
+          "vista": "wa_pedidos",
+          "rol": "admin",
+          "capa": "front",
+          "runner": "e2e",
+          "spec": "e2e/pedidos.spec.mjs",
+          "specId": "E2E-BOT-030",
+          "explicacion": "Sin caja abierta dice abrir caja y el pedido sigue pendiente.",
+          "estado": "listo"
+        },
+        {
+          "id": "E2E-BOT-031",
+          "titulo": "Captura faltante no rompe el detalle",
+          "cubre": "CP-PED-006",
+          "vista": "wa_pedidos",
+          "rol": "admin",
+          "capa": "front",
+          "runner": "e2e",
+          "spec": "e2e/pedidos.spec.mjs",
+          "specId": "E2E-BOT-031",
+          "explicacion": "Si la captura ya no esta en el almacen, muestra captura_error sin romper.",
+          "estado": "listo"
+        },
+        {
+          "id": "E2E-BOT-032",
+          "titulo": "Repartidor libre se calcula",
+          "cubre": "CP-PED-036",
+          "vista": "wa_repartidores",
+          "rol": "admin",
+          "capa": "ambos",
+          "runner": "e2e",
+          "spec": "e2e/pedidos.spec.mjs",
+          "specId": "E2E-BOT-032",
+          "explicacion": "Con un pedido en camino pasa a en_reparto y al entregar a libre, sin editar su ficha.",
+          "estado": "listo"
+        },
+        {
+          "id": "E2E-BOT-033",
+          "titulo": "Seguimiento publico firmado sin API key",
+          "cubre": "CP-PED-033, CP-PED-034",
+          "vista": "seguimiento",
+          "rol": "publico",
+          "capa": "front",
+          "runner": "e2e",
+          "spec": "e2e/pedidos.spec.mjs",
+          "specId": "E2E-BOT-033",
+          "explicacion": "Solo responde la firma correcta y nunca aparece la API key de Google en el navegador.",
+          "estado": "listo"
+        }
+      ]
+    },
+    {
+      "id": "avisos",
+      "label": "Avisos WhatsApp",
+      "icono": "💬",
+      "casos": [
+        {
+          "id": "E2E-BOT-034",
+          "titulo": "Catalogo de 26 avisos en orden",
+          "cubre": "CP-AVI-001",
+          "vista": "avisos_whatsapp",
+          "rol": "admin",
+          "capa": "ambos",
+          "runner": "e2e",
+          "spec": "e2e/avisos.spec.mjs",
+          "specId": "E2E-BOT-034",
+          "explicacion": "Se ven los 26 avisos con su estado por defecto y su frecuencia, en el orden de la pantalla.",
+          "estado": "listo"
+        },
+        {
+          "id": "E2E-BOT-035",
+          "titulo": "Avisos al cliente nacen apagados",
+          "cubre": "CP-AVI-019",
+          "vista": "avisos_whatsapp",
+          "rol": "admin",
+          "capa": "front",
+          "runner": "e2e",
+          "spec": "e2e/avisos.spec.mjs",
+          "specId": "E2E-BOT-035",
+          "explicacion": "En una empresa nueva los avisos de publico cliente vienen apagados y ofrecen responder BAJA.",
+          "estado": "listo"
+        },
+        {
+          "id": "E2E-BOT-036",
+          "titulo": "Probar dice la verdad sin tabla",
+          "cubre": "CP-AVI-028",
+          "vista": "avisos_whatsapp",
+          "rol": "admin",
+          "capa": "front",
+          "runner": "e2e",
+          "spec": "e2e/avisos.spec.mjs",
+          "specId": "E2E-BOT-036",
+          "explicacion": "Si la tabla del aviso no existe, el boton dice que no se enviaria en vez de mentir.",
+          "estado": "listo"
+        },
+        {
+          "id": "E2E-BOT-037",
+          "titulo": "Panico al dueno y conteo de contactos",
+          "cubre": "CP-AVI-031",
+          "vista": "avisos_whatsapp",
+          "rol": "admin",
+          "capa": "front",
+          "runner": "e2e",
+          "spec": "e2e/avisos.spec.mjs",
+          "specId": "E2E-BOT-037",
+          "explicacion": "Con 3 contactos el ejemplo va solo al dueno y dice a cuantos llegaria.",
+          "estado": "listo"
+        },
+        {
+          "id": "E2E-BOT-038",
+          "titulo": "Cliente con opt_out no recibe campana",
+          "cubre": "CP-AVI-016",
+          "vista": "avisos_whatsapp",
+          "rol": "admin",
+          "capa": "front",
+          "runner": "e2e",
+          "spec": "e2e/avisos.spec.mjs",
+          "specId": "E2E-BOT-038",
+          "explicacion": "El cliente dado de baja no figura como destinatario de la campana de recompra.",
+          "estado": "listo"
+        },
+        {
+          "id": "E2E-BOT-039",
+          "titulo": "Nivel 3 da gerencia, avisos y facturas",
+          "cubre": "CP-AVI-023, CP-AVI-025",
+          "vista": "avisos_whatsapp",
+          "rol": "admin",
+          "capa": "front",
+          "runner": "e2e",
+          "spec": "e2e/avisos.spec.mjs",
+          "specId": "E2E-BOT-039",
+          "explicacion": "Nivel 3 ⇒ gerencia + avisos + facturas y el permiso de avisos queda en todos.",
+          "estado": "listo"
+        },
+        {
+          "id": "E2E-BOT-040",
+          "titulo": "Pestaña Flujos honesta en vacío",
+          "cubre": "CP-FLU-001",
+          "vista": "avisos_whatsapp",
+          "rol": "admin",
+          "capa": "front",
+          "runner": "e2e",
+          "spec": "e2e/flujos.spec.mjs",
+          "specId": "E2E-BOT-040",
+          "explicacion": "Sin flujos, la pestaña explica, lista los tipos de paso y previsualiza botones/lista con su respaldo; nada finge funcionar.",
+          "estado": "listo"
+        },
+        {
+          "id": "E2E-BOT-041",
+          "titulo": "Builder valida antes de guardar",
+          "cubre": "CP-FLU-002",
+          "vista": "avisos_whatsapp",
+          "rol": "admin",
+          "capa": "front",
+          "runner": "e2e",
+          "spec": "e2e/flujos.spec.mjs",
+          "specId": "E2E-BOT-041",
+          "explicacion": "El constructor abre el lienzo con el paso inicial y frena el guardado sin nombre ni destinos.",
+          "estado": "listo"
+        },
+        {
+          "id": "E2E-BOT-042",
+          "titulo": "Probar dry-run sin enviar",
+          "cubre": "CP-FLU-003",
+          "vista": "avisos_whatsapp",
+          "rol": "admin",
+          "capa": "front",
+          "runner": "e2e",
+          "spec": "e2e/flujos.spec.mjs",
+          "specId": "E2E-BOT-042",
+          "explicacion": "Probar muestra los pasos validados en un modal que aclara que no se envía nada.",
+          "estado": "listo"
+        },
+        {
+          "id": "E2E-BOT-043",
+          "titulo": "Enviar encuesta y ver resultados",
+          "cubre": "CP-FLU-004",
+          "vista": "avisos_whatsapp",
+          "rol": "admin",
+          "capa": "front",
+          "runner": "e2e",
+          "spec": "e2e/flujos.spec.mjs",
+          "specId": "E2E-BOT-043",
+          "explicacion": "El flujo activo ofrece Enviar (modal con números) y el Reporte agrega respuestas por opción.",
+          "estado": "listo"
+        }
+      ]
+    },
+    {
+      "id": "plan",
+      "label": "Plan, usuarios y billing",
+      "icono": "🎯",
+      "casos": [
+        {
+          "id": "E2E-BOT-043",
+          "titulo": "Tope de usuarios del plan bloquea alta",
+          "cubre": "CP-PLA-010",
+          "vista": "users_roles",
+          "rol": "admin",
+          "capa": "front",
+          "runner": "e2e",
+          "spec": "e2e/plan.spec.mjs",
+          "specId": "E2E-BOT-043",
+          "explicacion": "Con el plan emprendedor lleno (3/3), el alta se bloquea explicando el tope.",
+          "estado": "listo"
+        },
+        {
+          "id": "E2E-BOT-044",
+          "titulo": "Tope de comprobantes bloquea envio SUNAT",
+          "cubre": "CP-PLA-014",
+          "vista": "billing",
+          "rol": "admin",
+          "capa": "front",
+          "runner": "e2e",
+          "spec": "e2e/billing.spec.mjs",
+          "specId": "E2E-BOT-044",
+          "explicacion": "Con el tope del mes agotado el envio se bloquea con el motivo y el comprobante sigue local.",
+          "estado": "listo"
+        },
+        {
+          "id": "E2E-BOT-045",
+          "titulo": "Alta con rol propio y rol no habilitado",
+          "cubre": "CP-PLA-026, CP-PLA-027",
+          "vista": "users_roles",
+          "rol": "admin",
+          "capa": "front",
+          "runner": "e2e",
+          "spec": "e2e/plan.spec.mjs",
+          "specId": "E2E-BOT-045",
+          "explicacion": "El rol propio se acepta; el no habilitado se rechaza apuntando a Accesos y roles.",
+          "estado": "listo"
+        }
+      ]
+    },
+    {
+      "id": "transversal",
+      "label": "Transversal",
+      "icono": "🧭",
+      "casos": [
+        {
+          "id": "E2E-BOT-040",
+          "titulo": "Vendedor no puede anular (403)",
+          "cubre": "CP-TRA-001",
+          "vista": "pos",
+          "rol": "vendedor",
+          "capa": "ambos",
+          "runner": "e2e",
+          "spec": "e2e/transversal.spec.mjs",
+          "specId": "E2E-BOT-040",
+          "explicacion": "La UI no ofrece anular lo prohibido y la API decide: el vendedor recibe 403 al anular una venta ajena (su sales:anular es de alcance «solo lo mío»).",
+          "estado": "listo"
+        },
+        {
+          "id": "E2E-BOT-041",
+          "titulo": "Pantallas dicen que les falta",
+          "cubre": "CP-TRA-006",
+          "vista": "reports",
+          "rol": "admin",
+          "capa": "front",
+          "runner": "e2e",
+          "spec": "e2e/transversal.spec.mjs",
+          "specId": "E2E-BOT-041",
+          "explicacion": "Reportes abre con sus vistas, una app no instalada lo dice con su app del MicroHub y un reporte sin datos declara el vacio; nada inventado.",
+          "estado": "listo"
+        },
+        {
+          "id": "E2E-BOT-042",
+          "titulo": "Cambio de empresa no mezcla datos",
+          "cubre": "CP-TRA-009",
+          "vista": "varias",
+          "rol": "admin",
+          "capa": "front",
+          "runner": "e2e",
+          "spec": "e2e/transversal.spec.mjs",
+          "specId": "E2E-BOT-042",
+          "explicacion": "Al cambiar de empresa A a B, ninguna vista muestra datos de A y los totales son de B.",
+          "nota": "Fuera de la matriz desde el 20-09-2026: el cambio de empresa esta en beta y todavia no se ha lanzado, asi que no procede exigirle nada. El caso se queda escrito en transversal.spec.mjs para el dia que salga; basta con devolver estado a listo.",
+          "estado": "beta"
+        },
+        {
+          "id": "E2E-BOT-046",
+          "titulo": "Instancia atrasada no da 500",
+          "cubre": "CP-TRA-005",
+          "vista": "pos",
+          "rol": "admin",
+          "capa": "ambos",
+          "runner": "e2e",
+          "spec": "e2e/transversal.spec.mjs",
+          "specId": "E2E-BOT-046",
+          "explicacion": "Contra una instancia sin las ultimas migraciones ninguna pantalla responde con error de servidor.",
+          "estado": "listo"
+        },
+        {
+          "id": "UNIT-VITEST-MONTAJE",
+          "titulo": "Las pantallas montan sin reventar",
+          "cubre": "Regresión del 18-09-2026: catálogo roto por zona muerta temporal",
+          "vista": "Catálogo de productos",
+          "rol": "-",
+          "capa": "front",
+          "runner": "vitest",
+          "spec": "src/__tests__/vistasMontan.test.jsx",
+          "comando": "npm test -- src/__tests__/vistasMontan.test.jsx",
+          "explicacion": "Monta cada vista pesada y comprueba que no lanza al renderizar. Nace de un fallo real: el catálogo salió a producción con «Cannot access 'J' before initialization» —un useMemo que leía una variable declarada 55 líneas más abajo— y no lo vio ni esbuild, ni el build, ni las 672 pruebas, porque ninguna montaba una vista. Incluye una prueba que vigila a la prueba: un componente con el mismo defecto DEBE hacerla fallar.",
+          "estado": "listo"
+        }
+      ]
+    },
+    {
+      "id": "unitario",
+      "label": "Unitario y backend",
+      "icono": "🧪",
+      "casos": [
+        {
+          "id": "UNIT-VITEST",
+          "titulo": "Suite unitaria del frontend (vitest)",
+          "cubre": "CP-REC-006, CP-DIG-009, CP-DIG-010, CP-SUC-023",
+          "vista": "-",
+          "rol": "-",
+          "capa": "front",
+          "runner": "vitest",
+          "comando": "npm test",
+          "explicacion": "Corre todos los archivos src/__tests__/*.test.js con VITE_BUSINESS_MODE=frigorifico.",
+          "estado": "listo"
+        },
+        {
+          "id": "UNIT-PHPUNIT",
+          "titulo": "Suite Feature del backend (phpunit)",
+          "cubre": "SemanticDispatcherTest, TenantIsolationTest",
+          "vista": "-",
+          "rol": "-",
+          "capa": "back",
+          "runner": "phpunit",
+          "comando": "php artisan test",
+          "explicacion": "Corre las pruebas Feature del backend sobre la base de pruebas pjg_qa_test (phpunit.xml, 27 pruebas verdes).",
+          "estado": "listo"
+        }
+      ]
+    }
+  ]
+}

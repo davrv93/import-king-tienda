@@ -1,0 +1,303 @@
+/* ══════════════════════════════════════════════════════════════════════════
+   Créditos y cobranzas — estilos compartidos
+   ══════════════════════════════════════════════════════════════════════════
+   Antes vivían en un <style> inline dentro de FrigoCreditosView, así que solo
+   existían mientras ESE componente estaba montado. CreditoClienteDetalleView
+   usa las mismas clases y se renderizaba sin estilos: los KPI salían pegados
+   ("LíneaS/ 2,000.00"), la tabla sin alinear y los inputs de fecha ocupando
+   todo el ancho. Al extraerlos acá, ambas pantallas los comparten.
+
+   Todo va scopeado bajo .frigo-creditos, que es la clase raíz de las dos vistas.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+.fc-head { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap; }
+.fc-head h2 { margin:0; } .fc-head p { margin:3px 0 0; font-size:12.5px; }
+.fc-modo { font-size:11.5px; font-weight:700; border-radius:999px; padding:5px 12px; white-space:nowrap; }
+.fc-modo.comprobante { background:#dcf5df; color:#15803d; }
+.fc-modo.nota { background:#fef3c7; color:#92400e; }
+.fc-aviso.ok { background:#dcf5df; color:#15803d; }
+.frigo-creditos .kpi-grid > .kpi > strong { font-size:20px; }
+.fc-toolbar { display:flex; flex-wrap:wrap; gap:12px; justify-content:space-between; align-items:center; margin-bottom:14px; }
+.fc-tabs { display:flex; gap:4px; flex-wrap:wrap; }
+.fc-tabs button { border:1px solid var(--line); background:transparent; cursor:pointer; padding:7px 14px; font-size:13px; font-weight:600; color:var(--muted,#888); border-radius:999px; }
+.fc-tabs button.on { background:#2563eb; border-color:#2563eb; color:#fff; }
+.fc-search { display:flex; gap:8px; align-items:center; }
+.fc-search input { width:auto; min-width:230px; }
+.fc-modal { display:flex; flex-direction:column; gap:14px; }
+.fc-modal-sum { display:grid; gap:8px; border:1px solid var(--line); border-radius:12px; padding:12px 14px; background:var(--panel-2,var(--bg)); }
+.fc-modal-sum > div { display:flex; justify-content:space-between; gap:12px; align-items:baseline; }
+.fc-modal-sum .l { font-size:11.5px; color:var(--muted,#888); }
+.fc-modal-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.fc-aviso { font-size:12.5px; color:var(--muted,#888); background:var(--warning-bg,#fef3c7); color:var(--warning-text,#92400e); border-radius:8px; padding:10px 12px; margin:0; }
+.fc-modal-acts { display:flex; justify-content:flex-end; gap:8px; }
+.fc-acts { display:flex; gap:6px; justify-content:flex-end; }
+.fc-link { background:none; border:none; padding:0; cursor:pointer; text-align:left; color:inherit; font:inherit; display:flex; flex-direction:column; }
+.fc-link strong { color:#2563eb; text-decoration:underline; }
+.fc-link small { color:var(--muted,#888); }
+.fc-det { display:flex; flex-direction:column; gap:14px; }
+.fc-det-cab { display:grid; grid-template-columns:1fr 1fr; gap:8px 16px; border:1px solid var(--line); border-radius:12px; padding:12px 14px; background:var(--panel-2,var(--bg)); }
+.fc-det-cab > div, .fc-det-tot > div { display:flex; flex-direction:column; gap:1px; }
+.fc-det-cab .l, .fc-det-tot .l { font-size:11px; color:var(--muted,#888); }
+.fc-det-tot { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+.fc-det-tot > div { border:1px solid var(--line); border-radius:12px; padding:10px 12px; }
+.fc-det-tot b { font-size:17px; font-variant-numeric:tabular-nums; }
+.fc-det-h { margin:2px 0 0; font-size:13.5px; }
+.fc-det-tbl { width:100%; border-collapse:collapse; font-size:12.5px; }
+.fc-det-tbl th { text-align:left; font-size:10.5px; text-transform:uppercase; letter-spacing:.03em; color:var(--muted,#888); padding:6px 8px; border-bottom:1px solid var(--line); }
+.fc-det-tbl td { padding:7px 8px; border-bottom:1px solid var(--line); }
+.fc-det-tbl .r { text-align:right; font-variant-numeric:tabular-nums; }
+.fc-det-sum td { background:var(--panel-2,var(--bg)); font-weight:700; }
+.fc-det-notas { font-size:12px; color:var(--muted,#888); background:var(--panel-2,var(--bg)); border-radius:8px; padding:9px 12px; margin:0; }
+.fc-abono { border:1px solid var(--line); border-radius:12px; padding:12px 14px; background:var(--panel-2,var(--bg)); }
+.fc-abono-h { font-weight:700; font-size:13px; margin-bottom:8px; }
+.fc-abono-row { display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap; }
+.fc-abono-row input, .fc-abono-row select { width:auto; min-width:130px; }
+.fc-abono-n { font-size:11.5px; color:var(--muted,#888); margin:8px 0 0; }
+@media (max-width:640px){ .fc-det-cab, .fc-det-tot { grid-template-columns:1fr; } }
+@media (max-width:640px){ .fc-modal-grid{ grid-template-columns:1fr; } .fc-search input{ min-width:0; } }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   Detalle de crédito por cliente
+   ══════════════════════════════════════════════════════════════════════════ */
+
+/* El contenido se centra y se acota: a 1920px la tabla quedaba apelotonada a
+   la izquierda con ~900px muertos a la derecha. */
+.frigo-creditos.fc-detalle { max-width: 1440px; margin-inline: auto; }
+
+/* ── KPIs como tarjetas ──────────────────────────────────────────────────── */
+.fc-kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(138px,1fr)); gap:8px; margin:12px 0 4px; }
+.fc-kpi { border:1px solid var(--line); border-radius:10px; padding:8px 11px;
+          display:flex; flex-direction:column; gap:1px; background:var(--panel-2,var(--bg)); }
+.fc-kpi .fc-kpi-l { font-size:9.5px; text-transform:uppercase; letter-spacing:.03em;
+                    color:var(--muted,#888); font-weight:700; }
+.fc-kpi .fc-kpi-v { font-size:16px; font-weight:800; font-variant-numeric:tabular-nums; line-height:1.25; }
+.fc-kpi .fc-kpi-n { font-size:10px; color:var(--muted,#888); }
+/* Semántica del color: naranja = advertencia, rojo = vencido/riesgo. */
+.fc-kpi.warn .fc-kpi-v { color:#b45309; }
+.fc-kpi.danger .fc-kpi-v { color:#b91c1c; }
+.fc-kpi.ok   .fc-kpi-v { color:#15803d; }
+
+/* Barra de uso de la línea */
+.fc-bar { height:5px; border-radius:999px; background:var(--line); overflow:hidden; margin-top:2px; }
+.fc-bar > i { display:block; height:100%; border-radius:999px; background:#b45309; }
+.fc-bar.danger > i { background:#b91c1c; }
+.fc-bar.ok > i { background:#15803d; }
+
+/* ── Antigüedad ──────────────────────────────────────────────────────────── */
+.fc-aging { display:grid; grid-template-columns:repeat(5,1fr); gap:10px; }
+.fc-aging > div { border:1px solid var(--line); border-radius:10px; padding:9px 11px;
+                  display:flex; flex-direction:column; gap:2px; }
+.fc-aging small { font-size:10.5px; color:var(--muted,#888); text-transform:uppercase; letter-spacing:.03em; }
+.fc-aging strong { font-size:15px; font-variant-numeric:tabular-nums; }
+.fc-aging .fc-aging-pct { font-size:11px; color:var(--muted,#888); }
+
+/* ── Barra de período compacta ───────────────────────────────────────────── */
+/* Dos fechas no justifican 200px de alto ni inputs de 1600px de ancho. */
+.fc-periodo { display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+              border:1px solid var(--line); border-radius:10px; padding:8px 12px;
+              background:var(--panel-2,var(--bg)); margin:10px 0 14px; }
+.fc-periodo .fc-periodo-l { font-size:11px; text-transform:uppercase; letter-spacing:.04em;
+                            color:var(--muted,#888); font-weight:700; }
+.fc-periodo input[type="date"] { width:auto; min-width:150px; max-width:170px; }
+
+/* ── Tabla financiera ────────────────────────────────────────────────────── */
+.fc-tbl-wrap { overflow-x:auto; }
+.fc-det-tbl th.r, .fc-det-tbl td.r { text-align:right; }
+.fc-det-tbl td.c, .fc-det-tbl th.c { text-align:center; }
+/* Pie separado del cuerpo: es un total, no una fila más. */
+.fc-det-tbl tr.fc-det-sum td { border-top:2px solid var(--line);
+   background:var(--panel-2,var(--bg)); font-weight:700; }
+.fc-doc-sub { display:block; font-size:11px; color:var(--muted,#888); }
+.fc-atraso { display:block; font-size:11px; color:#b91c1c; font-weight:600; }
+.fc-acciones { display:flex; gap:6px; justify-content:flex-end; }
+
+/* ── Drawer de abono ─────────────────────────────────────────────────────── */
+.fc-abono-doc { border:1px solid var(--line); border-radius:10px; padding:10px 12px;
+                background:var(--panel-2,var(--bg)); margin-bottom:12px; }
+.fc-abono-doc .fc-kpi-l { font-size:10.5px; text-transform:uppercase; color:var(--muted,#888); font-weight:700; }
+.fc-abono-doc .fc-kpi-v { font-size:20px; font-weight:700; font-variant-numeric:tabular-nums; }
+/* Saldo anterior → abono → resultante. Obligatorio en operación monetaria. */
+.fc-calc { border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin:12px 0;
+           display:grid; gap:5px; font-variant-numeric:tabular-nums; }
+.fc-calc > div { display:flex; justify-content:space-between; gap:12px; font-size:12.5px; }
+.fc-calc .fc-calc-tot { border-top:1px solid var(--line); padding-top:5px; font-weight:700; font-size:14px; }
+.fc-drawer-acts { display:flex; justify-content:flex-end; gap:8px; margin-top:16px; }
+
+@media (max-width:1100px){ .fc-kpis { grid-template-columns:repeat(2,1fr); } }
+@media (max-width:900px){ .fc-aging { grid-template-columns:repeat(2,1fr); } }
+@media (max-width:640px){ .fc-kpis { grid-template-columns:1fr; } .fc-aging { grid-template-columns:1fr; } }
+
+/* Ayuda y error del Field (aditivo: solo aparece si se pasan las props). */
+.field .field-msg { display:block; margin-top:4px; font-size:11.5px; color:var(--muted,#94a3b8); }
+.field .field-msg-error { color:#b91c1c; font-weight:600; }
+/* El borde rojo aparece SOLO en error real, no como decoración permanente. */
+.field.field-error input, .field.field-error select { border-color:#b91c1c; }
+
+/* ── Inputs neutrales ─────────────────────────────────────────────────────
+   El tema requiem define --line: #ecdcde (rosado). Como TODOS los inputs usan
+   esa variable, cada campo parecía estar en estado de error. Acá se les da un
+   borde neutro; el rojo queda reservado para .field-error.
+   Scopeado a estas vistas a propósito: --line es global y tocarla afectaría
+   las ~130 pantallas de los tres verticales. */
+.frigo-creditos input,
+.frigo-creditos select,
+.frigo-creditos textarea,
+.drawer-card input,
+.drawer-card select { border-color: var(--line-neutral, #d8dde5); }
+/* Foco NEUTRO, no rojo: el --primary del tema requiem es rojo y un campo
+   enfocado se leía como campo inválido. El rojo queda solo para el error. */
+.frigo-creditos input:focus,
+.frigo-creditos select:focus,
+.drawer-card input:focus,
+.drawer-card select:focus {
+  border-color: #64748b;
+  box-shadow: 0 0 0 3px rgba(100,116,139,.14);
+}
+.frigo-creditos .field.field-error input,
+.drawer-card .field.field-error input { border-color:#b91c1c; }
+
+/* ── Safe area para los flotantes ─────────────────────────────────────────
+   El widget de chat y los toasts se apoyan en la esquina inferior derecha y
+   tapaban la última fila útil. Se reserva espacio al final del contenido. */
+.frigo-creditos.fc-detalle { padding-bottom: 72px; }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   Reorganización para bajar el scroll
+   ══════════════════════════════════════════════════════════════════════════
+   Medido antes del cambio: 1714 px de contenido sobre 694 visibles = 2.5
+   pantallas, y los dos bloques de abonos (resumen + historial) se comían ~900 px
+   apilados uno debajo del otro desaprovechando la mitad del ancho. */
+
+/* La rejilla de 2 columnas se retiró: apretaba la tabla de métodos a 373 px
+   cuando necesitaba 780, y los importes quedaban recortados fuera de vista.
+   Ahora Compras y Abonos son pestañas — una sola tabla a la vez. */
+
+/* La tabla de documentos no crece sin límite: con 40 documentos la página se
+   volvía interminable. Scroll propio y pie SIEMPRE visible. */
+.fc-tbl-scroll { max-height: 420px; overflow-y: auto; overflow-x: auto; }
+.fc-tbl-scroll thead th { position: sticky; top: 0; z-index: 2; background: var(--panel); }
+.fc-tbl-scroll tr.fc-det-sum td { position: sticky; bottom: 0; z-index: 2; }
+
+/* Compromiso de pago */
+.fc-compromiso { font-variant-numeric: tabular-nums; }
+.fc-compromiso.incumplido { color:#b91c1c; font-weight:700; }
+.fc-compromiso-btn { background:none; border:1px dashed var(--line-neutral,#d8dde5); border-radius:6px;
+  padding:2px 8px; font-size:11.5px; color:var(--muted,#94a3b8); cursor:pointer; }
+.fc-compromiso-btn:hover { border-style:solid; color:var(--text); }
+
+/* Acciones de cabecera: exportar y recordar, agrupadas junto al cliente. */
+.fc-head-acts { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+.fc-menu { position:relative; }
+.fc-menu-pop { position:absolute; right:0; top:calc(100% + 4px); z-index:30; min-width:190px;
+  background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:4px;
+  box-shadow:0 8px 24px rgba(0,0,0,.12); display:flex; flex-direction:column; }
+.fc-menu-pop button { background:none; border:none; text-align:left; padding:8px 10px; border-radius:7px;
+  font-size:13px; cursor:pointer; color:var(--text); display:flex; gap:8px; align-items:center; }
+.fc-menu-pop button:hover { background:var(--panel-2,var(--bg)); }
+.fc-menu-pop button:disabled { opacity:.45; cursor:not-allowed; }
+
+/* Aviso de contacto faltante en el drawer de recordatorio */
+.fc-contacto { display:flex; gap:8px; align-items:center; justify-content:space-between;
+  border:1px solid var(--line); border-radius:8px; padding:8px 10px; font-size:12px; margin-bottom:12px; }
+.fc-contacto.falta { background:var(--warning-bg,#fef3c7); color:var(--warning-text,#92400e); border-color:#fde68a; }
+.fc-msg-prev { width:100%; min-height:132px; font-family:inherit; font-size:12.5px; line-height:1.45; }
+.fc-doc-pick { border:1px solid var(--line); border-radius:8px; max-height:180px; overflow-y:auto; margin-bottom:10px; }
+.fc-doc-pick label { display:flex; gap:8px; align-items:center; padding:7px 10px; font-size:12.5px;
+  border-bottom:1px solid var(--line); cursor:pointer; }
+.fc-doc-pick label:last-child { border-bottom:none; }
+.fc-doc-pick input[type="checkbox"] { width:auto; }
+.fc-doc-pick .fc-doc-saldo { margin-left:auto; font-variant-numeric:tabular-nums; font-weight:600; }
+
+
+/* ══════════════════════════════════════════════════════════════════════════
+   Pestañas Compras / Abonos — una sola tabla a la vez
+   ══════════════════════════════════════════════════════════════════════════
+   Homologadas a .cash-main-tabs (el patrón que ya usa Créditos y cobranzas):
+   caja con icono, borde 1.5px que pasa a --primary al activarse. */
+.fc-tabbar { display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin:16px 0 12px; }
+.fc-tabs2 { display:flex; gap:10px; }
+/* Con cuatro pestañas el ancho manda: se compactan y el subtítulo se corta
+   antes que envolver, para que la barra no crezca de alto. */
+.fc-tabs2 { flex:1 1 auto; min-width:0; }
+.fc-tabs2 button { flex:1 1 0; min-width:0; display:flex; align-items:center; gap:9px; text-align:left; padding:10px 12px;
+  border:1.5px solid var(--line); border-radius:14px; background:var(--panel-2,var(--bg));
+  color:var(--text-2,var(--text)); cursor:pointer; font-family:inherit;
+  transition:border-color .15s, background .15s, box-shadow .15s; }
+.fc-tabs2 button:hover { border-color:var(--primary); }
+.fc-tabs2 button.active { background:var(--panel); border-color:var(--primary);
+  box-shadow:0 6px 18px rgba(15,23,42,.08); }
+.fc-tabs2 .fc-tab-ico { flex:0 0 auto; width:34px; height:34px; border-radius:10px;
+  display:grid; place-items:center; background:var(--panel-3,var(--panel-2)); }
+.fc-tabs2 button.active .fc-tab-ico { background:var(--primary-bg,rgba(179,18,46,.07)); }
+.fc-tabs2 .fc-tab-txt { display:flex; flex-direction:column; gap:1px; }
+.fc-tabs2 .fc-tab-txt strong { font-size:13.5px; }
+.fc-tabs2 button.active .fc-tab-txt strong { color:var(--primary); }
+.fc-tabs2 .fc-tab-txt { min-width:0; }
+.fc-tabs2 .fc-tab-txt strong,
+.fc-tabs2 .fc-tab-txt small { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.fc-tabs2 .fc-tab-txt small { font-size:11.5px; color:var(--muted,#94a3b8); font-variant-numeric:tabular-nums; }
+/* El período pasa a su propia línea cuando no entra al lado de las pestañas. */
+.fc-tabbar .fc-periodo { flex:0 0 auto; }
+@media (max-width:1500px){ .fc-tabbar .fc-periodo { margin-left:0; width:100%; } }
+
+/* El período vive FUERA de las pestañas: filtra a las dos, así que meterlo
+   dentro de una sugeriría que solo afecta a esa. */
+.fc-tabbar .fc-periodo { margin:0 0 0 auto; }
+
+/* ── Antigüedad colapsable ────────────────────────────────────────────────
+   Cerrada conserva el tramo mayor y el vencido: colapsarla del todo
+   escondería justo la señal que dispara la cobranza. */
+.fc-plegable { border:1px solid var(--line); border-radius:12px; overflow:hidden; margin-top:12px; }
+.fc-plegable-cab { display:flex; align-items:center; gap:10px; padding:9px 14px; cursor:pointer;
+  background:none; border:none; width:100%; font-family:inherit; text-align:left; color:var(--text); }
+.fc-plegable-cab:hover { background:var(--panel-2,var(--bg)); }
+.fc-plegable-cab .fc-caret { transition:transform .18s; flex:none; }
+.fc-plegable[open] .fc-caret { transform:rotate(90deg); }
+.fc-plegable-tit { font-size:13px; font-weight:600; }
+.fc-plegable-sub { font-size:11.5px; color:var(--muted,#94a3b8); }
+.fc-plegable-resumen { margin-left:auto; display:flex; align-items:center; gap:14px; }
+.fc-plegable-cuerpo { padding:12px 14px; border-top:1px solid var(--line); }
+.fc-sep { width:1px; height:16px; background:var(--line); }
+
+/* Píldoras del desglose por método */
+.fc-pills { display:flex; gap:6px; flex-wrap:wrap; }
+.fc-pill { display:inline-flex; align-items:baseline; gap:6px; border:1px solid var(--line);
+  border-radius:999px; padding:5px 11px; background:var(--panel); font-size:12px; white-space:nowrap; }
+.fc-pill b { font-variant-numeric:tabular-nums; font-size:12.5px; }
+.fc-pill s { text-decoration:none; color:var(--muted,#94a3b8); font-size:11px; }
+.fc-dot { width:7px; height:7px; border-radius:50%; display:inline-block; flex:none; }
+
+@media (max-width:900px){ .fc-tabs2 { flex-direction:column; } .fc-tabbar .fc-periodo { margin-left:0; } }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   Modal de abono — dos modos
+   ══════════════════════════════════════════════════════════════════════════ */
+.fc-modo { display:flex; border:1px solid var(--line); border-radius:10px; overflow:hidden; margin-bottom:16px; }
+.fc-modo button { flex:1; border:none; background:var(--panel-2,var(--bg)); padding:9px 12px;
+  font-family:inherit; font-size:12.5px; font-weight:600; color:var(--muted,#94a3b8); cursor:pointer; }
+.fc-modo button.on { background:var(--panel); color:var(--primary); box-shadow:inset 0 -2px 0 var(--primary); }
+.fc-modo button:disabled { opacity:.45; cursor:not-allowed; }
+
+/* Tabla de reparto: el campo "se aplica" es editable a propósito — repartir
+   en silencio sería peor que no repartir. */
+.fc-reparto { width:100%; border-collapse:collapse; }
+.fc-reparto th { text-align:left; font-size:10px; text-transform:uppercase; letter-spacing:.03em;
+  color:var(--muted,#94a3b8); padding:6px 8px; border-bottom:1px solid var(--line); font-weight:600; }
+.fc-reparto td { padding:7px 8px; border-bottom:1px solid var(--line); font-size:12px; }
+.fc-reparto .r { text-align:right; font-variant-numeric:tabular-nums; }
+.fc-reparto tr.fc-rep-tot td { background:var(--panel-2,var(--bg)); font-weight:700;
+  border-top:2px solid var(--line); border-bottom:none; }
+.fc-reparto input { width:82px; text-align:right; padding:3px 7px; font-size:12px;
+  border:1px solid var(--line-neutral,#d8dde5); border-radius:6px; font-variant-numeric:tabular-nums; }
+.fc-rep-vencido { color:#b91c1c; }
+
+/* Pie del modal: la ticketera a la izquierda, las acciones a la derecha. */
+.fc-modal-pie { display:flex; align-items:center; gap:8px; width:100%; }
+.fc-modal-pie .fc-imprimir { display:flex; align-items:center; gap:7px; font-size:12.5px;
+  cursor:pointer; margin-right:auto; }
+.fc-modal-pie .fc-imprimir input { width:auto; }
+
+/* Código del cliente: identificador del reporte único, junto al nombre. */
+.fc-cli-code { display:inline-block; font-weight:700; color:var(--primary);
+  background:var(--primary-bg,rgba(179,18,46,.07)); border-radius:6px;
+  padding:1px 7px; margin-right:8px; font-variant-numeric:tabular-nums; font-size:11.5px; }

@@ -1,0 +1,39 @@
+/* Optional density + Salvia theme. All clinical/business gates stay in views. */
+:root[data-theme="sage"] {
+  --bg:#f1f4f0; --bg-soft:#e6ede5; --panel:#fff; --panel-2:#f5f7f3; --panel-3:#edf1e9;
+  --text:#20382e; --text-2:#425a4d; --muted:#66796c; --muted-2:#849187;
+  --line:#dce5da; --line-strong:#b5c8b6; --primary:#38694d; --primary-2:#28573e;
+  --primary-bg:#e6efe2; --primary-border:#bfd1b9; --shadow:0 8px 28px #20382e08;
+  --shadow-sm:0 2px 10px #20382e06; --focus:0 0 0 3px #38694d24;
+}
+:root[data-theme="sage"] body {background:var(--bg);color:var(--text)}
+:root[data-theme="sage"] .sidebar {background:#f9fbf7;color:var(--text);border-right:1px solid var(--line)}
+:root[data-theme="sage"] .sidebar .brand-mark {background:var(--primary);color:white}
+:root[data-theme="sage"] .nav-btn {color:var(--text-2)}
+:root[data-theme="sage"] .nav-btn.active {background:var(--primary-bg);color:var(--primary);box-shadow:none}
+:root[data-theme="sage"] .topbar {background:#ffffffed;border-color:var(--line)}
+.ui-compact {--sidebar:214px;--topbar-h:52px;--radius:10px;--radius-sm:7px}
+.ui-compact .sidebar {width:var(--sidebar);padding:12px 8px 8px}
+.ui-compact .brand {padding:4px 6px 12px;gap:9px}.ui-compact .brand strong{font-size:13px}.ui-compact .brand span{font-size:10.5px}.ui-compact .brand-mark{width:34px;height:34px;border-radius:9px;font-size:12px}.ui-compact .brand-ancha .brand-mark{width:100%;height:50px}
+.ui-compact .sidebar nav{gap:1px}.ui-compact .sidebar .nav-group-header{min-height:32px;padding:6px 10px;font-size:12.5px}.ui-compact .nav-btn{min-height:32px;padding:6px 10px;font-size:12.5px;gap:10px;border-radius:7px}.ui-compact .nav-icon{font-size:14px}.ui-compact .nav-group-items{gap:1px}.ui-compact .sidebar-bottom{padding:8px 0 0;gap:6px}.ui-compact .sidebar-bottom select{padding:6px 9px;min-height:32px;font-size:11px}.ui-compact .sidebar-bottom label{font-size:10px}.ui-compact .sidebar-onboarding-btn{font-size:11px;min-height:32px}
+.ui-compact .view-body{padding:14px;gap:12px}.ui-compact .panel{border-radius:10px;box-shadow:none}.ui-compact .module-head{margin-bottom:12px}.ui-compact .module-head h3{font-size:16px}.ui-compact .module-head p{font-size:12px;margin-top:4px}.ui-compact .btn{min-height:32px;padding:6px 11px;font-size:12px}.ui-compact .btn.sm{min-height:28px;padding:4px 9px;font-size:11px}.ui-compact .std-table th,.ui-compact .std-table td{padding:8px 10px}.ui-compact .std-table{font-size:12px}
+
+/* `backwards` y NO `both` (13-09-2026). Con `both`, la animacion RETIENE su
+   estado final para siempre, y el estado final incluye `translate:0 0`. Un
+   translate distinto de `none` —aunque sea cero— convierte al elemento en
+   bloque contenedor de sus descendientes `position:fixed`: TODOS los menus,
+   tooltips y capas flotantes de la vista dejaban de anclarse a la ventana y
+   pasaban a anclarse a este div, 240px a la derecha y 96px abajo. Se veia en
+   la nota de credito: la lista de comprobantes salia fuera del panel y cortada
+   contra el borde de la pantalla. `backwards` da el mismo efecto de entrada y
+   no deja nada puesto al terminar. */
+.view-transition{min-width:0;animation:workspace-enter 180ms ease-out backwards}@keyframes workspace-enter{from{opacity:.35;translate:0 5px}to{opacity:1;translate:0 0}}
+.modal-layer[data-state="open"]{animation:overlay-enter 160ms ease-out both}.modal-layer[data-state="open"] .modal-card{animation:dialog-enter 180ms cubic-bezier(.2,.8,.2,1) both}.modal-layer[data-state="closing"]{animation:overlay-exit 160ms ease-in both;pointer-events:none}.modal-layer[data-state="closing"] .modal-card{animation:dialog-exit 160ms ease-in both}.drawer-layer[data-state="open"]{animation:overlay-enter 180ms ease-out}.drawer-layer[data-state="open"] .drawer-card{animation:drawer-enter 180ms ease-out}.drawer-layer[data-state="closing"]{animation:overlay-exit 160ms ease-in both;pointer-events:none}.drawer-layer[data-state="closing"] .drawer-card{animation:drawer-exit 160ms ease-in both}
+@keyframes overlay-enter{from{opacity:0}to{opacity:1}}@keyframes overlay-exit{to{opacity:0}}@keyframes dialog-enter{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}@keyframes dialog-exit{to{opacity:0;transform:translateY(6px) scale(.985)}}@keyframes drawer-enter{from{transform:translateX(24px);opacity:0}to{transform:none;opacity:1}}@keyframes drawer-exit{to{transform:translateX(24px);opacity:0}}
+html[data-ui-density="compact"] .modal-head{padding:12px 16px}html[data-ui-density="compact"] .modal-head h3{font-size:16px}html[data-ui-density="compact"] .modal-body{padding:14px 16px}html[data-ui-density="compact"] .modal-foot{padding:10px 16px}
+.ui-compact .pos-v63-layout{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:12px;align-items:start}.ui-compact .pos-v63-main{padding:12px;min-width:0}.ui-compact .pos-v63-aside{padding:12px;position:sticky;top:64px;min-width:0}.ui-compact .pos-sale-topline{gap:8px;margin-bottom:10px;flex-wrap:wrap}.ui-compact .pos-sale-searchbar{min-height:40px;flex:1 1 300px}.ui-compact .pos-sale-searchbar input{font-size:13px;padding-block:9px}.ui-compact .pos-sale-actions{gap:5px;flex-wrap:wrap}.ui-compact .pos-sale-chip{padding:5px 8px;font-size:10px;min-height:28px}.ui-compact .pos-v63-cart-head{padding:9px 0;margin-top:10px}.ui-compact .pos-bestsellers-header{padding-block:8px}.ui-compact .pos-bestsellers-cards{gap:7px;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));max-height:240px;overflow:auto}.ui-compact .pos-v63-suggestions{max-height:210px;overflow:auto}.ui-compact .pos-v63-sug-item{padding:8px 10px;font-size:12px}.ui-compact .cart-table td{padding:8px}.ui-compact .cart-table small{font-size:10px}.ui-compact .cart-table input{min-height:30px;padding:5px}.ui-compact .pos-v63-pay-panel{gap:10px}.ui-compact .pos-v63-pay-label{font-size:10px;margin-bottom:5px}.ui-compact .pos-v63-pay-btn{padding:9px 6px;min-height:38px;font-size:11px}.ui-compact .pos-v63-totals{padding:10px 0;margin-block:4px}.ui-compact .pos-v63-totals-row{padding-block:3px;font-size:12px}.ui-compact .pos-v63-totals-row.grand strong{font-size:25px}.ui-compact .pos-v63-charge-btn{padding:12px;font-size:14px;min-height:44px}.ui-compact .pos-v63-aside .field{gap:4px}.ui-compact .pos-v63-aside input,.ui-compact .pos-v63-aside select{padding:7px 9px;min-height:33px;font-size:12px}.ui-compact .pos-v63-aside label{font-size:11px}
+.pos-incoming-status{padding:9px 12px;background:var(--primary-bg);border:1px solid var(--primary-border);border-radius:8px;font-size:12px;display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+@media(min-width:1500px){.ui-compact .pos-v63-layout{grid-template-columns:minmax(0,1fr) 340px}}
+@media(max-width:1100px){.ui-compact{--sidebar:190px}.ui-compact .pos-v63-layout{grid-template-columns:minmax(0,1fr) 280px}.ui-compact .pos-bestsellers-cards{grid-template-columns:repeat(auto-fill,minmax(125px,1fr))}}
+@media(max-width:900px){.ui-compact .pos-v63-layout{grid-template-columns:1fr}.ui-compact .pos-v63-aside{position:static}.ui-compact .view-body{padding:10px}.ui-compact .sidebar{width:var(--sidebar)}.ui-compact .pos-v63-main{padding:10px}}
+@media(prefers-reduced-motion:reduce){.view-transition,.modal-layer[data-state],.modal-layer[data-state] .modal-card,.drawer-layer[data-state],.drawer-layer[data-state] .drawer-card{animation:none!important;transition:none!important}}

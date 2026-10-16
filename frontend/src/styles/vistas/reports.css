@@ -1,0 +1,535 @@
+/* ════════════════════════════════════════════════════════════════════════════
+ * reports.css — estilos propios de views/ReportsView.jsx
+ *
+ * Reglas sacadas de la hoja global (styles.css y la capa móvil) sin cambiar un
+ * solo valor: solo las usa esta pantalla, así que viajan en su chunk y no en la
+ * entrada. Las importa views/ReportsView.jsx; Vite las inyecta DESPUÉS de la hoja global.
+ *
+ * Por eso aquí solo vive lo que no empata en especificidad con una regla
+ * posterior del shell (capa móvil, densidad, composición, temas): eso se queda
+ * en styles.css para que la cascada no cambie.
+ * ════════════════════════════════════════════════════════════════════════════ */
+
+/* ── desde styles.css ── */
+.rpt-tabs {
+  display: flex;
+  gap: 2px;
+  border-bottom: 1.5px solid var(--line);
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+.rpt-tab:hover {
+  color: var(--text);
+}
+.rpt-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.rpt-ctrl {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 4px;
+}
+.rpt-panel {
+  background: var(--panel);
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  padding: 14px;
+  min-width: 0;
+}
+.rpt-sem-input {
+  width: 100%;
+  padding: 11px 14px;
+  font-size: 13px;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  color: var(--text);
+  outline: none;
+}
+.rpt-sem-input:focus {
+  border-color: var(--primary);
+  box-shadow: var(--focus);
+}
+.rpt-sem-input::placeholder {
+  color: var(--muted-2);
+}
+.rpt-sem-results {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.rpt-sem-item {
+  padding: 11px 13px;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+  cursor: pointer;
+  transition: 0.12s;
+}
+.rpt-sem-item:hover {
+  background: var(--primary-bg);
+  border-color: var(--primary-border);
+}
+.rpt-sem-q {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+.rpt-sem-a {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 4px;
+  line-height: 1.55;
+}
+.rpt-sem-score {
+  font-size: 10.5px;
+  color: var(--muted-2);
+  margin-top: 4px;
+}
+.rpt-preview {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: pre-wrap;
+  line-height: 1.7;
+  background: var(--panel-2);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+  border: 1.5px solid var(--line);
+}
+.sales-report-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.sales-report-filters .form-grid.four.sales-report-grid {
+  grid-template-columns:
+    minmax(220px, 1.3fr) repeat(3, minmax(150px, 1fr))
+    repeat(3, minmax(140px, 0.95fr));
+  align-items: end;
+}
+.sales-report-filters .form-grid.four.sales-report-grid .field {
+  min-width: 0;
+}
+.sales-report-filters .form-grid.four.sales-report-grid .btn-row {
+  align-self: end;
+}
+.sales-detail-footer > div,
+.sales-detail-payment {
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  padding: 10px 12px;
+}
+.sales-detail-footer > div span {
+  display: block;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  font-weight: 800;
+}
+.sales-detail-footer > div strong {
+  display: block;
+  margin-top: 3px;
+  font-size: 13px;
+  color: var(--text);
+}
+.sales-detail-payments {
+  display: grid;
+  gap: 8px;
+}
+.sales-detail-payment {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+.sales-detail-footer {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+@media (max-width: 1180px) {
+  .sales-report-filters .form-grid.four.sales-report-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 680px) {
+  .sales-report-filters .form-grid.four.sales-report-grid {
+    grid-template-columns: 1fr;
+  }
+  .sales-detail-footer {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 768px) {
+  .rpt-tabs {
+    gap: 0;
+  }
+  .sales-detail-footer {
+    grid-template-columns: 1fr;
+  }
+}
+/* Semantic dispatcher reforzado */
+.rpt-sem-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 10px;
+}
+.rpt-sem-products {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.rpt-sem-product {
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--panel-2);
+  padding: 9px 10px;
+  display: grid;
+  gap: 2px;
+}
+.rpt-sem-item.risk-medio {
+  border-left: 4px solid var(--warning);
+}
+.rpt-sem-item.risk-alto {
+  border-left: 4px solid var(--danger);
+}
+/* Diagnostico semantico: normalizacion, sinonimos y variantes */
+.rpt-sem-diagnostic {
+  border: 1.5px dashed var(--line);
+  background: linear-gradient(180deg, var(--panel), var(--panel-2));
+  border-radius: var(--radius-sm);
+  padding: 10px;
+  margin: 0 0 10px;
+  display: grid;
+  gap: 8px;
+}
+.rpt-sem-diag-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--text);
+}
+.rpt-sem-diag-head code {
+  background: rgba(127, 127, 127, 0.1);
+  border-radius: 7px;
+  padding: 2px 6px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.rpt-sem-diag-notes {
+  font-size: 11px;
+  color: var(--muted);
+}
+.rpt-sem-diag-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.purchase-tabs {
+  margin-top: 12px;
+  overflow-x: auto;
+  flex-wrap: nowrap;
+  padding-bottom: 2px;
+}
+.purchase-tabs .rpt-tab {
+  flex: 0 0 auto;
+}
+.expiring-report-grid {
+  grid-template-columns: minmax(0, 1.3fr) minmax(180px, 0.8fr) minmax(0, 1fr);
+}
+@media (max-width: 920px) {
+  .purchase-tabs {
+    overflow-x: auto;
+    white-space: nowrap;
+    display: flex;
+  }
+  .expiring-report-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.sales-advanced .rpt-panel {
+  min-width: 0;
+  overflow: hidden;
+}
+.purchase-api-shell .purchase-tabs {
+  margin-bottom: 14px;
+}
+.dashboard-kpis {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  width: 100%;
+  align-items: stretch;
+  margin: 12px 0 14px;
+}
+/* Tabs: jamás deben verse como texto plano ni romper el layout */
+.purchase-tabs {
+  display: flex !important;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  max-width: 100%;
+  padding: 8px;
+  margin: 12px 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+}
+.form-grid.four {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.inventory-real .form-grid.four.inventory-filters {
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 12px;
+}
+@media (min-width: 1280px) {
+  .dashboard-kpis {
+    grid-template-columns: repeat(6, minmax(130px, 1fr));
+  }
+}
+@media (max-width: 1100px) {
+  .form-grid.four {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dashboard-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 680px) {
+  .dashboard-kpis {
+    grid-template-columns: 1fr 1fr;
+    gap: 9px;
+  }
+  .purchase-tabs {
+    margin-left: -2px;
+    margin-right: -2px;
+    border-radius: 14px;
+  }
+}
+@media (max-width: 420px) {
+  .dashboard-kpis {
+    grid-template-columns: 1fr;
+  }
+}
+.report-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.report-kpis-wide {
+  margin: 0;
+}
+.report-grid-12 {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 12px;
+}
+.report-grid-12 > .kpi {
+  grid-column: span 3;
+}
+.report-grid-12 .span-12 {
+  grid-column: 1 / -1;
+}
+.report-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.report-bar-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.report-bar-label {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text);
+}
+.report-bar-track {
+  height: 8px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+}
+.report-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--primary);
+}
+.report-alert-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 10px;
+}
+.report-alert {
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  padding: 12px;
+  box-shadow: var(--shadow-sm);
+}
+.report-alert.warning {
+  border-color: var(--warning-border);
+  background: var(--warning-bg);
+}
+.report-alert.danger {
+  border-color: var(--danger-border);
+  background: var(--danger-bg);
+}
+.report-alert.success {
+  border-color: var(--success-border);
+  background: var(--success-bg);
+}
+.report-export-panel .rpt-preview {
+  margin-top: 12px;
+}
+@media (max-width: 900px) {
+  .report-grid-2 {
+    grid-template-columns: 1fr;
+  }
+  .report-grid-12 > .kpi {
+    grid-column: span 6;
+  }
+}
+@media (max-width: 560px) {
+  .report-grid-12 {
+    grid-template-columns: 1fr;
+  }
+  .report-grid-12 > .kpi {
+    grid-column: 1;
+  }
+}
+.purchase-report-shell .purchase-tabs {
+  position: sticky;
+  top: 66px;
+  z-index: 35;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 8px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
+}
+[data-theme="dark"] .purchase-report-shell .purchase-tabs {
+  background: rgba(15, 23, 42, 0.94);
+}
+.sales-filter-panel .form-grid.four {
+  grid-template-columns:
+    minmax(220px, 1.3fr) minmax(160px, 0.8fr) repeat(2, minmax(135px, 0.75fr))
+    auto;
+  align-items: end;
+}
+@media (max-width: 1180px) {
+  .sales-filter-panel .form-grid.four {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 680px) {
+  .sales-filter-panel .form-grid.four {
+    grid-template-columns: 1fr;
+  }
+}
+.rpt-tabs,
+.purchase-tabs {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+}
+.rpt-panel:has(.searchable-select) {
+  overflow: visible;
+}
+@media (max-width: 900px) {
+  .rpt-panel {
+    border-radius: 16px;
+    padding: 12px;
+    box-shadow: 0 8px 22px rgba(15, 23, 42, 0.055);
+  }
+  .sales-filter-panel .form-grid.four {
+    grid-template-columns: 1fr !important;
+  }
+  .rpt-tabs,
+.purchase-tabs {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto;
+    gap: 7px;
+    padding: 4px 0 8px;
+    margin-left: -2px;
+    margin-right: -2px;
+  }
+}
+@media (max-width: 520px) {
+  .rpt-panel {
+    padding: 10px;
+  }
+}
+.rpt-panel {
+  border-radius: var(--ux-card-radius) !important;
+  box-shadow: 0 3px 12px rgba(15, 23, 42, 0.045) !important;
+}
+.rpt-panel {
+  padding: 10px 12px !important;
+}
+.rpt-section {
+  gap: 9px !important;
+}
+.dashboard-kpis > .kpi > strong {
+  font-size: 18px !important;
+  line-height: 1.05 !important;
+}
+.purchase-tabs,
+.rpt-tabs {
+  padding: 5px !important;
+  margin: 7px 0 9px !important;
+  border-radius: 13px !important;
+  gap: 5px !important;
+}
+@media (max-width: 760px) {
+  .rpt-panel {
+    padding: 9px !important;
+  }
+}
+/* HOTFIX DASHBOARD FINANCIERO 2026-06-29 */
+.dashboard-exec {
+  display: grid;
+  gap: 18px;
+}
+
+/* ── desde styles/movil.css (capa móvil de esta pantalla) ── */
+@media (max-width: 640px) {
+  .dashboard-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: var(--mv-gap);
+  }
+  .sales-report-filters .form-grid.four.sales-report-grid {
+    grid-template-columns: 1fr !important;
+    gap: 10px;
+  }
+  /* La cifra del KPI la pisan DOS reglas viejas con !important (18px y 19px) y
+     un `clamp()` más específico. Se nombran los tres contenedores reales. */
+  .dashboard-kpis > .kpi > strong {
+    font-size: 22px !important;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+}

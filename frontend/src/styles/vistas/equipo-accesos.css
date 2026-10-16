@@ -1,0 +1,125 @@
+/* ════════════════════════════════════════════════════════════════════════════
+ * equipo-accesos.css — estilos propios de views/EquipoAccesosView.jsx
+ *
+ * Reglas sacadas de la hoja global (styles.css y la capa móvil) sin cambiar un
+ * solo valor: solo las usa esta pantalla, así que viajan en su chunk y no en la
+ * entrada. Las importa views/EquipoAccesosView.jsx; Vite las inyecta DESPUÉS de la hoja global.
+ *
+ * Por eso aquí solo vive lo que no empata en especificidad con una regla
+ * posterior del shell (capa móvil, densidad, composición, temas): eso se queda
+ * en styles.css para que la cascada no cambie.
+ * ════════════════════════════════════════════════════════════════════════════ */
+
+/* ── desde styles.css ── */
+/* ══ El catálogo en el celular lo sirve AHORA `ListaMovil` ═════════════════
+   Aquí vivían 157 líneas que convertían la <table> del catálogo en tarjetas
+   con `display:grid` y `grid-template-areas`, mapeando por `data-col`. Era un
+   buen diseño y resolvía el problema real —una tabla de 7 columnas no cabe en
+   385px—, pero desde que `DataTable` sirve `ListaMovil` por debajo de 640px
+   ya no hay tabla que maquetar: las reglas apuntaban a `tbody tr` y `td`, que
+   no existen en esa rama del árbol.
+
+   Se quitan en vez de dejarlas: CSS muerto que duplica un sistema vivo es
+   cómo se llega a dos maquetaciones que se contradicen, y a que arreglar una
+   no arregle la pantalla. El diseño no se pierde —nombre, precio, stock y el
+   detalle al tocar— porque es el mismo que declara el `movil` de esa tabla en
+   `ProductCatalogView`.                                                      */
+/* ═══ Equipo y accesos — navegación única y compacta ══════════════════════
+   Las tres superficies tienen responsabilidades distintas: personas,
+   configuración y comprobación. Se mantienen en una sola cabecera para no
+   repetir títulos ni mezclar permisos de módulo con el alta de usuarios. */
+.equipo-accesos-view {
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+}
+.equipo-accesos-tabs {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  min-width: min(100%, 570px);
+}
+.equipo-accesos-tab {
+  position: relative;
+  display: flex;
+  min-width: 150px;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding: 11px 12px 13px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 9px 9px 0 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background .15s, color .15s, border-color .15s;
+}
+.equipo-accesos-tab:hover { background: var(--panel-2); color: var(--text); }
+.equipo-accesos-tab.is-active {
+  border-bottom-color: var(--primary);
+  background: var(--primary-bg);
+  color: var(--primary);
+}
+.equipo-accesos-app-status {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  padding: 1px 5px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel-2);
+  color: var(--muted-2);
+  font-size: 8.5px;
+  font-weight: 800;
+  line-height: 1.3;
+}
+/* Ajuste final: una sola barra principal y superficies que ocupan el ancho
+   disponible. Las sub-vistas ya no repiten la cabecera de Administración. */
+.equipo-accesos-view { max-width: none; }
+.equipo-accesos-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  min-width: 0;
+  gap: 0;
+  margin: 0 0 16px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--panel);
+}
+.equipo-accesos-tab {
+  min-width: 0;
+  min-height: 38px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 750;
+  text-align: center;
+}
+.equipo-accesos-tab.is-active { border: 0; }
+.equipo-accesos-tab small { display: none; }
+.equipo-accesos-app-status {
+  position: static;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted-2);
+  font-size: 11px;
+  line-height: 1;
+}
+@media (max-width: 760px) {
+  .equipo-accesos-tabs { min-width: 0; overflow-x: auto; }
+  .equipo-accesos-tab { min-width: 142px; }
+  .equipo-accesos-tab small { display: none; }
+  .equipo-accesos-tabs { margin-bottom: 12px; }
+  .equipo-accesos-tab { padding-inline: 6px; font-size: 12px; }
+}

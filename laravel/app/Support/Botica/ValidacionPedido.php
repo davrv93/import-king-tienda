@@ -1,0 +1,260 @@
+<?php
+
+namespace App\Support\Botica;
+
+use App\Support\Avisos\Cola;
+use App\Support\WhatsApp;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
+
+/**
+ * Aceptar/rechazar un pedido de WhatsApp: la MISMA lógica para la pantalla y
+ * para el «ok 4» del titular por WhatsApp. Aceptar crea la venta por el flujo
+ * real del POS, envía el comprobante y, si es delivery, intenta asignar solo
+ * al repartidor libre — para que nadie tipee números a mano.
+ */
+class ValidacionPedido
+{
+    /**
+     * @return array{ok:bool, message?:string, sale_id?:int, comprobante?:array, despacho?:array}
+     */
+    public static function aceptar(int $cid, object $p, ?object $user, array $opts = []): array
+    {
+        $esperado = $opts['desde_estado'] ?? 'por_validar';
+        if ($p->estado !== $esperado) {
+            return ['ok' => false, 'message' => "Este pedido está «{$p->estado}»."];
+        }
+        $items = json_decode((string) $p->items, true) ?: [];
+        if (! $items) return ['ok' => false, 'message' => 'El pedido no tiene productos.'];
+        if (! $user) return ['ok' => false, 'message' => 'No hay caja abierta: abre caja o valida desde el sistema.'];
+
+        self::asegurarTenant($cid);
+
+        $payload = [
+            'client_uuid'   => 'wa-pedido-' . $p->id, // idempotencia: reintentar no duplica
+            'document_type' => in_array($p->comprobante_tipo, ['boleta', 'factura'], true) ? $p->comprobante_tipo : 'nota_venta',
+            'items' => array_map(fn ($it) => [
+                'product_id' => (int) $it['product_id'],
+                'qty'        => (int) $it['qty'],
+                'unit_price' => (float) $it['precio'],
+            ], $items),
+            'payments' => [[
+                'method'    => $opts['metodo'] ?? 'yape',
+                'amount'    => (float) $p->total,
+                'reference' => $p->yape_operacion ?: ('pedido ' . PedidoCodigo::de($p)),
+            ]],
+            'customer_name'     => $p->nombre ?: ('Cliente WhatsApp +' . $p->numero),
+            'customer_document' => $p->doc_cliente,
+            'customer_phone'    => $p->numero,
+            'dispatch_method'   => $p->modalidad,
+            'dispatch_address'  => $p->direccion_texto ?: ($p->lat ? "{$p->lat},{$p->lng}" : null),
+        ];
+
+        try {
+            $saleRequest = Request::create('/api/sales', 'POST', $payload);
+            $saleRequest->setUserResolver(fn () => $user);
+            $resp = app()->call([app(\App\Http\Controllers\Api\SaleController::class), 'store'], ['request' => $saleRequest]);
+        } catch (\Throwable $e) {
+            Log::warning('ValidacionPedido venta: ' . $e->getMessage());
+            return ['ok' => false, 'message' => 'No se pudo crear la venta: ' . $e->getMessage()];
+        }
+
+        $status = method_exists($resp, 'getStatusCode') ? $resp->getStatusCode() : 200;
+        $j = method_exists($resp, 'getData') ? (array) $resp->getData(true) : [];
+        if ($status >= 400) {
+            return ['ok' => false, 'message' => $j['message'] ?? 'La venta no se pudo registrar.'];
+        }
+        $saleId = (int) ($j['sale']['id'] ?? $j['id'] ?? ($j['data']['id'] ?? 0));
+
+        DB::table('wa_pedidos')->where('id', $p->id)->update([
+            'estado' => $opts['estado_final'] ?? 'pagado', 'sale_id' => $saleId ?: null,
+            'validado_por' => $user->id ?? null, 'validado_at' => now(), 'updated_at' => now(),
+        ]);
+
+        // Recojo pagado por adelantado: horario de la vitrina en la confirmación.
+        $horario = '';
+        if ($p->modalidad === 'recojo') {
+            try {
+                $cv = json_decode((string) \App\Support\GlobalSetting::get("vitrina.c{$cid}.json"), true) ?: [];
+                if (! empty($cv['horario'])) $horario = "\nPuedes acercarte en este horario: *{$cv['horario']}*.";
+            } catch (\Throwable $e) {
+                // sin horario igual se confirma
+            }
+        }
+        self::avisar($cid, $p->numero, $opts['msg_cliente'] ??
+            ("✅ ¡Pago confirmado! Tu pedido *" . \App\Support\Botica\PedidoCodigo::de($p) . "* ya está en preparación."
+            . ($p->modalidad === 'delivery' ? '' : "\nPuedes recogerlo en tienda. 🏪" . $horario)
+            . "\nTu comprobante llega enseguida."));
+
+        // ── Comprobante PDF al chat del cliente ─────────────────────────────
+        $comprobante = ['ok' => false, 'message' => 'Venta creada sin comprobante enviado.'];
+        if ($saleId) {
+            try {
+                $envReq = Request::create("/api/sales/{$saleId}/enviar", 'POST', [
+                    'canal' => 'whatsapp_adjunto', 'phone' => $p->numero,
+                ]);
+                $envReq->setUserResolver(fn () => $user);
+                $envResp = app()->call([app(\App\Http\Controllers\Api\DocumentDeliveryController::class), 'enviar'], ['request' => $envReq, 'id' => $saleId]);
+                $comprobante = (array) $envResp->getData(true);
+            } catch (\Throwable $e) {
+                Log::warning('ValidacionPedido comprobante: ' . $e->getMessage());
+                $comprobante = ['ok' => false, 'message' => 'La venta quedó registrada; el PDF no se pudo enviar: ' . $e->getMessage()];
+            }
+        }
+
+        // ── Auto-despacho: el repartidor libre sale sin que nadie tipee ─────
+        $despacho = null;
+        if ($p->modalidad === 'delivery' && empty($opts['sin_despacho'])) {
+            $rep = self::repartidorLibre($cid);
+            if ($rep) {
+                $pf = DB::table('wa_pedidos')->where('id', $p->id)->first();
+                self::despachar($cid, $pf, $rep->numero, $rep->nombre);
+                DB::table('wa_repartidores')->where('id', $rep->id)->update(['ultima_asignacion_at' => now(), 'updated_at' => now()]);
+                $despacho = ['auto' => true, 'repartidor' => $rep->nombre, 'numero' => $rep->numero];
+            } else {
+                $despacho = ['auto' => false, 'motivo' => 'No hay repartidor libre ahora: despacha manual desde el sistema cuando uno se desocupe.'];
+            }
+        }
+
+        return ['ok' => true, 'sale_id' => $saleId, 'comprobante' => $comprobante, 'despacho' => $despacho];
+    }
+
+    public static function rechazar(int $cid, object $p, ?object $user, string $motivo): array
+    {
+        // `web`: pedido de la tienda que la caja descarta (pago que no llegó).
+        if (! in_array($p->estado, ['por_validar', 'web'], true)) {
+            return ['ok' => false, 'message' => "Este pedido está «{$p->estado}», no pendiente de validación."];
+        }
+        $motivo = mb_substr(trim($motivo), 0, 200);
+        DB::table('wa_pedidos')->where('id', $p->id)->update([
+            'estado' => 'rechazado', 'rechazo_motivo' => $motivo ?: null,
+            'validado_por' => $user->id ?? null, 'validado_at' => now(), 'updated_at' => now(),
+        ]);
+        self::avisar($cid, $p->numero,
+            "Tu pedido *" . \App\Support\Botica\PedidoCodigo::de($p) . "* no pudo confirmarse" . ($motivo ? ": {$motivo}" : '.')
+            . "\nSi ya pagaste, responde este mensaje y la botica lo revisa contigo. 🙏");
+        return ['ok' => true];
+    }
+
+    /** Pone el pedido en camino: mensajes al repartidor (con destino) y al cliente (con su link). */
+    public static function despachar(int $cid, object $p, string $numero, ?string $nombre = null): void
+    {
+        DB::table('wa_pedidos')->where('id', $p->id)->update([
+            'estado' => 'en_camino', 'delivery_numero' => preg_replace('/\D/', '', $numero),
+            'delivery_lat' => null, 'delivery_lng' => null, 'delivery_actualizado_at' => null,
+            'updated_at' => now(),
+        ]);
+
+        $destino = $p->lat !== null
+            ? "https://maps.google.com/?q={$p->lat},{$p->lng}"
+            : ($p->direccion_texto ?: 'la dirección coordinada con la botica');
+        self::avisar($cid, $numero,
+            ($nombre ? "Hola, {$nombre}. " : '') . "🛵 *Pedido " . \App\Support\Botica\PedidoCodigo::de($p) . "* para entregar\n"
+            . "Cliente: +{$p->numero}" . ($p->nombre ? " ({$p->nombre})" : '') . "\n"
+            . "Entrega: {$destino}\n"
+            . ($p->direccion_texto && $p->lat !== null ? "Referencia: {$p->direccion_texto}\n" : '')
+            . "El pedido YA está pagado.\n\n"
+            . "Comparte aquí tu *ubicación en tiempo real* 📍 para el seguimiento, y escribe *entregado* al terminar.");
+
+        $link = self::linkPublico($p);
+        self::avisar($cid, $p->numero,
+            "🛵 ¡Tu pedido *" . \App\Support\Botica\PedidoCodigo::de($p) . "* salió en camino!"
+            . ($link ? "\n\nSigue el trayecto en vivo aquí:\n{$link}" : ''));
+    }
+
+    /** Activo + disponible + sin pedido en camino; el que lleva más tiempo sin salir, primero. */
+    public static function repartidorLibre(int $cid): ?object
+    {
+        if (! Schema::hasTable('wa_repartidores')) return null;
+        return DB::table('wa_repartidores')
+            ->where('company_id', $cid)->where('activo', true)->where('disponible', true)
+            ->whereNotIn('numero', function ($q) use ($cid) {
+                $q->select('delivery_numero')->from('wa_pedidos')
+                    ->where('company_id', $cid)->where('estado', 'en_camino')
+                    ->whereNotNull('delivery_numero');
+            })
+            ->orderByRaw('ultima_asignacion_at ASC NULLS FIRST')
+            ->first();
+    }
+
+    /** El usuario que abrió la caja abierta: quien firma la venta cuando se valida por WhatsApp. */
+    public static function usuarioDeCaja(int $cid): ?object
+    {
+        try {
+            $caja = DB::table('cash_sessions')->where('company_id', $cid)
+                ->whereNull('closed_at')->orderByDesc('id')->first();
+            if (! $caja || ! $caja->user_id) return null;
+            return \App\Models\User::find($caja->user_id);
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+
+    /** «ok 4» / «no 4 motivo» del titular: valida y arma la respuesta en una frase. */
+    public static function porWhatsApp(int $cid, int $pedidoId, bool $aceptar, string $motivo = ''): string
+    {
+        $p = DB::table('wa_pedidos')->where('company_id', $cid)->where('id', $pedidoId)->first();
+        if (! $p) return "No encuentro el pedido WA-{$pedidoId}.";
+
+        if (! $aceptar) {
+            $r = self::rechazar($cid, $p, self::usuarioDeCaja($cid), $motivo);
+            return $r['ok']
+                ? "Pedido *" . \App\Support\Botica\PedidoCodigo::de($p) . "* rechazado; el cliente fue avisado" . ($motivo ? " ({$motivo})." : '.')
+                : $r['message'];
+        }
+
+        $user = self::usuarioDeCaja($cid);
+        if (! $user) return "No hay caja abierta en el sistema: abre caja (o valida desde la pantalla Pedidos WhatsApp) y vuelve a responder *ok {$pedidoId}*.";
+
+        $r = self::aceptar($cid, $p, $user);
+        if (! $r['ok']) return $r['message'];
+
+        $msg = "✅ Pedido *" . \App\Support\Botica\PedidoCodigo::de($p) . "* confirmado: venta registrada"
+            . (! empty($r['comprobante']['ok']) ? ' y comprobante enviado al cliente.' : '; el comprobante no salió — reenvíalo desde Ventas.');
+        if (isset($r['despacho'])) {
+            $msg .= $r['despacho']['auto']
+                ? "\n🛵 Repartidor asignado solo: *{$r['despacho']['repartidor']}* — ya recibió la entrega."
+                : "\n⚠️ {$r['despacho']['motivo']}";
+        }
+        return $msg;
+    }
+
+    private static function asegurarTenant(int $cid): void
+    {
+        try {
+            if (! app()->bound('tenant') || ! isset(app('tenant')->id)) {
+                $co = \App\Models\Company::find($cid);
+                if ($co) app()->instance('tenant', $co);
+            }
+        } catch (\Throwable $e) {
+            // Sin tenant, los llamados internos lo dirán con su propio error.
+        }
+    }
+
+    private static function linkPublico(object $p): ?string
+    {
+        try {
+            $co = DB::table('companies')->where('id', $p->company_id)->first();
+            $alias = trim((string) ($co->domain_alias ?? ''));
+            $base = $alias !== '' ? 'https://' . rtrim($alias, '/') . '/api'
+                : rtrim(trim((string) (env('PUBLIC_APP_URL') ?: env('APP_URL', ''))), '/');
+            if ($base === '') return null;
+            if ($alias === '') $base .= '/api';
+            return $base . '/public/pedido/' . $p->id . '/' . \App\Http\Controllers\Api\WaPedidoController::firma((int) $p->id);
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+
+    private static function avisar(int $cid, string $numero, string $texto): void
+    {
+        try {
+            Cola::encolar($cid, 'venta_wa', $numero, $texto, 'venta_wa:' . $numero . ':' . md5($texto), 1);
+            Cola::drenar(6, 0, 0, $cid, 'venta_wa');
+        } catch (\Throwable $e) {
+            Log::warning('ValidacionPedido avisar: ' . $e->getMessage());
+        }
+    }
+}

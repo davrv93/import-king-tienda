@@ -1,0 +1,25 @@
+# Dependencias y builds
+node_modules/
+frontend/node_modules
+tienda/node_modules
+dist/
+laravel/vendor/
+# Secretos y datos locales
+.env
+laravel/.env
+laravel/.env.*
+!laravel/.env.example
+local-ik/.env
+local-ik/credenciales.txt
+*.pfx
+*.p12
+# Runtime de Laravel
+laravel/storage/logs/*
+laravel/storage/framework/cache/*
+laravel/storage/framework/sessions/*
+laravel/storage/framework/views/*
+laravel/storage/app/product-images/
+laravel/bootstrap/cache/*.php
+.DS_Store
+*.key
+!laravel/storage/app/sunat/certs/.gitkeep

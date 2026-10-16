@@ -1,0 +1,59 @@
+/* ────────────────────────────────────────────────────────────────────────
+   Créditos de frigorífico (.frigo-creditos) — extraído de src/styles.css.
+   Lo cargan FrigoCreditosView y CreditoClienteDetalleView, ANTES de creditos.css
+   para conservar el orden de cascada que tenían en la hoja global.
+   ──────────────────────────────────────────────────────────────────────── */
+
+/* ── Frigo Créditos — estilos compartidos ──
+   Extraídos de FrigoCreditosView.jsx para que CreditoClienteDetalleView
+   y cualquier otra vista con class="frigo-creditos" los herede. */
+.frigo-creditos .fc-head { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; flex-wrap:wrap; padding-bottom:8px; }
+.frigo-creditos .fc-head h2 { margin:0; font-size:20px; }
+.frigo-creditos .fc-head p { margin:4px 0 0; font-size:13px; color:var(--muted); }
+.frigo-creditos.panel { padding: 16px 20px; }
+.frigo-creditos .fc-toolbar { display:flex; flex-wrap:wrap; gap:12px; justify-content:space-between; align-items:center; margin-bottom:14px; }
+.frigo-creditos .fc-toolbar .field { min-width:140px; }
+.frigo-creditos .fc-det-h { margin:14px 0 6px; font-size:13.5px; font-weight:600; }
+/* ── Tabla de documentos ── */
+.frigo-creditos .fc-tbl-wrap { overflow-x:auto; -webkit-overflow-scrolling:touch; border:1px solid var(--line); border-radius:10px; background:var(--panel); }
+.frigo-creditos .fc-det-tbl { width:100%; border-collapse:collapse; font-size:12.5px; min-width:780px; }
+.frigo-creditos .fc-det-tbl th { text-align:left; font-size:10.5px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted,#888); padding:8px 10px; border-bottom:2px solid var(--line); position:sticky; top:0; background:var(--panel); z-index:1; white-space:nowrap; }
+.frigo-creditos .fc-det-tbl td { padding:9px 10px; border-bottom:1px solid var(--line); vertical-align:middle; }
+.frigo-creditos .fc-det-tbl .r { text-align:right; font-variant-numeric:tabular-nums; }
+.frigo-creditos .fc-det-tbl tbody tr { transition: background .15s; }
+.frigo-creditos .fc-det-tbl tbody tr:hover { background:var(--panel-2, rgba(0,0,0,.03)); }
+.frigo-creditos .fc-det-tbl tbody tr:nth-child(even) { background:var(--panel-2, rgba(0,0,0,.015)); }
+.frigo-creditos .fc-det-tbl tbody tr:nth-child(even):hover { background:var(--panel-2, rgba(0,0,0,.04)); }
+.frigo-creditos .fc-det-tbl tbody tr.fc-overdue { border-left:3px solid #dc2626; }
+.frigo-creditos .fc-det-tbl tbody tr.fc-overdue td:first-child { padding-left:7px; }
+.frigo-creditos .fc-det-tbl tbody tr.fc-pagado td { opacity:.65; }
+.frigo-creditos .fc-det-tbl tbody tr.fc-det-sum { background:var(--panel-2,var(--bg)); font-weight:700; border-top:2px solid var(--line); }
+.frigo-creditos .fc-det-tbl tbody tr.fc-det-sum:hover { background:var(--panel-2,var(--bg)); }
+.frigo-creditos .fc-det-tbl tbody tr.fc-det-sum td { padding:10px; font-size:13px; }
+.frigo-creditos .fc-det-tot { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:8px; }
+.frigo-creditos .fc-det-tot > div { border:1px solid var(--line); border-radius:12px; padding:14px 16px; }
+.frigo-creditos .fc-det-tot > div { display:flex; flex-direction:column; gap:2px; }
+.frigo-creditos .fc-det-tot .l { font-size:11.5px; color:var(--muted,#888); text-transform:uppercase; letter-spacing:.03em; }
+.frigo-creditos .fc-det-tot b { font-size:20px; font-variant-numeric:tabular-nums; font-weight:700; }
+.frigo-creditos .fc-aging { display:flex; flex-wrap:wrap; gap:4px 22px; padding:10px 14px; background:var(--panel-2); border-radius:8px; }
+.frigo-creditos .fc-aging > div { min-width:84px; }
+.frigo-creditos .fc-aging small { display:block; color:var(--muted); font-size:10px; }
+.frigo-creditos .fc-aging strong { font-variant-numeric:tabular-nums; }
+/* ── Formulario de abono ── */
+.frigo-creditos .fc-toolbar input,
+.frigo-creditos .fc-toolbar select { transition: border-color .15s; }
+.frigo-creditos .fc-toolbar input:focus,
+.frigo-creditos .fc-toolbar select:focus { border-color:var(--primary); box-shadow:0 0 0 2px rgba(37,99,235,.15); }
+.frigo-creditos .fc-toolbar input[style*="dc2626"],
+.frigo-creditos .fc-toolbar select[style*="dc2626"] { background:#fef2f2; }
+.frigo-creditos .fc-acts { display:flex; gap:6px; justify-content:flex-end; }
+.frigo-creditos .fc-link { background:none; border:none; padding:0; cursor:pointer; text-align:left; color:inherit; font:inherit; display:flex; flex-direction:column; }
+.frigo-creditos .fc-link strong { color:var(--primary); text-decoration:underline; }
+.frigo-creditos .fc-link small { color:var(--muted,#888); }
+@media (max-width:640px){
+  .frigo-creditos .fc-det-tot { grid-template-columns:1fr 1fr; }
+  .frigo-creditos .fc-toolbar { flex-direction:column; align-items:stretch; }
+}
+@media (max-width:480px){
+  .frigo-creditos .fc-det-tot { grid-template-columns:1fr; }
+}

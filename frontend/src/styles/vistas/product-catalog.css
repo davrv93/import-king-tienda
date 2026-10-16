@@ -1,0 +1,382 @@
+/* ════════════════════════════════════════════════════════════════════════════
+ * product-catalog.css — estilos propios de views/ProductCatalogView.jsx
+ *
+ * Reglas sacadas de la hoja global (styles.css y la capa móvil) sin cambiar un
+ * solo valor: solo las usa esta pantalla, así que viajan en su chunk y no en la
+ * entrada. Las importa views/ProductCatalogView.jsx; Vite las inyecta DESPUÉS de la hoja global.
+ *
+ * Por eso aquí solo vive lo que no empata en especificidad con una regla
+ * posterior del shell (capa móvil, densidad, composición, temas): eso se queda
+ * en styles.css para que la cascada no cambie.
+ * ════════════════════════════════════════════════════════════════════════════ */
+
+/* ── desde styles.css ── */
+.catalog-form-section.compact {
+  background: transparent;
+}
+.catalog-form-page .catalog-form-head h2 { margin: 1px 0 !important; font-size: 17px !important; }
+.catalog-form-page .catalog-form-head p { margin: 0 !important; font-size: 11px; }
+.catalog-form-page .catalog-form-section { padding: 10px !important; }
+.catalog-form-page .catalog-form-section h3 { margin-bottom: 7px !important; }
+.catalog-form-page .catalog-edit-grid > .catalog-sale-card { margin: 0 !important; }
+.catalog-form-page .form-grid { align-items: start; }
+.catalog-form-page .catalog-sale-section { margin-top: 10px !important; padding-top: 10px !important; }
+.catalog-form-page .field > small { margin-top: 3px !important; }
+.catalog-form-page .cf-layout .cf-name     { grid-area: name; }
+.catalog-form-page .cf-layout .cf-photo    { grid-area: photo; }
+.catalog-form-page .cf-layout .cf-generic  { grid-area: generic; }
+.catalog-form-page .cf-layout .cf-ifa      { grid-area: ifa; }
+.catalog-form-page .cf-layout .cf-compound { grid-area: compound; }
+.catalog-form-page .cf-layout .cf-barcode  { grid-area: barcode; }
+.catalog-form-page .cf-layout .cf-code     { grid-area: code; }
+.catalog-form-page .cf-layout .catalog-regulatory-details { grid-area: reg; }
+.catalog-form-page .cf-photo { min-width: 0; }
+.catalog-form-page .cf-photo > div { min-width: 0 !important; align-items: stretch !important; text-align: center; }
+.catalog-form-page .catalog-regulatory-details summary::-webkit-details-marker { display: none; }
+.catalog-form-page .catalog-regulatory-details summary small {
+  font-size: 9px !important;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--muted);
+}
+.catalog-form-page .catalog-sales-grid .cf-cond,
+.catalog-form-page .catalog-sales-grid .cf-loc { grid-column: span 2; }
+.catalog-form-page .catalog-lots-callout strong { font-size: 12px !important; }
+.catalog-lote-quitar:hover {
+  border-color: var(--danger-border);
+  color: var(--danger);
+  background: var(--danger-bg);
+}
+.catalog-lote-adjuntar:hover {
+  border-color: var(--primary-border);
+  color: var(--primary);
+  background: var(--primary-bg);
+}
+/* La flecha de "Lotes y vencimientos" la pinta React (según lotesAbiertos):
+   solo hace falta apagar el marcador nativo del navegador para que no salgan
+   dos. CORREGIDO 21-09-2026: esto vivía antes dentro de PCV_MICRO_CSS, un
+   \3c style> que ProductCatalogView solo monta cuando MICRO_MODE es true — así
+   que en boticalima2/emanuelpharma (modo normal) nunca se aplicaba, aunque el
+   selector en sí no llevara el prefijo .pcv-micro. Aquí sí carga siempre.
+   Va con su propia clase (no .catalog-form-section a secas) porque ese
+   selector también lo usa el "Proveedor y cuidados" de más abajo, que no
+   tiene flecha propia — apagarle el marcador ahí lo habría dejado sin nada. */
+.catalog-lotes-details summary::-webkit-details-marker{display:none}
+@media (max-width: 860px) {
+  .catalog-lote-quitar, .catalog-lote-adjuntar { width: 100%; }
+}
+.catalog-form-page .catalog-lots-callout small { display: block; margin-top: 1px; }
+.catalog-form-page .catalog-presentation-card {
+  min-width: 0;
+  padding: 10px 12px 12px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--panel-2);
+}
+/* Cabecera «Caja · Activar» / «Unidad · Siempre activa»: si no cabe, el badge
+   baja de línea en lugar de salirse de la tarjeta. */
+.catalog-form-page .catalog-presentation-card > div:first-child { flex-wrap: wrap; min-width: 0; }
+.catalog-form-page .catalog-presentation-card > div:first-child > strong { font-size: 13px; }
+.catalog-form-page .catalog-presentation-card > p { margin: 0 0 8px !important; font-size: 10.5px; }
+/* Costo / Precio / Unidades: los inputs se alinean por abajo aunque un rótulo
+   ocupe dos líneas. */
+.catalog-form-page .catalog-presentation-card .form-grid { gap: 6px 8px !important; align-items: end; }
+/* Barra de acciones: opaca. Semitransparente parecía un fallo de pintado
+   cuando se superponía a los campos al hacer scroll. */
+.catalog-form-page .catalog-form-actions {
+  background: var(--panel);
+  border-color: var(--line);
+  box-shadow: 0 -6px 18px rgba(15, 23, 42, 0.08), var(--shadow-sm);
+}
+@media (max-width: 1180px) {
+  .catalog-form-page .cf-layout .cf-name { grid-column: span 2; }
+}
+@media (max-width: 640px) {
+  .catalog-form-page .cf-layout .cf-name,
+  .catalog-form-page .catalog-sales-grid .cf-cond,
+  .catalog-form-page .catalog-sales-grid .cf-loc,
+  .catalog-form-page .catalog-regulatory-details { grid-column: 1 / -1; }
+}
+.catalog-mode-banner.detailed {
+  background: linear-gradient(135deg, #fff7e6, #fff);
+  border-color: #ffd591;
+}
+.catalog-mode-banner.simple {
+  background: linear-gradient(135deg, #e6fffb, #fff);
+  border-color: #87e8de;
+}
+.catalog-detailed-flow {
+  margin-top: 12px;
+  border: 1.5px dashed #ffd591;
+  background: #fffaf0;
+  border-radius: 16px;
+  padding: 14px;
+}
+@media (max-width: 760px) {
+  .catalog-mode-banner {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .catalog-mode-actions {
+    justify-content: flex-start;
+  }
+}
+/* KPIs: de tarjetas grandes a indicadores bajos. */
+.catalog-kpi-strip > .kpi {
+  min-height: 58px !important;
+  padding: 8px 10px !important;
+  border-radius: 11px !important;
+  justify-content: center !important;
+  gap: 1px !important;
+}
+.catalog-form-section h3 {
+  margin-bottom: 7px !important;
+}
+/* v90 - Corrección real de espacio vertical en Catálogo
+   El listado debe aparecer arriba, sin hero grande ni KPI cards apiladas. */
+.catalog-list.catalog-workspace {
+  gap: 6px !important;
+}
+.catalog-list-shell .catalog-top-compact {
+  margin: 0 !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--line) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 12px 14px !important;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.98),
+    rgba(248, 250, 252, 0.95)
+  );
+}
+.catalog-top-title {
+  min-width: 0;
+}
+.catalog-list .grid-12 {
+  gap: 6px !important;
+}
+.catalog-list .catalog-crud-panel {
+  margin-top: 0 !important;
+  border-radius: 8px !important;
+  box-shadow: none !important;
+}
+.catalog-list .catalog-crud-panel > .table-card {
+  border-radius: 8px !important;
+}
+.catalog-list .table-toolbar {
+  min-height: 46px !important;
+  padding: 7px 9px !important;
+  margin-bottom: 0 !important;
+  align-items: center !important;
+}
+.catalog-list .table-toolbar h3 {
+  font-size: 13px !important;
+  line-height: 1.1 !important;
+  margin: 0 !important;
+}
+.catalog-list .table-toolbar p {
+  display: none !important;
+}
+.catalog-list .table-actions {
+  align-items: center;
+}
+.catalog-list .search-wrap {
+  min-width: 220px !important;
+}
+.catalog-list .std-table th {
+  height: 32px !important;
+  padding: 5px 8px !important;
+  background: #f8fafc;
+}
+.catalog-list .std-table td {
+  padding: 7px 8px !important;
+  vertical-align: middle !important;
+}
+.catalog-price {
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.catalog-price-breakdown {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.catalog-price-line {
+  font-size: 12px;
+  white-space: nowrap;
+}
+.catalog-price-line small {
+  color: var(--muted, #64748b);
+}
+.catalog-stock-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 58px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  border: 1px solid var(--line);
+  background: #f8fafc;
+  color: var(--text);
+}
+.catalog-stock-pill.success {
+  color: #067647;
+  background: #ecfdf3;
+  border-color: #abefc6;
+}
+.catalog-stock-pill.warning {
+  color: #b54708;
+  background: #fffaeb;
+  border-color: #fedf89;
+}
+.catalog-stock-pill.danger {
+  color: #b42318;
+  background: #fff1f3;
+  border-color: #fecdd6;
+}
+.catalog-location {
+  display: inline-flex;
+  align-items: center;
+  max-width: 160px;
+  height: 24px;
+  padding: 0 7px;
+  border-radius: 8px;
+  background: #f8fafc;
+  color: var(--muted);
+  font-size: 11px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.catalog-list .catalog-row-actions {
+  flex-wrap: nowrap !important;
+  gap: 4px !important;
+}
+.catalog-list .catalog-row-actions .btn {
+  min-height: 25px !important;
+  padding: 3px 6px !important;
+  border-radius: 7px !important;
+}
+@media (max-width: 640px) {
+  .catalog-list .search-wrap {
+    min-width: 100% !important;
+  }
+  .catalog-list .catalog-row-actions {
+    flex-wrap: wrap !important;
+  }
+}
+/* ═══ Catálogo: fila única + tabla con scroll propio ═══ */
+.catalog-mode-tag {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted-2, #94a3b8);
+  line-height: 1.15;
+  max-width: 76px;
+}
+
+/* ── desde styles/movil.css (capa móvil de esta pantalla) ── */
+@media (max-width: 640px) {
+  .catalog-top-compact {
+    grid-template-columns: 1fr !important;
+    gap: 10px;
+  }
+  /* ═════════════════════════════════════════════════════════════════════
+     12 · LA PIEL — que la pantalla se parezca a lo que se diseñó
+     ═════════════════════════════════════════════════════════════════════
+     Las listas ya son tarjetas, pero todo lo que las rodea seguía siendo el
+     escritorio encogido: etiquetas de 10,5px en mayúsculas, campos de 30px,
+     títulos de módulo peleando con sus botones en la misma línea. Una tarjeta
+     bien hecha dentro de un formulario apretado no arregla la pantalla.
+
+     Aquí no se inventa nada nuevo: se ajustan las MISMAS clases del sistema
+     —`.field`, `.panel`, `.module-head`, `.kpi`, `.ux-tab-row`— a las medidas
+     con las que se diseñó. Por eso alcanza a las 124 vistas de golpe, y por
+     eso el escritorio no se entera. */
+  /* ── Formularios ──────────────────────────────────────────────────────
+     Un campo que se toca no puede medir 30px ni llevar su etiqueta en
+     mayúsculas de 10,5px. Y en 393px no hay dos columnas que valgan: dos
+     campos de 170px parten la etiqueta en tres líneas. */
+  .catalog-edit-grid,
+.catalog-presentation-grid,
+.catalog-lote-fila {
+    grid-template-columns: 1fr !important;
+    gap: 12px !important;
+  }
+  /* Una fila de botones en un teléfono es una columna de botones anchos: el
+     pulgar no acierta a un botón de 90px pegado a otros tres.
+     `.btn-row` YA es una rejilla de una columna por debajo de 900px: se deja
+     como está y solo se le da altura de dedo. Convertirla a flex costó un rato
+     —con `flex-direction: column` heredado, un `flex: 1 1 140px` deja de ser
+     un ancho mínimo y pasa a ser una ALTURA de 140px: dos botones de 140px de
+     alto, que es lo que se veía. */
+  .catalog-form-actions,
+  .catalog-head-actions,
+  .catalog-lotes-alta-pie {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  /* ── Paneles ──────────────────────────────────────────────────────────
+     Esquina de tarjeta y aire contra el borde de la pantalla. */
+  .catalog-form-section {
+    border-radius: var(--mv-card-r);
+    padding: 14px;
+  }
+}
+
+/* ── desde styles/movil-pantallas.css (capa móvil de esta pantalla) ── */
+@media (max-width: 640px) {
+  .catalog-form-page .catalog-identity-grid,
+  .catalog-form-page .catalog-identity-grid.cf-layout,
+  .catalog-form-page .catalog-identity-grid.cf-pharma,
+  .catalog-form-page .catalog-identity-grid.cf-plain,
+  .catalog-form-page .catalog-sales-grid,
+  .catalog-form-page .catalog-support-grid,
+  .catalog-form-page .catalog-regulatory-grid,
+  .catalog-form-page .catalog-presentation-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-areas: none !important;
+    gap: 12px !important;
+  }
+  .catalog-form-page .cf-layout > *,
+  .catalog-form-page .catalog-sales-grid > * { grid-area: auto !important; grid-column: 1 / -1 !important; min-width: 0; }
+  .catalog-form-page .cf-photo > div { flex-direction: column; align-items: stretch !important; }
+  .catalog-form-page .catalog-presentation-card { max-width: 100%; }
+  .catalog-form-page .catalog-presentation-card .form-grid { grid-template-columns: minmax(0, 1fr) !important; }
+  .catalog-form-page .catalog-presentation-card > div:first-child > label { white-space: nowrap; }
+  .catalog-form-page .catalog-form-head { flex-direction: column; align-items: stretch; }
+  .catalog-form-page .catalog-head-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .catalog-form-page .catalog-head-actions .btn { flex: 1 1 auto; min-height: 48px; }
+  .catalog-form-page .catalog-form-head h2 { font-size: 20px !important; }
+  .catalog-form-page input[type="checkbox"] {
+    width: 22px !important; height: 22px !important;
+    min-width: 0 !important; min-height: 0 !important;
+    flex: none; margin: 0;
+  }
+  .catalog-form-page .catalog-presentation-card { overflow: hidden; }
+  .catalog-form-page .catalog-presentation-card > div:first-child { flex-wrap: nowrap; justify-content: space-between; }
+  .catalog-form-page .catalog-presentation-card > div:first-child > strong { flex: 1 1 auto; min-width: 0; }
+  .catalog-form-page .catalog-presentation-card > div:first-child > label { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: 13px; }
+}
+
+/* ── Ficha corta de perfume (rubro perfumería, PerfumeFields.jsx) ───────── */
+.pf-ficha-top { display: grid; grid-template-columns: 180px 1fr; gap: 18px; align-items: start; }
+.pf-ficha-foto { min-width: 0; }
+@media (max-width: 720px) { .pf-ficha-top { grid-template-columns: 1fr; } }
+.pf-seg { display: inline-flex; border: 1.5px solid var(--line); border-radius: var(--radius-sm); overflow: hidden; }
+.pf-seg button {
+  border: 0; background: var(--panel); color: var(--text-2); padding: 8px 14px;
+  font: inherit; font-weight: 600; cursor: pointer;
+}
+.pf-seg button + button { border-left: 1.5px solid var(--line); }
+.pf-seg button.is-on { background: var(--primary-bg); color: var(--primary); }
+.pf-stock { display: flex; align-items: center; gap: 10px; min-height: 38px; }
+.pf-stock b { font-size: 18px; letter-spacing: -.02em; }

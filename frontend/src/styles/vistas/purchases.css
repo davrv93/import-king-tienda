@@ -1,0 +1,208 @@
+/* ════════════════════════════════════════════════════════════════════════════
+ * purchases.css — estilos propios de views/PurchasesView.jsx
+ *
+ * Reglas sacadas de la hoja global (styles.css y la capa móvil) sin cambiar un
+ * solo valor: solo las usa esta pantalla, así que viajan en su chunk y no en la
+ * entrada. Las importa views/PurchasesView.jsx; Vite las inyecta DESPUÉS de la hoja global.
+ *
+ * Por eso aquí solo vive lo que no empata en especificidad con una regla
+ * posterior del shell (capa móvil, densidad, composición, temas): eso se queda
+ * en styles.css para que la cascada no cambie.
+ * ════════════════════════════════════════════════════════════════════════════ */
+
+/* ── desde styles.css ── */
+.purchase-fast-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(320px, 0.9fr);
+  gap: 18px;
+  align-items: start;
+}
+@media (max-width: 980px) {
+  .purchase-fast-layout {
+    grid-template-columns: 1fr;
+  }
+}
+.purchase-detail-panel {
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 14px;
+  display: grid;
+  gap: 12px;
+}
+.purchase-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+.purchase-detail-items,
+.purchase-timeline {
+  display: grid;
+  gap: 6px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px;
+}
+.purchase-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+}
+.purchase-more-panel {
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: linear-gradient(180deg, var(--surface), var(--panel));
+  padding: 12px;
+  margin: 10px 0 12px;
+  display: grid;
+  gap: 12px;
+}
+.purchase-more-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+.purchase-more-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: flex-end;
+}
+.purchase-more-grid {
+  display: grid;
+  grid-template-columns:
+    minmax(220px, 1.35fr) minmax(160px, 0.9fr) minmax(130px, 0.75fr)
+    minmax(130px, 0.75fr) minmax(120px, 0.6fr);
+  gap: 10px;
+  align-items: end;
+}
+.purchase-more-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.purchase-real-shell .ux-filter-shell {
+  margin: 8px 0 10px;
+  padding: 10px 12px;
+}
+.purchase-real-shell .table-actions {
+  gap: 6px;
+}
+.purchase-real-shell .table-actions > select {
+  min-width: 78px;
+}
+@media (max-width: 980px) {
+  .purchase-real-shell .ops-grid {
+    grid-template-columns: 1fr;
+  }
+  .purchase-real-shell .span-4,
+  .purchase-real-shell .span-8 {
+    grid-column: span 12;
+  }
+  .purchase-more-controls {
+    grid-template-columns: 1fr 1fr;
+  }
+  .purchase-more-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 640px) {
+  .purchase-detail-grid {
+    grid-template-columns: 1fr;
+  }
+  .mini-input {
+    width: 100%;
+  }
+  .purchase-more-controls,
+  .purchase-more-grid {
+    grid-template-columns: 1fr;
+  }
+  .purchase-more-head,
+  .purchase-more-footer {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .purchase-more-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .purchase-real-shell .table-actions > select {
+    width: 100%;
+  }
+}
+/* KPI: todas las vistas deben usar cards compactas cuando estén dentro de una fila/grid de métricas */
+.metric-grid {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  width: 100%;
+  align-items: stretch;
+  margin: 12px 0 14px;
+}
+@media (min-width: 1280px) {
+  .metric-grid {
+    grid-template-columns: repeat(6, minmax(130px, 1fr));
+  }
+}
+@media (max-width: 1100px) {
+  .metric-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 680px) {
+  .metric-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 9px;
+  }
+}
+@media (max-width: 420px) {
+  .metric-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.bonus-mini-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.purchase-real-shell .ux-tab-groups {
+  margin-bottom: 16px;
+}
+.sheet-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* ── desde styles/movil.css (capa móvil de esta pantalla) ── */
+@media (max-width: 640px) {
+  /* ═════════════════════════════════════════════════════════════════════
+     11 · LAS REJILLAS QUE NO CABEN — filtros, paneles y barras de módulo
+     ═════════════════════════════════════════════════════════════════════
+     Veintitrés rejillas del sistema declaran columnas con un mínimo en px y
+     no tienen ninguna regla que las colapse en un teléfono. Sumadas piden
+     entre 410px y 840px, así que en un iPhone de 393px se salen del panel —
+     y como varios contenedores llevan `overflow: hidden`, no se desplazan:
+     se CORTAN. Los botones quedan estirados con el texto fuera de la
+     pantalla, que es como parecen cajas vacías.
+
+     No se arregla con una regla general del tipo «toda rejilla a una
+     columna»: hay rejillas de dos columnas que en 393px están bien, y la
+     general se llevaría por delante las tarjetas de esta misma hoja. Van
+     nombradas una por una, con el número de columnas que cada una aguanta.
+
+     Un `!important` solo donde el original ya trae uno: si no, no gana. */
+  /* Filtros y formularios anchos: una sola columna. Un selector de 130px al
+     lado de otro deja dos campos de 190px con la etiqueta partida en tres. */
+  .purchase-more-grid,
+.purchase-more-controls {
+    grid-template-columns: 1fr !important;
+    gap: 10px;
+  }
+}

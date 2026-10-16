@@ -1,0 +1,67 @@
+/* ════════════════════════════════════════════════════════════════════════════
+ * comun-historia-clinica--product-catalog.css — estilos propios de views/HistoriaClinicaView.jsx, views/ProductCatalogView.jsx
+ *
+ * Reglas sacadas de la hoja global (styles.css y la capa móvil) sin cambiar un
+ * solo valor: solo las usa esta pantalla, así que viajan en su chunk y no en la
+ * entrada. Las importa views/HistoriaClinicaView.jsx, views/ProductCatalogView.jsx; Vite las inyecta DESPUÉS de la hoja global.
+ *
+ * Por eso aquí solo vive lo que no empata en especificidad con una regla
+ * posterior del shell (capa móvil, densidad, composición, temas): eso se queda
+ * en styles.css para que la cascada no cambie.
+ * ════════════════════════════════════════════════════════════════════════════ */
+
+/* ── desde styles.css ── */
+.catalog-list-shell .table-card {
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+.catalog-list-shell .table-actions .search-wrap {
+  min-width: 0 !important;
+  width: 100% !important;
+  max-width: 320px !important;
+}
+.catalog-list-shell .table-actions .search-input {
+  width: 100% !important;
+}
+.catalog-list-shell .table-actions .btn {
+  white-space: nowrap;
+}
+.catalog-list-shell .table-actions > select {
+  width: 100% !important;
+  min-width: 92px !important;
+}
+.catalog-list-shell .table-scroll {
+  border: 0 !important;
+  border-top: 1px solid var(--line) !important;
+  border-bottom: 1px solid var(--line) !important;
+  border-radius: 0 !important;
+}
+@media (max-width: 900px) {
+  .catalog-list-shell .table-actions > select {
+    min-width: 100% !important;
+  }
+}
+/* La barra queda fija: solo las filas de productos scrollean, con la
+   cabecera de columnas pegada arriba y la paginación siempre a la vista. */
+.catalog-list-shell .table-scroll {
+  max-height: max(340px, calc(100vh - 248px));
+  overflow: auto;
+}
+.catalog-list-shell .std-table thead th {
+  position: sticky;
+  top: 0;
+  background: var(--panel, #fff);
+  z-index: 2;
+  box-shadow: 0 1px 0 var(--line, #dde4ec);
+}
+
+/* ── desde styles/movil.css (capa móvil de esta pantalla) ── */
+@media (max-width: 640px) {
+  /* Un panel que recorta con overflow:hidden convierte cualquier desborde en
+     contenido invisible, sin barra que lo delate. Con las columnas ya
+     colapsadas no debería sobrar nada, pero si algo se pasa es mejor que se
+     vea partido que desaparecido. */
+  .catalog-list-shell { overflow: visible !important; }
+}

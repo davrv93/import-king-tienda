@@ -1,0 +1,612 @@
+// ═══════════════════════════════════════════════════════════════════════════
+// PEDIDOS WHATSAPP — venta por WhatsApp con pago Yape (boticas).
+//
+// El bot arma el pedido en el chat; aquí la caja VALIDA el pago mirando la
+// captura (y lo que la lectura automática extrajo), y al aceptar se crea la
+// venta por el flujo real del POS y el comprobante PDF sale al WhatsApp del
+// cliente. Rechazar avisa al cliente con el motivo.
+// ═══════════════════════════════════════════════════════════════════════════
+
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { apiFetch, asArray, Button, Field, intFmt, Modal, useDialog, useToast } from '../core/shared.jsx';
+import { usePermission } from '../core/permissions.js';
+import { getActiveVertical } from '../verticals/index.js';
+
+const soles = (v) => 'S/ ' + Number(v || 0).toFixed(2);
+const NAVY = '#0d2340';
+
+const ESTADOS = {
+  por_validar: { label: 'Por validar', color: '#c2780a' },
+  pagado:      { label: 'Pagado',      color: '#00a651' },
+  rechazado:   { label: 'Rechazado',   color: '#dc2626' },
+  cancelado:   { label: 'Cancelado',   color: '#64748b' },
+  entregado:   { label: 'Entregado',   color: '#00a651' },
+  armando:     { label: 'Armando pedido', color: '#2b7fd4' },
+  modalidad:   { label: 'Eligiendo entrega', color: '#2b7fd4' },
+  ubicacion:   { label: 'Falta ubicación', color: '#2b7fd4' },
+  comprobante: { label: 'Eligiendo comprobante', color: '#2b7fd4' },
+  doc:         { label: 'Falta documento', color: '#2b7fd4' },
+  pago:        { label: 'Esperando pago', color: '#6d34b8' },
+  web:         { label: 'Tienda web (sin reclamar)', color: '#0369a1' },
+  pago_opcion: { label: 'Eligiendo cómo pagar', color: '#6d34b8' },
+  por_recoger: { label: 'Por recoger (paga en tienda)', color: '#0d9488' },
+  en_camino:   { label: 'En camino', color: '#2b7fd4' },
+  vencido:     { label: 'Vencido sin pago', color: '#64748b' },
+};
+
+// Rubro con tienda web propia (perfumería): los pedidos llegan de la tienda,
+// no del bot. La lista arranca en «por confirmar pago» y se llama Pedidos web.
+const ES_TIENDA = () => getActiveVertical()?.id === 'perfumeria';
+const ESTADOS_TIENDA = { web: { label: 'Por confirmar pago', color: '#c2780a' } };
+const FILTROS_TIENDA = [
+  ['web', 'Por confirmar'],
+  ['pagado', 'Pagados'],
+  ['en_camino', 'En camino'],
+  ['entregado', 'Entregados'],
+  ['vencido', 'Vencidos'],
+  ['rechazado', 'Rechazados'],
+  ['', 'Todos'],
+];
+const PAGO = { yape: 'Yape', plin: 'Plin', transferencia: 'Transferencia', efectivo: 'Efectivo' };
+
+function ChipEstado({ estado }) {
+  const e = (ES_TIENDA() && ESTADOS_TIENDA[estado]) || ESTADOS[estado] || { label: estado, color: '#64748b' };
+  return (
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 11.5, fontWeight: 700, color: e.color, whiteSpace: 'nowrap' }}>
+      <span style={{ width: 7, height: 7, borderRadius: 999, background: e.color }} />{e.label}
+    </span>
+  );
+}
+
+const FILTROS = [
+  ['por_validar', 'Por validar'],
+  ['por_recoger', 'Por recoger'],
+  ['en_curso', 'En el chat'],
+  ['pagado', 'Pagados'],
+  ['rechazado', 'Rechazados'],
+  ['', 'Todos'],
+];
+
+export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
+  const ft = useToast();
+  const aviso = toastProp || ft?.toast || (() => {});
+  const { dialog, dialogEl } = useDialog();
+
+  const esTienda = ES_TIENDA();
+  const filtros = esTienda ? FILTROS_TIENDA : FILTROS;
+  const [filtro, setFiltro] = useState(esTienda ? 'web' : 'por_validar');
+  const [items, setItems] = useState([]);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
+  const [lastPage, setLastPage] = useState(1);
+  const [porValidar, setPorValidar] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [sinTabla, setSinTabla] = useState(false);
+
+  const [detalle, setDetalle] = useState(null);   // pedido abierto en el modal
+  const [cargandoDet, setCargandoDet] = useState(false);
+  const [accionando, setAccionando] = useState(false);
+
+  const [config, setConfig] = useState(null);
+  const [trackId, setTrackId] = useState(null);    // pedido con el panel de seguimiento abierto
+  const [tracking, setTracking] = useState(null);
+  const [confAbierta, setConfAbierta] = useState(false);
+  const [confGuardando, setConfGuardando] = useState(false);
+
+  const cargar = useCallback(async (pagina = 1) => {
+    setLoading(true);
+    try {
+      const qs = new URLSearchParams({ page: String(pagina), per_page: '25' });
+      if (filtro) qs.set('estado', filtro);
+      const r = await apiFetch(`/botica/wa-pedidos?${qs}`);
+      setItems(asArray(r?.items)); setTotal(r?.total || 0);
+      setPage(r?.page || 1); setLastPage(r?.last_page || 1);
+      setPorValidar(r?.por_validar || 0);
+      setSinTabla(!!r?.sin_tabla);
+    } catch (e) { aviso(e.message || 'No se pudo cargar los pedidos.', 'danger'); }
+    finally { setLoading(false); }
+  }, [filtro, aviso]);
+
+  useEffect(() => { cargar(1); }, [cargar]);
+
+  // El «timbre» del módulo: refresco suave para que un pedido nuevo aparezca
+  // sin que nadie tenga que estar dándole a Actualizar.
+  useEffect(() => {
+    const t = setInterval(() => { cargar(page); }, 60000);
+    return () => clearInterval(t);
+  }, [cargar, page]);
+
+  useEffect(() => {
+    apiFetch('/botica/wa-pedidos/config').then(setConfig).catch(() => {});
+  }, []);
+
+  const abrirDetalle = async (id) => {
+    setCargandoDet(true); setDetalle({ id });
+    try { setDetalle(await apiFetch(`/botica/wa-pedidos/${id}`)); }
+    catch (e) { aviso(e.message || 'No se pudo abrir el pedido.', 'danger'); setDetalle(null); }
+    finally { setCargandoDet(false); }
+  };
+
+  const waCan = usePermission(currentUser).can;
+  const aceptar = async () => {
+    if (! waCan('wa:validar')) { aviso('Tu rol no puede aceptar pedidos (wa:validar).', 'warning'); return; }
+    const p = detalle;
+    const cuadra = p.yape_monto != null && Math.abs(p.yape_monto - p.total) < 0.1;
+    const ok = await dialog.confirm({
+      title: '¿Confirmar el pago y registrar la venta?',
+      text: p.estado === 'web'
+        ? `Se creará la venta (${etiquetaComprobante(p.comprobante_tipo)}) por ${soles(p.total)} con pago ${PAGO[p.pago_metodo] || 'Yape'}. Confírmalo solo si ya ves el dinero en tu cuenta o en caja.`
+        : `Se creará la venta (${etiquetaComprobante(p.comprobante_tipo)}) por ${soles(p.total)} con pago Yape y el comprobante saldrá al WhatsApp del cliente.${cuadra ? '' : ' Ojo: el monto de la captura no cuadra con el pedido.'}`,
+    });
+    if (!ok) return;
+    setAccionando(true);
+    try {
+      const r = await apiFetch(`/botica/wa-pedidos/${p.id}/validar`, { method: 'POST', body: { accion: 'aceptar' } });
+      const comp = r?.comprobante;
+      const desp = r?.despacho;
+      let msj = comp?.ok ? `Venta registrada y comprobante enviado al +${p.numero}.`
+        : `Venta registrada. ${comp?.message || 'El comprobante no se pudo enviar; reenvíalo desde Ventas.'}`;
+      if (desp?.auto) msj += ` Repartidor asignado solo: ${desp.repartidor}.`;
+      else if (desp && !desp.auto) msj += ` ${desp.motivo}`;
+      aviso(msj, comp?.ok ? 'success' : 'warning');
+      setDetalle(null); cargar(page);
+      if (desp?.auto) setTrackId(p.id);
+    } catch (e) { aviso(e.message || 'No se pudo aceptar el pedido.', 'danger'); }
+    finally { setAccionando(false); }
+  };
+
+  const rechazar = async () => {
+    if (! waCan('wa:rechazar')) { aviso('Tu rol no puede rechazar pedidos (wa:rechazar).', 'warning'); return; }
+    const motivo = await dialog.prompt({
+      title: 'Rechazar el pedido',
+      label: 'Motivo (el cliente lo verá en su WhatsApp)',
+      placeholder: 'No se encontró el pago con ese monto…',
+    });
+    if (motivo === null) return;
+    setAccionando(true);
+    try {
+      await apiFetch(`/botica/wa-pedidos/${detalle.id}/validar`, { method: 'POST', body: { accion: 'rechazar', motivo } });
+      aviso('Pedido rechazado; el cliente fue avisado.', 'success');
+      setDetalle(null); cargar(page);
+    } catch (e) { aviso(e.message || 'No se pudo rechazar.', 'danger'); }
+    finally { setAccionando(false); }
+  };
+
+  // ── Fase 2: despacho y seguimiento ──
+  const despachar = async (pedido) => {
+    if (! waCan('wa:despachar')) { aviso('Tu rol no puede despachar (wa:despachar).', 'warning'); return; }
+    const numero = await dialog.prompt({
+      title: `Enviar delivery — ${pedido.codigo || `WA-${pedido.id}`}`,
+      label: 'WhatsApp del repartidor (9 dígitos o con 51)',
+      placeholder: '999888777',
+    });
+    if (numero === null || !numero.trim()) return;
+    try {
+      await apiFetch(`/botica/wa-pedidos/${pedido.id}/despachar`, { method: 'POST', body: { numero } });
+      aviso('Delivery en camino: el repartidor recibió la entrega y la petición de ubicación.', 'success');
+      setDetalle(null); cargar(page); setTrackId(pedido.id);
+    } catch (e) { aviso(e.message || 'No se pudo despachar.', 'danger'); }
+  };
+
+  const cobrar = async (pedido) => {
+    if (! waCan('wa:cobrar')) { aviso('Tu rol no puede cobrar pedidos (wa:cobrar).', 'warning'); return; }
+    const metodo = await dialog.prompt({
+      title: `Cobrar y entregar — ${pedido.codigo || `WA-${pedido.id}`} · ${soles(pedido.total)}`,
+      label: 'Método de pago: efectivo, yape, plin, tarjeta o transferencia',
+      placeholder: 'efectivo',
+    });
+    if (metodo === null) return;
+    try {
+      const r = await apiFetch(`/botica/wa-pedidos/${pedido.id}/cobrar`, { method: 'POST', body: { metodo: metodo.trim() || 'efectivo' } });
+      aviso(r?.comprobante?.ok
+        ? 'Cobrado y entregado; el comprobante salió al WhatsApp del cliente.'
+        : `Cobrado y entregado. ${r?.comprobante?.message || ''}`, 'success');
+      setDetalle(null); cargar(page);
+    } catch (e) { aviso(e.message || 'No se pudo cobrar.', 'danger'); }
+  };
+
+  const marcarEntregado = async (id) => {
+    const ok = await dialog.confirm({ title: '¿Marcar como entregado?', text: 'El cliente recibirá la confirmación por WhatsApp.' });
+    if (!ok) return;
+    try {
+      await apiFetch(`/botica/wa-pedidos/${id}/entregado`, { method: 'POST', body: {} });
+      aviso('Pedido entregado.', 'success');
+      setTrackId(null); setDetalle(null); cargar(page);
+    } catch (e) { aviso(e.message || 'No se pudo marcar.', 'danger'); }
+  };
+
+  const avisarEta = async (id) => {
+    try {
+      const r = await apiFetch(`/botica/wa-pedidos/${id}/avisar-eta`, { method: 'POST', body: {} });
+      aviso(`Cliente avisado: ~${r?.eta?.min} min.`, 'success');
+    } catch (e) { aviso(e.message || 'No se pudo avisar.', 'danger'); }
+  };
+
+  // El monitoreo: el panel refresca posiciones, ruta y ETA cada 12 segundos.
+  useEffect(() => {
+    if (!trackId) { setTracking(null); return undefined; }
+    let vivo = true;
+    const tirar = () => apiFetch(`/botica/wa-pedidos/${trackId}/tracking`)
+      .then((r) => { if (vivo) setTracking(r); })
+      .catch(() => {});
+    tirar();
+    const t = setInterval(tirar, 12000);
+    return () => { vivo = false; clearInterval(t); };
+  }, [trackId]);
+
+  const guardarConfig = async (cambios) => {
+    setConfGuardando(true);
+    try {
+      setConfig(await apiFetch('/botica/wa-pedidos/config', { method: 'POST', body: cambios }));
+      aviso('Configuración guardada.', 'success');
+    } catch (e) { aviso(e.message || 'No se pudo guardar.', 'danger'); }
+    finally { setConfGuardando(false); }
+  };
+
+  const p = detalle;
+  const cuadra = p && p.yape_monto != null && p.total != null ? Math.abs(p.yape_monto - p.total) < 0.1 : null;
+
+  return (
+    <section className="panel span-12">
+      {dialogEl}
+
+      {/* ── Cabecera ── */}
+      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 14, flexWrap: 'wrap', marginBottom: 12 }}>
+        <div style={{ minWidth: 0, flex: '1 1 260px' }}>
+          <h2 style={{ borderLeft: `4px solid ${NAVY}`, paddingLeft: 9, margin: 0, fontSize: 18 }}>{esTienda ? 'Pedidos web' : 'Pedidos WhatsApp'}</h2>
+          <p className="muted" style={{ margin: '3px 0 0 13px', fontSize: 12.5 }}>
+            {esTienda
+              ? 'Cada compra de la tienda llega con su número de orden. Confirma el pago y se emite la nota de venta, boleta o factura que pidió el cliente.'
+              : 'El bot arma el pedido y recibe el Yape; aquí confirmas que el dinero llegó y sale el comprobante.'}
+          </p>
+        </div>
+        <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+          {!esTienda && <Button size="sm" onClick={() => setConfAbierta(true)}>Configuración</Button>}
+          <Button size="sm" onClick={() => cargar(page)} disabled={loading}>{loading ? '…' : 'Actualizar'}</Button>
+        </div>
+      </div>
+
+      {config && !config.enabled && !esTienda && (
+        <div style={{ border: '1.5px solid #c2780a', background: 'rgba(224,161,9,.07)', borderRadius: 10, padding: '10px 14px', marginBottom: 12, display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+          <span style={{ fontSize: 12.5 }}><strong>El canal está apagado:</strong> los clientes aún no reciben el menú de pedidos.</span>
+          <span style={{ flex: 1 }} />
+          <Button size="sm" variant="primary" onClick={() => guardarConfig({ enabled: true })} disabled={confGuardando || !config.yape}>
+            {config.yape ? 'Encender' : 'Configura el Yape primero'}
+          </Button>
+        </div>
+      )}
+      {sinTabla && (
+        <div style={{ border: '1.5px solid #dc2626', background: 'rgba(220,38,38,.06)', borderRadius: 10, padding: '10px 14px', marginBottom: 12, fontSize: 12.5 }}>
+          El módulo aún no está instalado en esta instancia (falta la migración de la tabla de pedidos).
+        </div>
+      )}
+
+      {/* ── Filtros ── */}
+      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', marginBottom: 10 }}>
+        {filtros.map(([k, label]) => (
+          <button key={k || 'todos'} type="button" className={`pos-sale-chip ${filtro === k ? 'active' : ''}`} onClick={() => setFiltro(k)}>
+            {label}{k === 'por_validar' && porValidar ? ` · ${intFmt(porValidar)}` : ''}
+          </button>
+        ))}
+        <span style={{ flex: 1 }} />
+        <span className="muted" style={{ fontSize: 12, fontVariantNumeric: 'tabular-nums' }}>{intFmt(total)} pedidos</span>
+      </div>
+
+      {/* ── Lista ── */}
+      {loading ? (
+        <p className="muted" style={{ padding: 18 }}>Cargando pedidos…</p>
+      ) : items.length === 0 ? (
+        <div style={{ border: '1px dashed var(--line,#dde4ec)', borderRadius: 12, padding: '26px 20px', textAlign: 'center' }}>
+          <strong style={{ fontSize: 13.5 }}>{filtro === 'por_validar' || filtro === 'web' ? 'Nada por confirmar' : 'Sin pedidos en este filtro'}</strong>
+          <p className="muted" style={{ margin: '6px 0 0', fontSize: 12.5 }}>
+            {esTienda ? 'Cuando un cliente confirme una compra en la tienda web, aparece aquí con su número de orden.' : config?.enabled
+              ? 'Cuando un cliente mande la captura de su Yape, el pedido aparecerá aquí y te llegará el aviso por WhatsApp.'
+              : 'Enciende el canal en Configuración para que los clientes puedan pedir por WhatsApp.'}
+          </p>
+        </div>
+      ) : (
+        <div style={{ overflowX: 'auto' }}>
+          <table className="std-table" style={{ minWidth: 780 }}>
+            <thead>
+              <tr>
+                <th>Pedido</th><th>Cliente</th><th>Productos</th>
+                <th style={{ textAlign: 'right' }}>Total</th>
+                <th>Entrega</th>{esTienda && <th>Pago</th>}<th>Comprobante</th><th>Estado</th><th style={{ width: 170 }}></th>
+              </tr>
+            </thead>
+            <tbody>
+              {items.map((x) => (
+                <tr key={x.id} style={x.estado === 'por_validar' || (esTienda && x.estado === 'web') ? { background: 'var(--warning-bg)' } : undefined}>
+                  <td>
+                    <strong style={{ fontFamily: 'ui-monospace, Menlo, monospace', fontSize: 12.5 }}>{x.codigo}</strong>
+                    <div className="muted" style={{ fontSize: 11 }}>{(x.creado_at || '').slice(0, 16).replace('T', ' ')}</div>
+                  </td>
+                  <td>
+                    {x.nombre || <span className="muted">Sin nombre</span>}
+                    <div className="muted" style={{ fontSize: 11, fontVariantNumeric: 'tabular-nums' }}>+{x.numero}</div>
+                  </td>
+                  <td style={{ fontVariantNumeric: 'tabular-nums' }}>{intFmt((x.items || []).length)}</td>
+                  <td style={{ textAlign: 'right', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{x.total != null ? soles(x.total) : '—'}</td>
+                  <td>{x.modalidad === 'delivery' ? 'Delivery' : x.modalidad === 'recojo' ? 'Recojo' : <span className="muted">—</span>}</td>
+                  {esTienda && <td>{PAGO[x.pago_metodo] || <span className="muted">—</span>}</td>}
+                  <td>{etiquetaComprobante(x.comprobante_tipo) || <span className="muted">—</span>}</td>
+                  <td><ChipEstado estado={x.estado} /></td>
+                  <td>
+                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                      <Button size="sm" variant={x.estado === 'por_validar' || (esTienda && x.estado === 'web') ? 'primary' : undefined} onClick={() => abrirDetalle(x.id)}>
+                        {x.estado === 'por_validar' || (esTienda && x.estado === 'web') ? 'Confirmar pago' : 'Ver'}
+                      </Button>
+                      {x.estado === 'pagado' && x.modalidad === 'delivery' && (
+                        <Button size="sm" variant="primary" onClick={() => despachar(x)}>Enviar delivery</Button>
+                      )}
+                      {x.estado === 'pagado' && x.modalidad === 'recojo' && (
+                        <Button size="sm" variant="primary" onClick={() => marcarEntregado(x.id)}>Recogido</Button>
+                      )}
+                      {x.estado === 'por_recoger' && (
+                        <Button size="sm" variant="primary" onClick={() => cobrar(x)}>Cobrar y entregar</Button>
+                      )}
+                      {x.estado === 'en_camino' && (
+                        <Button size="sm" variant="primary" onClick={() => setTrackId(x.id)}>Seguimiento</Button>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {lastPage > 1 && (
+        <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginTop: 10 }}>
+          <Button size="sm" onClick={() => cargar(page - 1)} disabled={page <= 1}>‹ Anterior</Button>
+          <span style={{ fontSize: 12, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{page} / {lastPage}</span>
+          <Button size="sm" onClick={() => cargar(page + 1)} disabled={page >= lastPage}>Siguiente ›</Button>
+        </div>
+      )}
+
+      {/* ── Detalle / validación ── */}
+      <Modal open={!!p} width="lg" title={p ? `Pedido ${p.codigo || `WA-${p.id}`}` : ''} onClose={accionando ? undefined : () => setDetalle(null)}
+        footer={p && (p.estado === 'por_validar' || (esTienda && p.estado === 'web')) ? (
+          <>
+            <Button onClick={rechazar} disabled={accionando}>Rechazar</Button>
+            <Button variant="primary" onClick={aceptar} disabled={accionando}>
+              {accionando ? 'Procesando…' : 'Aceptar: el dinero llegó'}
+            </Button>
+          </>
+        ) : p && p.estado === 'pagado' && p.modalidad === 'delivery' ? (
+          <Button variant="primary" onClick={() => despachar(p)}>Enviar delivery</Button>
+        ) : p && p.estado === 'pagado' && p.modalidad === 'recojo' ? (
+          <Button variant="primary" onClick={() => marcarEntregado(p.id)}>Recogido: entregar en tienda</Button>
+        ) : p && p.estado === 'por_recoger' ? (
+          <Button variant="primary" onClick={() => cobrar(p)}>Cobrar y entregar</Button>
+        ) : p && p.estado === 'en_camino' ? (
+          <Button variant="primary" onClick={() => { setDetalle(null); setTrackId(p.id); }}>Ver seguimiento</Button>
+        ) : null}>
+        {cargandoDet || !p?.estado ? <p className="muted">Cargando…</p> : (
+          <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(200px, 260px)', gap: 16 }}>
+            <div style={{ minWidth: 0, overflowX: 'auto' }}>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 10 }}>
+                <ChipEstado estado={p.estado} />
+                <span className="muted" style={{ fontSize: 12 }}>+{p.numero}{p.nombre ? ` · ${p.nombre}` : ''}{p.email ? ` · ${p.email}` : ''}</span>
+              </div>
+
+              <table className="std-table">
+                <thead><tr><th>Producto</th><th style={{ textAlign: 'right' }}>Cant.</th><th style={{ textAlign: 'right' }}>Subtotal</th></tr></thead>
+                <tbody>
+                  {(p.items || []).map((it, i) => (
+                    <tr key={i}>
+                      <td>{it.nombre}{it.sin_stock ? <span style={{ color: '#c2780a', fontSize: 11, fontWeight: 700 }}> · confirmar stock</span> : null}</td>
+                      <td style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{it.qty}</td>
+                      <td style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{soles(it.subtotal)}</td>
+                    </tr>
+                  ))}
+                  <tr style={{ fontWeight: 800 }}>
+                    <td colSpan={2}>Total</td>
+                    <td style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{soles(p.total)}</td>
+                  </tr>
+                </tbody>
+              </table>
+              {(p.no_encontrados || []).length > 0 && (
+                <p className="muted" style={{ fontSize: 11.5, marginTop: 6 }}>El cliente también pidió (sin match en el catálogo): {p.no_encontrados.join(' · ')}</p>
+              )}
+
+              <div style={{ display: 'grid', gap: 5, marginTop: 12, fontSize: 12.5 }}>
+                <div><strong>Entrega:</strong> {p.modalidad === 'delivery' ? 'Delivery' : 'Recojo en tienda'}
+                  {p.lat != null && (
+                    <> · <a href={`https://maps.google.com/?q=${p.lat},${p.lng}`} target="_blank" rel="noreferrer">ver ubicación en el mapa</a></>
+                  )}
+                  {p.direccion_texto && <span className="muted"> · {p.direccion_texto}</span>}
+                </div>
+                <div><strong>Comprobante:</strong> {etiquetaComprobante(p.comprobante_tipo)}{p.doc_cliente ? ` · ${p.comprobante_tipo === 'factura' ? 'RUC' : 'DNI'} ${p.doc_cliente}` : ''}</div>
+                {p.sale_id && <div><strong>Venta:</strong> #{p.sale_id} (registrada)</div>}
+                {p.rechazo_motivo && <div style={{ color: '#dc2626' }}><strong>Rechazo:</strong> {p.rechazo_motivo}</div>}
+              </div>
+            </div>
+
+            {/* Captura del Yape + lo que leyó la visión */}
+            <div>
+              <strong style={{ fontSize: 12.5 }}>{p.origen === 'web' ? 'Pago declarado' : 'Captura del pago'}</strong>
+              {p.origen === 'web' && !p.captura ? (
+                <div style={{ marginTop: 6, border: '1.5px solid var(--warning-border)', background: 'var(--warning-bg)', borderRadius: 10, padding: '9px 11px', fontSize: 12.5 }}>
+                  <strong>{PAGO[p.pago_metodo] || 'Sin elegir'}</strong> por {soles(p.total)}
+                  <div className="muted" style={{ marginTop: 4 }}>El cliente lo eligió en la tienda web; no hay captura. Revisa tu app o la caja antes de confirmar.</div>
+                </div>
+              ) : p.captura ? (
+                <a href={p.captura} target="_blank" rel="noreferrer" title="Abrir en grande">
+                  <img src={p.captura} alt="Captura del Yape" style={{ width: '100%', borderRadius: 10, border: '1px solid var(--line,#dde4ec)', marginTop: 6 }} />
+                </a>
+              ) : (
+                <p className="muted" style={{ fontSize: 12, marginTop: 6 }}>{p.captura_error || 'Aún no hay captura.'}</p>
+              )}
+              {p.yape_monto != null && (
+                <div style={{ marginTop: 8, border: `1.5px solid ${cuadra ? 'rgba(0,166,81,.5)' : 'rgba(220,38,38,.5)'}`, borderRadius: 10, padding: '8px 11px', fontSize: 12 }}>
+                  <div style={{ fontWeight: 800, color: cuadra ? '#00a651' : '#dc2626' }}>
+                    Lectura: {soles(p.yape_monto)} {cuadra ? '· cuadra con el pedido' : `· NO cuadra (pedido ${soles(p.total)})`}
+                  </div>
+                  {p.yape_nombre && <div className="muted">A nombre de: {p.yape_nombre}</div>}
+                  {p.yape_operacion && <div className="muted">Operación: {p.yape_operacion}</div>}
+                  {p.yape_fecha && <div className="muted">Fecha: {p.yape_fecha}</div>}
+                  <div className="muted" style={{ marginTop: 4 }}>La lectura es automática: confirma contra tu app de Yape antes de aceptar.</div>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      {/* ── Seguimiento del delivery ── */}
+      <Modal open={!!trackId} width="lg" title={trackId ? `Seguimiento — ${items.find((x) => x.id === trackId)?.codigo || `WA-${trackId}`}` : ''} onClose={() => setTrackId(null)}
+        footer={<>
+          <Button onClick={() => avisarEta(trackId)} disabled={!tracking?.eta}>Avisar tiempo al cliente</Button>
+          <Button variant="primary" onClick={() => marcarEntregado(trackId)}>Marcar entregado</Button>
+        </>}>
+        {!tracking ? <p className="muted">Cargando seguimiento…</p> : (
+          <div style={{ display: 'grid', gap: 10 }}>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+              {tracking.eta ? (
+                <span style={{ fontSize: 15, fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>
+                  ~{tracking.eta.min} min <span className="muted" style={{ fontSize: 12, fontWeight: 600 }}>· {tracking.eta.km} km por recorrer</span>
+                </span>
+              ) : (
+                <span className="muted" style={{ fontSize: 12.5 }}>
+                  {tracking.delivery?.lat == null
+                    ? 'Esperando que el repartidor comparta su ubicación…'
+                    : 'Falta la ubicación del cliente para calcular el tiempo.'}
+                </span>
+              )}
+              <span style={{ flex: 1 }} />
+              {tracking.delivery?.hace_seg != null && (
+                <span style={{ fontSize: 11.5, fontWeight: 700, color: tracking.delivery.hace_seg > 180 ? '#c2780a' : '#00a651' }}>
+                  Repartidor actualizado hace {tracking.delivery.hace_seg < 60 ? `${tracking.delivery.hace_seg} s` : `${Math.round(tracking.delivery.hace_seg / 60)} min`}
+                </span>
+              )}
+            </div>
+            {tracking.mapa_b64 ? (
+              <img src={`data:image/png;base64,${tracking.mapa_b64}`} alt="Mapa del delivery"
+                style={{ width: '100%', borderRadius: 10, border: '1px solid var(--line,#dde4ec)' }} />
+            ) : (
+              <div style={{ border: '1px dashed var(--line,#dde4ec)', borderRadius: 10, padding: '26px 16px', textAlign: 'center', fontSize: 12.5 }} className="muted">
+                El mapa aparecerá cuando haya al menos una ubicación (cliente o repartidor).
+              </div>
+            )}
+            {tracking.link_publico && (
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center', border: '1px solid var(--line,#dde4ec)', borderRadius: 10, padding: '8px 11px' }}>
+                <div style={{ minWidth: 0, flex: 1 }}>
+                  <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: '.05em', textTransform: 'uppercase', color: 'var(--muted,#64748b)' }}>Enlace de seguimiento del cliente</div>
+                  <div style={{ fontSize: 11.5, fontFamily: 'ui-monospace, Menlo, monospace', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{tracking.link_publico}</div>
+                </div>
+                <Button size="sm" onClick={() => {
+                  try { navigator.clipboard.writeText(tracking.link_publico); aviso('Enlace copiado.', 'success'); }
+                  catch (e) { aviso('No se pudo copiar; selecciónalo a mano.', 'warning'); }
+                }}>Copiar</Button>
+              </div>
+            )}
+            <p className="muted" style={{ margin: 0, fontSize: 11.5 }}>
+              Azul = cliente · Rojo = repartidor · la ruta y el tiempo se recalculan cada 12 segundos.
+              El cliente recibe este mismo mapa en su enlace (se le envía solo al despachar) y el
+              tiempo estimado cuando tocas «Avisar tiempo».
+            </p>
+          </div>
+        )}
+      </Modal>
+
+      {/* ── Configuración: todo el canal en una sola pantalla ── */}
+      <Modal open={confAbierta} width="lg" title="Venta por WhatsApp — configuración" onClose={confGuardando ? undefined : () => setConfAbierta(false)}
+        footer={<Button onClick={() => setConfAbierta(false)} disabled={confGuardando}>Cerrar</Button>}>
+        {!config ? <p className="muted">Cargando…</p> : (
+          <div style={{ display: 'grid', gap: 14 }}>
+            {/* Semáforo del canal: qué está listo y qué falta, de un vistazo */}
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <EstadoChip ok={config.enabled} okTxt="Canal encendido" malTxt="Canal apagado" />
+              <EstadoChip ok={config.whatsapp_ok} okTxt="WhatsApp vinculado" malTxt="WhatsApp sin vincular" />
+              <EstadoChip ok={!!config.yape} okTxt="Yape configurado" malTxt="Falta el Yape" />
+              <EstadoChip ok={config.maps_ok} okTxt="Mapa y tiempo estimado activos" malTxt="Mapa sin configurar" />
+            </div>
+
+            {/* 1 · Canal */}
+            <div style={{ border: '1px solid var(--line,#dde4ec)', borderRadius: 12, padding: '12px 14px', display: 'grid', gap: 8 }}>
+              <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+                <strong style={{ fontSize: 13 }}>1 · Canal de pedidos</strong>
+                <span style={{ flex: 1 }} />
+                <Button size="sm" variant={config.enabled ? undefined : 'primary'}
+                  onClick={() => guardarConfig({ enabled: !config.enabled })} disabled={confGuardando || (!config.enabled && !config.yape)}>
+                  {config.enabled ? 'Apagar' : 'Encender'}
+                </Button>
+              </div>
+              <p className="muted" style={{ margin: 0, fontSize: 12 }}>
+                Encendido, cualquier cliente que escriba al WhatsApp de la botica recibe el menú de
+                pedidos. El titular conserva su asistente de gerencia aparte, y apagar el canal no
+                borra los pedidos ya registrados.
+              </p>
+              {!config.whatsapp_ok && (
+                <p style={{ margin: 0, fontSize: 12, color: '#c2780a', fontWeight: 600 }}>
+                  El WhatsApp de la botica no está vinculado: el bot no podrá responder. Vincúlalo en
+                  «Avisos por WhatsApp» (código QR) y vuelve aquí.
+                </p>
+              )}
+            </div>
+
+            {/* 2 · Cobro */}
+            <div style={{ border: '1px solid var(--line,#dde4ec)', borderRadius: 12, padding: '12px 14px', display: 'grid', gap: 10 }}>
+              <strong style={{ fontSize: 13 }}>2 · Cobro con Yape</strong>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 10 }}>
+                <ConfigCampo label="Número de Yape (donde paga el cliente)" valor={config.yape} placeholder="999888777"
+                  onGuardar={(v) => guardarConfig({ yape: v })} guardando={confGuardando} />
+                <ConfigCampo label="Titular (aparece en el mensaje de pago)" valor={config.yape_nombre} placeholder="Botica Lima S.A.C."
+                  onGuardar={(v) => guardarConfig({ yape_nombre: v })} guardando={confGuardando} />
+              </div>
+              <p className="muted" style={{ margin: 0, fontSize: 12 }}>
+                La captura que manda el cliente se lee sola (monto, titular, operación) y se compara
+                contra el pedido; la validación final siempre la hace tu equipo en esta pantalla.
+              </p>
+            </div>
+
+            {/* 3 · Delivery y seguimiento */}
+            <div style={{ border: '1px solid var(--line,#dde4ec)', borderRadius: 12, padding: '12px 14px', display: 'grid', gap: 8 }}>
+              <strong style={{ fontSize: 13 }}>3 · Delivery y seguimiento</strong>
+              <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12, color: 'var(--text-2,#475569)', display: 'grid', gap: 5 }}>
+                <li>Al despachar, el repartidor recibe el punto de entrega y la petición de compartir su ubicación; con «entregado» cierra el pedido él mismo.</li>
+                <li>El cliente recibe automáticamente su <b>enlace de seguimiento en vivo</b> (mapa + tiempo estimado, se actualiza solo). No requiere configuración.</li>
+                <li>«Avisar tiempo al cliente» le manda el estimado del momento con el mismo enlace.</li>
+              </ul>
+              {!config.maps_ok && (
+                <p style={{ margin: 0, fontSize: 12, color: '#c2780a', fontWeight: 600 }}>
+                  Falta la llave de Google Maps en el servidor: el seguimiento funcionará sin mapa ni
+                  tiempo estimado hasta configurarla.
+                </p>
+              )}
+            </div>
+          </div>
+        )}
+      </Modal>
+    </section>
+  );
+}
+
+function EstadoChip({ ok, okTxt, malTxt }) {
+  return (
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 11.5, fontWeight: 700, borderRadius: 999, padding: '3px 11px',
+      color: ok ? '#00a651' : '#c2780a', background: ok ? 'rgba(0,166,81,.09)' : 'rgba(224,161,9,.1)' }}>
+      <span style={{ width: 7, height: 7, borderRadius: 999, background: ok ? '#00a651' : '#c2780a' }} />
+      {ok ? okTxt : malTxt}
+    </span>
+  );
+}
+
+function etiquetaComprobante(t) {
+  return t === 'boleta' ? 'Boleta' : t === 'factura' ? 'Factura' : t === 'nota' ? 'Ticket de venta' : t || '';
+}
+
+function ConfigCampo({ label, valor, placeholder, onGuardar, guardando }) {
+  const [v, setV] = useState(valor || '');
+  useEffect(() => { setV(valor || ''); }, [valor]);
+  return (
+    <Field label={label}>
+      <div style={{ display: 'flex', gap: 8 }}>
+        <input value={v} onChange={(e) => setV(e.target.value)} placeholder={placeholder} style={{ flex: 1 }} />
+        <Button size="sm" onClick={() => onGuardar(v)} disabled={guardando || v === (valor || '')}>Guardar</Button>
+      </div>
+    </Field>
+  );
+}

@@ -1,0 +1,92 @@
+/* ════════════════════════════════════════════════════════════════════════════
+ * spreadsheet-import-modal.css — estilos propios de components/imports/SpreadsheetImportModal.jsx
+ *
+ * Reglas sacadas de la hoja global (styles.css y la capa móvil) sin cambiar un
+ * solo valor: solo las usa esta pantalla, así que viajan en su chunk y no en la
+ * entrada. Las importa components/imports/SpreadsheetImportModal.jsx; Vite las inyecta DESPUÉS de la hoja global.
+ *
+ * Por eso aquí solo vive lo que no empata en especificidad con una regla
+ * posterior del shell (capa móvil, densidad, composición, temas): eso se queda
+ * en styles.css para que la cascada no cambie.
+ * ════════════════════════════════════════════════════════════════════════════ */
+
+/* ── desde styles.css ── */
+.spreadsheet-import-modal {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  overflow-x: hidden;
+}
+.spreadsheet-import-note,
+.spreadsheet-errors,
+.spreadsheet-columns,
+.spreadsheet-preview,
+.spreadsheet-result {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel-2);
+  padding: 12px;
+}
+.spreadsheet-import-notes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.spreadsheet-dropzone {
+  border: 1.5px dashed var(--line);
+  border-radius: 16px;
+  background: var(--panel);
+  padding: 22px 16px;
+  text-align: center;
+  cursor: pointer;
+  display: grid;
+  gap: 4px;
+}
+.spreadsheet-dropzone.drag-over {
+  border-color: var(--primary);
+  background: var(--primary-bg);
+}
+.spreadsheet-preview-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+  color: var(--muted);
+}
+.spreadsheet-template-table,
+.spreadsheet-preview-table {
+  overflow-x: auto;
+}
+.spreadsheet-template-table table,
+.spreadsheet-preview-table table {
+  min-width: 100%;
+  width: max-content;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.spreadsheet-result {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.spreadsheet-result div {
+  padding: 10px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid var(--line);
+  text-align: center;
+}
+.spreadsheet-errors {
+  display: grid;
+  gap: 8px;
+}
+.spreadsheet-errors > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(255, 99, 71, 0.08);
+  border: 1px solid rgba(255, 99, 71, 0.24);
+  color: var(--text);
+}

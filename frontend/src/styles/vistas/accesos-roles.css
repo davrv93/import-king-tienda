@@ -1,0 +1,104 @@
+/* ════════════════════════════════════════════════════════════════════════════
+ * accesos-roles.css — estilos propios de views/AccesosRolesView.jsx
+ *
+ * Reglas sacadas de la hoja global (styles.css y la capa móvil) sin cambiar un
+ * solo valor: solo las usa esta pantalla, así que viajan en su chunk y no en la
+ * entrada. Las importa views/AccesosRolesView.jsx; Vite las inyecta DESPUÉS de la hoja global.
+ *
+ * Por eso aquí solo vive lo que no empata en especificidad con una regla
+ * posterior del shell (capa móvil, densidad, composición, temas): eso se queda
+ * en styles.css para que la cascada no cambie.
+ * ════════════════════════════════════════════════════════════════════════════ */
+
+/* ── desde styles.css ── */
+.diagnostic-med-row.is-selected {
+  border-color: var(--primary, #0f766e);
+  background: rgba(15, 118, 110, 0.08);
+}
+.semantic-med-row.is-selected {
+  border-color: var(--primary, #0f766e);
+  background: rgba(11, 132, 122, 0.08);
+}
+.accesses-roles-view { width: 100%; min-width: 0; }
+.accesses-roles-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 12px;
+}
+.accesses-roles-toolbar p { margin: 2px 0 0; color: var(--muted); font-size: 12px; }
+.accesses-roles-subtabs { display: inline-flex; gap: 4px; }
+.accesses-roles-grid {
+  display: grid;
+  grid-template-columns: minmax(205px, .7fr) minmax(260px, .95fr) minmax(360px, 1.65fr);
+  /* Las tres columnas comparten una altura de trabajo: el contenido largo
+     no estira la página ni deja al editor de acciones fuera de vista. */
+  align-items: stretch;
+  height: clamp(430px, calc(100dvh - 270px), 720px);
+  gap: 12px;
+}
+.accesses-roles-panel {
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+}
+.accesses-roles-panel-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 1px 3px 6px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.role-picker-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 35px;
+  padding: 6px 8px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.role-picker-item:hover { background: var(--panel-2); }
+.role-picker-item.is-selected { border-color: var(--role-color); background: var(--role-bg); }
+.role-picker-item.is-inactive { opacity: .58; }
+.role-picker-switch { position: relative; flex: 0 0 32px; width: 32px; height: 18px; }
+.role-picker-switch input:disabled { cursor: not-allowed; }
+.role-picker-switch > span { position: absolute; inset: 0; border-radius: 999px; background: var(--line); pointer-events: none; }
+.role-picker-switch > span::after { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(15, 23, 42, .25); transition: transform .15s; }
+.role-picker-switch input:checked + span { background: var(--primary); }
+.role-picker-switch input:checked + span::after { transform: translateX(14px); }
+.role-picker-switch input:focus-visible + span { outline: 2px solid var(--primary); outline-offset: 2px; }
+@media (max-width: 760px) {
+  .accesses-roles-toolbar { align-items: flex-start; }
+  .accesses-roles-toolbar { display: grid; }
+  .accesses-roles-subtabs { width: 100%; }
+  .accesses-roles-grid { grid-template-columns: 1fr; height: auto; }
+  .accesses-roles-panel { padding: 9px; max-height: none; }
+}
+
+/* ── desde styles/movil.css (capa móvil de esta pantalla) ── */
+@media (max-width: 640px) {
+  .accesses-roles-grid {
+    grid-template-columns: 1fr !important;
+    gap: 10px;
+  }
+}

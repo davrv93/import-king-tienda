@@ -1,0 +1,1311 @@
+/* ════════════════════════════════════════════════════════════════════════════
+ * cash.css — estilos propios de views/CashView.jsx
+ *
+ * Reglas sacadas de la hoja global (styles.css y la capa móvil) sin cambiar un
+ * solo valor: solo las usa esta pantalla, así que viajan en su chunk y no en la
+ * entrada. Las importa views/CashView.jsx; Vite las inyecta DESPUÉS de la hoja global.
+ *
+ * Por eso aquí solo vive lo que no empata en especificidad con una regla
+ * posterior del shell (capa móvil, densidad, composición, temas): eso se queda
+ * en styles.css para que la cascada no cambie.
+ * ════════════════════════════════════════════════════════════════════════════ */
+
+/* ── desde styles.css ── */
+/* ════════════════════════════════════════
+   CAJA
+════════════════════════════════════════ */
+.concil-total {
+  padding: 9px 14px;
+  font-size: 12px;
+  color: var(--muted);
+  border-top: 1.5px solid var(--line);
+  background: var(--panel-2);
+}
+.concil-total.warn {
+  color: var(--warning);
+}
+.concil-total.ok {
+  color: var(--success);
+}
+/* ===== PJG Farma v56: Caja Perú, monitoreo y arqueo ===== */
+.cash-peru-page .kpi-grid {
+  margin-top: 14px;
+}
+.cash-alert-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.cash-denom-box {
+  margin: 12px 0;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 12px 14px;
+}
+.cash-denom-box .form-grid {
+  margin-top: 12px;
+}
+.cash-peru-page .state-card {
+  margin-top: 8px;
+}
+.cash-peru-page .concil-total {
+  margin-top: 12px;
+  border-radius: 18px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-weight: 850;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.cash-peru-page .concil-total.ok {
+  border-color: rgba(22, 163, 74, 0.35);
+  background: rgba(22, 163, 74, 0.08);
+}
+.cash-peru-page .concil-total.warn {
+  border-color: rgba(245, 158, 11, 0.45);
+  background: rgba(245, 158, 11, 0.1);
+}
+.cash-v87 .concil-total:focus {
+  outline: 3px solid rgba(15, 118, 110, 0.28);
+  outline-offset: 3px;
+}
+@media (max-width: 1100px) {
+  .cash-peru-page .span-4,
+  .cash-peru-page .span-6,
+  .cash-peru-page .span-8 {
+    grid-column: span 12;
+  }
+}
+@media (max-width: 640px) {
+  .cash-alert-strip .badge {
+    width: 100%;
+    justify-content: center;
+  }
+}
+/* ===== PJG Farma v57: Caja limpia, no saturada ===== */
+.cash-peru-clean {
+  display: grid;
+  gap: 18px;
+  width: 100%;
+}
+.cash-hero-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+}
+.cash-kicker {
+  display: inline-flex;
+  margin-bottom: 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 900;
+  color: var(--muted);
+  background: var(--surface);
+}
+/* KPIs de Caja chica */
+.cc-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+.cc-kpi {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 13px 14px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: var(--panel-2);
+}
+.cc-kpi-ico {
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  font-size: 16px;
+  background: var(--panel);
+}
+.cc-note {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+}
+.cash-clean-grid.two-cols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+.compact-form {
+  margin-top: 14px;
+}
+.compact-form .span-all {
+  grid-column: 1 / -1;
+}
+.cash-denom-box.compact {
+  margin: 14px 0;
+  border-radius: 18px;
+}
+.cash-denom-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(90px, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+.cash-close-box {
+  display: grid;
+  grid-template-columns: 1.4fr 0.8fr;
+  gap: 14px;
+  margin-top: 14px;
+  align-items: end;
+}
+.cash-filter-grid {
+  display: grid;
+  grid-template-columns: 1fr 150px 150px 1.2fr auto;
+  gap: 12px;
+  align-items: end;
+  margin-bottom: 14px;
+}
+.cash-alert-strip.compact {
+  margin-top: 14px;
+}
+@media (max-width: 1100px) {
+  .cash-clean-grid.two-cols {
+    grid-template-columns: 1fr;
+  }
+  .cash-payment-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cash-denom-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .cash-filter-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 680px) {
+  .cash-hero-top {
+    display: grid;
+  }
+  .cash-payment-grid,
+.cash-denom-grid,
+.cash-filter-grid,
+.cash-close-box {
+    grid-template-columns: 1fr;
+  }
+}
+.cash-hero-panel {
+  max-width: 100% !important;
+}
+.cash-peru-clean .panel {
+  min-width: 0;
+}
+/* ===== PJG Farma v87: Caja fina + ticketera de cierre ===== */
+.cash-v87 {
+  display: grid;
+  gap: 14px;
+}
+.cash-v87 .cash-compact-hero {
+  padding: 16px 18px !important;
+  border-radius: 22px !important;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.055) !important;
+}
+.cash-v87 .cash-hero-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.cash-v87 .cash-kicker {
+  display: inline-flex;
+  align-items: center;
+  width: max-content;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  padding: 4px 8px;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.03em;
+}
+.cash-v87 .cash-hero-panel h2 {
+  font-size: 30px !important;
+  letter-spacing: -0.055em;
+  margin: 6px 0 2px !important;
+}
+.cash-v87 .cash-hero-panel p {
+  margin: 0 !important;
+  font-size: 13px !important;
+  color: var(--muted);
+}
+.cash-micro-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 8px 0 10px;
+}
+.cash-micro-strip span {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: linear-gradient(135deg, var(--panel), var(--surface));
+  padding: 9px 11px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.cash-micro-strip b {
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  font-size: 10px;
+  font-weight: 950;
+  white-space: nowrap;
+}
+.cash-v87 .cash-tabs button {
+  border-radius: 999px !important;
+  min-height: 34px !important;
+  padding: 7px 13px !important;
+  font-size: 12px !important;
+  font-weight: 950 !important;
+}
+.cash-v87 .cash-focus-card {
+  padding: 15px !important;
+  border-radius: 20px !important;
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.045) !important;
+}
+.cash-v87 .module-head p,
+.cash-v87 .cash-focus-card p {
+  font-size: 12.5px !important;
+}
+.cash-v87 .cash-close-box {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(280px, 0.75fr) auto;
+  align-items: end;
+  gap: 10px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 12px;
+  margin-top: 12px;
+}
+.cash-v87 .cash-close-confirm {
+  display: grid;
+  gap: 14px;
+}
+.cash-v87 .cash-close-confirm-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.cash-v87 .pagination-bar {
+  min-height: 42px;
+  padding: 8px 12px;
+}
+@media (max-width: 1100px) {
+  .cash-micro-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cash-v87 .cash-clean-grid.two-cols {
+    grid-template-columns: 1fr;
+  }
+  .cash-v87 .cash-payment-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cash-v87 .cash-close-box {
+    grid-template-columns: 1fr;
+  }
+  .cash-v87 .cash-close-box .btn-row {
+    justify-content: flex-start;
+  }
+  .cash-v87 .cash-close-confirm-summary {
+    grid-template-columns: 1fr;
+  }
+  .cash-v87 .cash-filter-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 680px) {
+  .cash-v87 .cash-hero-top {
+    display: grid;
+  }
+  .cash-v87 .cash-hero-panel h2 {
+    font-size: 24px !important;
+  }
+  .cash-micro-strip {
+    grid-template-columns: 1fr;
+  }
+  .cash-v87 .cash-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+  .cash-v87 .cash-tabs button {
+    flex: 0 0 auto;
+  }
+  .cash-v87 .cash-payment-grid,
+  .cash-v87 .cash-filter-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.cash-scope-bar .cash-scope-select {
+  width: auto;
+  min-width: 170px;
+  max-width: 260px;
+  min-height: 28px;
+  margin-left: 6px;
+  padding: 0 28px 0 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.cash-scope-bar .cash-scope-select:disabled { opacity: .5; }
+.cash-filter-grid .cash-scope-select { width: 100%; }
+/* ══════════════════════════════════════════════════════════════════════════
+   CAJA · pantalla de inicio rediseñada
+   ══════════════════════════════════════════════════════════════════════════
+   Las clases se escriben LITERALES en el JSX, así que la purga las conserva
+   sin necesidad de lista protegida (ver purgecss.micro.js).
+
+   Todo sale de los tokens del sistema: nada de colores sueltos salvo los de
+   los medios de pago, que ya tienen su variable (--yape, --plin).          */
+.caja-inicio { display: flex; flex-direction: column; gap: 12px; }
+.caja-inicio-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 420px);
+  gap: 12px;
+  align-items: start;
+}
+.caja-eti {
+  color: var(--muted);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  font-weight: 800;
+}
+/* ── Cajas abiertas ── */
+.caja-turnos { display: flex; flex-direction: column; gap: 8px; }
+.caja-turno-fila { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.caja-turno-punto {
+  width: 9px; height: 9px; border-radius: 999px;
+  background: var(--success); flex: none;
+}
+.caja-turno-datos { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; }
+.caja-turno-datos small { color: var(--muted); }
+.caja-cifra-grande {
+  font-size: 40px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -.045em;
+  font-variant-numeric: tabular-nums;
+}
+.caja-pos { color: var(--success); }
+.caja-neg { color: var(--warning); }
+.caja-alerta { color: var(--warning); }
+.caja-hero-pie {
+  display: flex;
+  gap: 22px;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--line);
+  padding-top: 11px;
+}
+.caja-hero-pie > span { display: flex; flex-direction: column; }
+/* ── Movimientos ── */
+.caja-movs { display: flex; flex-direction: column; gap: 8px; }
+.caja-consecuencia {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--warning-bg);
+  border: 1.5px solid var(--warning-border);
+  border-radius: var(--radius-sm);
+  padding: 9px 12px;
+  font-size: 12px;
+  color: var(--text-2);
+}
+/* ── Abrir otra caja / estado vacío ── */
+.caja-abrir-otra summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.caja-abrir-otra summary:hover { color: var(--primary); }
+.caja-ultimo { display: flex; flex-direction: column; gap: 10px; }
+.caja-ultimo-datos { display: flex; flex-direction: column; }
+.caja-ultimo-datos small { color: var(--muted); }
+@media (max-width: 900px) {
+  .caja-inicio-grid { grid-template-columns: 1fr; }
+  .caja-cifra-grande { font-size: 32px; }
+}
+.caja-inicio { gap: 10px; }
+.caja-cifra-grande { font-size: 32px; }
+.caja-hero-pie { gap: 18px; padding-top: 9px; }
+.caja-movs { gap: 6px; }
+.caja-consecuencia { padding: 7px 10px; }
+.caja-turnos { gap: 6px; }
+@media (max-width: 900px) {
+  .caja-cifra-grande { font-size: 28px; }
+}
+/* ── Caja · una banda para el vistazo ────────────────────────────────────────
+   Esta pantalla se mira de reojo veinte veces por turno y se opera dos. Lo que
+   se mira estaba repartido en cuatro tarjetas, cada una con su borde, su
+   relleno y su título: ochenta píxeles de marco por tarjeta para no decir
+   nada. Ahora es UNA banda con las dos cifras lado a lado.              */
+.caja-banda { display: flex; flex-direction: column; gap: 12px; }
+.caja-banda-cab {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.caja-banda-acciones { display: flex; gap: 7px; }
+.caja-banda-cifras {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: 22px;
+  align-items: start;
+}
+.caja-banda-cifras > .caja-bloque + .caja-bloque {
+  border-left: 1px solid var(--line);
+  padding-left: 22px;
+}
+.caja-bloque { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.caja-cifra-media {
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -.035em;
+  font-variant-numeric: tabular-nums;
+}
+/* La fórmula en una línea de texto corrido: se lee como una frase y ocupa el
+   alto de una línea, no el de una tabla de cuatro columnas. */
+.caja-formula { color: var(--muted); font-size: 12px; }
+/* Una barra apilada en vez de cuatro: el reparto se lee de un vistazo. */
+.caja-barra-apilada {
+  display: flex;
+  height: 8px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--panel-3);
+  margin-top: 2px;
+}
+.caja-barra-apilada > span { display: block; height: 100%; }
+.caja-chips { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 2px; }
+.caja-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.caja-chip-punto { width: 8px; height: 8px; border-radius: 999px; flex: none; }
+/* Movimientos: una línea por fila, con el importe alineado a la izquierda
+   para poder recorrerlos en vertical sin leer el texto. */
+.caja-movs { gap: 3px; }
+.caja-mov-linea {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 5px 0;
+  font-size: 12.5px;
+  border-top: 1px solid var(--line);
+}
+.caja-mov-linea:first-of-type { border-top: 0; }
+.caja-mov-que { font-weight: 600; flex: none; }
+.caja-mov-cuando { color: var(--muted-2); flex: none; }
+.caja-mov-motivo {
+  color: var(--muted);
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 900px) {
+  .caja-banda-cifras { grid-template-columns: 1fr; gap: 14px; }
+  .caja-banda-cifras > .caja-bloque + .caja-bloque {
+    border-left: 0;
+    padding-left: 0;
+    border-top: 1px solid var(--line);
+    padding-top: 12px;
+  }
+  .caja-mov-linea { flex-wrap: wrap; gap: 4px 10px; }
+  .caja-mov-motivo { white-space: normal; }
+}
+.caja-nueva .caja-arqueo-cab   { grid-area: cab; }
+.caja-nueva .caja-conteo       { grid-area: conteo; }
+.caja-nueva .caja-veredicto    { grid-area: veredicto; }
+.caja-nueva .caja-medios       { grid-area: medios; }
+.caja-nueva .caja-arqueo-cierre{ grid-area: cierre; }
+.caja-nueva .caja-arqueo-cab {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.caja-nueva .caja-arqueo-bloque {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 13px 15px;
+}
+.caja-nueva .caja-bloque-cab {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+/* ── 1 · El conteo ─────────────────────────────────────────────────────── */
+.caja-nueva .caja-denom-doscol {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 20px;
+}
+.caja-nueva .caja-denom-col { display: flex; flex-direction: column; gap: 4px; }
+.caja-nueva .caja-denom-titulo {
+  color: var(--muted-2);
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  margin-bottom: 1px;
+}
+/* Una fila por denominación: valor, cuántos hay, y a cuánto suma. El
+   subtotal a la derecha es el que deja comprobar el conteo sin recalcular. */
+.caja-nueva .caja-den {
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr) 72px;
+  gap: 8px;
+  align-items: center;
+}
+.caja-nueva .caja-den-nombre {
+  font-size: 12.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.caja-nueva .caja-den-sub {
+  text-align: right;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.caja-nueva .caja-denom-pie {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  border-top: 1px solid var(--line);
+  padding-top: 9px;
+  margin-top: 2px;
+}
+/* Cambiar entre contar por denominación y escribir el total no es una acción
+   principal: es un enlace, no un botón. */
+.caja-nueva .caja-denom-toggle {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--primary);
+  font: 600 11.5px inherit;
+  cursor: pointer;
+}
+.caja-nueva .caja-denom-toggle:hover { color: var(--primary-2); text-decoration: underline; }
+.caja-nueva .caja-pista { color: var(--muted-2); font-size: 11px; }
+.caja-nueva .caja-ver-linea {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12.5px;
+}
+.caja-nueva .caja-ver-linea > span { color: var(--muted); }
+.caja-nueva .caja-ver-dif {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border-top: 1.5px solid rgba(4, 120, 87, .2);
+  padding-top: 10px;
+  margin-top: 1px;
+}
+.caja-nueva .caja-veredicto.con-dif .caja-ver-dif { border-top-color: rgba(194, 120, 10, .22); }
+.caja-nueva .caja-ver-dif small { color: var(--muted); font-size: 11px; }
+.caja-nueva .caja-ver-cifra {
+  font-size: 25px;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -.035em;
+  font-variant-numeric: tabular-nums;
+  color: var(--success);
+}
+.caja-nueva .caja-veredicto.con-dif .caja-ver-cifra { color: var(--warning); }
+.caja-nueva .caja-ver-nota {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+/* ── 3 · Medios electrónicos: se confirman, no se cuentan ──────────────── */
+.caja-nueva .caja-conf-fila {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.caja-nueva .caja-conf-punto {
+  width: 8px;
+  height: 20px;
+  border-radius: 3px;
+  flex: none;
+}
+.caja-nueva .caja-conf-nombre { flex: 1 1 auto; font-size: 12.5px; font-weight: 600; min-width: 0; }
+.caja-nueva .caja-conf-monto { font-size: 13px; font-variant-numeric: tabular-nums; }
+/* ── Cierre ───────────────────────────────────────────────────────────── */
+.caja-nueva .caja-arqueo-cierre {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.caja-nueva .caja-cierre-col { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+/* ── Comprobantes del turno: cerrado por defecto ───────────────────────── */
+.caja-nueva .caja-ventas-turno { display: flex; flex-direction: column; gap: 8px; }
+.caja-nueva .caja-ventas-cab {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.caja-nueva .caja-ventas-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--text);
+  font: 700 12.5px inherit;
+  cursor: pointer;
+}
+.caja-nueva .caja-ventas-toggle:hover { color: var(--primary); }
+.caja-nueva .caja-ventas-flecha {
+  display: inline-block;
+  color: var(--muted-2);
+  transition: transform .15s ease;
+}
+.caja-nueva .caja-ventas-flecha.arriba { transform: rotate(180deg); }
+.caja-nueva .caja-ventas-total { font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.caja-nueva .caja-ventas-tabla {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--line);
+  /* Un turno largo son decenas de comprobantes: la lista scrollea dentro de
+     su tarjeta en vez de empujar la página. */
+  max-height: 320px;
+  overflow-y: auto;
+}
+.caja-nueva .caja-venta-fila {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr) auto auto;
+  gap: 10px;
+  align-items: center;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 12.5px;
+}
+.caja-nueva .caja-venta-fila:last-child { border-bottom: 0; }
+.caja-nueva .caja-venta-fila.anulada { color: var(--muted-2); }
+.caja-nueva .caja-venta-doc { font-weight: 700; font-variant-numeric: tabular-nums; }
+.caja-nueva .caja-venta-cliente {
+  color: var(--muted);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.caja-nueva .caja-venta-monto { font-variant-numeric: tabular-nums; }
+.caja-nueva .caja-venta-monto.tachado { text-decoration: line-through; font-weight: 500; }
+.caja-nueva .caja-nota-fondo { margin: 2px 0 0; color: var(--muted-2); font-size: 11px; }
+/* ── Cabecera más liviana con la puerta abierta ────────────────────────── */
+/* Los KPIs del día dejan de ser cuatro tarjetas y pasan a una línea de
+   chips: siguen ahí, pero dejan de competir con las cifras del turno. */
+.caja-nueva .cash-kpis-dia {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 2px 0 0;
+}
+.caja-nueva .cash-kpis-dia b {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+/* El selector de módulo y las pestañas ocupaban ~250px entre los dos. Aquí
+   no cambian de sitio ni de orden: solo dejan de gritar. */
+.caja-nueva .cash-main-tabs.caja-main-chico button { padding: 7px 11px; }
+.caja-nueva .cash-main-tabs.caja-main-chico .cmt-ico { font-size: 15px; }
+.caja-nueva .cash-tabs.caja-tabs-finas button { padding: 6px 12px; font-size: 12.5px; }
+@media (max-width: 1080px) {
+  .caja-nueva .caja-arqueo {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "cab" "conteo" "veredicto" "medios" "cierre";
+  }
+}
+@media (max-width: 560px) {
+  .caja-nueva .caja-denom-doscol { grid-template-columns: minmax(0, 1fr); }
+  .caja-nueva .caja-venta-fila { grid-template-columns: 78px minmax(0, 1fr) auto; }
+  .caja-nueva .caja-venta-fila .badge { grid-column: 2 / -1; justify-self: start; }
+}
+
+/* ── desde styles/movil.css (capa móvil de esta pantalla) ── */
+@media (max-width: 640px) {
+  /* Las denominaciones del arqueo son cajas de dos cifras: tres por fila. */
+  .cash-denom-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 6px;
+  }
+}
+
+/* ── desde styles/movil-pantallas.css (capa móvil de esta pantalla) ── */
+/* ══════════════════════════════════════════════════════════════════════════
+   Estados (components/movil/Estados.jsx) — cargando, vacío, roto, sin señal.
+   Sin @media: los componentes sólo se montan en móvil. Tokens, nada a mano.
+   ══════════════════════════════════════════════════════════════════════════ */
+.mv-esqueleto { display: flex; flex-direction: column; gap: 9px; padding: 4px 0; }
+.mv-esqueleto-fila { display: flex; align-items: center; gap: 10px; }
+.mv-esqueleto i { display: block; height: 11px; border-radius: 6px; background: var(--panel-3); }
+.mv-esqueleto i.mv-esqueleto-fina { height: 9px; background: var(--panel-2); }
+.mv-esqueleto-ico { flex: none; width: 38px; height: 38px !important; border-radius: 11px !important; }
+.mv-esqueleto-lineas { flex: 1 1 auto; display: flex; flex-direction: column; gap: 6px; }
+.mv-esqueleto-importe { flex: none; width: 48px; height: 14px !important; }
+@media (prefers-reduced-motion: no-preference) {
+  .mv-esqueleto i { animation: mv-latido 1.4s ease-in-out infinite; }
+}
+.mv-vacio-estado { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; padding: 18px 14px; }
+.mv-vacio-estado.mv-compacto { align-items: flex-start; text-align: left; padding: 14px; background: var(--panel); border: 1.5px dashed var(--line); border-radius: var(--radius); }
+.mv-vacio-ico { font-size: 28px; margin-bottom: 4px; }
+.mv-vacio-estado strong { font-size: 15px; font-weight: 700; color: var(--text); }
+.mv-vacio-estado p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--muted); }
+.mv-vacio-accion { margin-top: 10px; min-height: 48px; padding: 0 20px; border-radius: 12px; font-size: 14.5px; font-weight: 700; }
+.mv-fallo { display: flex; gap: 11px; padding: 14px; background: var(--panel); border: 1.5px solid var(--danger-border); border-radius: var(--radius); }
+.mv-fallo-ico { flex: none; margin-top: 2px; color: var(--danger); }
+.mv-fallo-texto { flex: 1 1 auto; min-width: 0; }
+.mv-fallo-texto strong { display: block; font-size: 14.5px; font-weight: 700; color: var(--text); }
+.mv-fallo-texto p { margin: 4px 0 0; font-size: 13px; line-height: 1.5; color: var(--muted); }
+.mv-fallo-acciones { display: flex; gap: 8px; margin-top: 10px; }
+.mv-fallo-acciones .btn { min-height: 44px; padding: 0 16px; border-radius: 12px; font-size: 13.5px; font-weight: 700; }
+.mv-sin-senal { display: flex; align-items: center; gap: 11px; padding: 14px; background: var(--text); color: var(--panel); border-radius: var(--radius); }
+.mv-sin-senal-ico { flex: none; color: var(--warning); }
+.mv-sin-senal strong { display: block; font-size: 14px; font-weight: 700; }
+.mv-sin-senal p { margin: 3px 0 0; font-size: 12.5px; line-height: 1.45; opacity: .85; }
+/* ══════════════════════════════════════════════════════════════════════════
+   Caja móvil (components/movil/CajaMovil.jsx) — el efectivo esperado con su
+   cuenta a la vista. Medidas de la mesa «Caja»: título 24/800, importe 36/800
+   con céntimos a 22, filas de 60px, pie de 56px.
+   ══════════════════════════════════════════════════════════════════════════ */
+.mv-caja { display: flex; flex-direction: column; gap: 12px; padding: 0 0 112px; }
+.mv-caja[data-abierta="0"] { padding-bottom: 24px; }
+.mv-caja-cab { display: flex; align-items: center; justify-content: space-between; min-height: 48px; }
+.mv-caja-cab h1 { margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -0.025em; color: var(--text); }
+.mv-caja-historial { width: 44px; height: 44px; border: 1.5px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--text-2); display: flex; align-items: center; justify-content: center; }
+.mv-caja-banda { display: flex; align-items: center; gap: 9px; padding: 11px 14px; border-radius: 12px; background: var(--success-bg, var(--primary-bg)); color: var(--success); font-size: 13.5px; font-weight: 600; }
+.mv-caja-punto { width: 8px; height: 8px; border-radius: 999px; background: currentColor; }
+.mv-caja-banda-dcha { margin-left: auto; font-size: 12.5px; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
+.mv-caja-tarjeta { background: var(--panel); border: 1.5px solid var(--line); border-radius: 16px; padding: 18px; }
+.mv-caja-etiqueta { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.mv-caja-importe { display: block; margin-top: 6px; font-size: 36px; font-weight: 800; letter-spacing: -0.035em; line-height: 1; color: var(--text); font-variant-numeric: tabular-nums; }
+.mv-caja-importe small { font-size: 22px; font-weight: 800; color: var(--muted); }
+.mv-caja-cuenta { margin-top: 16px; padding-top: 14px; border-top: 1.5px solid var(--line); display: flex; flex-direction: column; gap: 9px; }
+.mv-caja-cuenta > div { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.mv-caja-cuenta span { font-size: 13.5px; color: var(--text-2); }
+.mv-caja-cuenta span small { font-size: 13px; color: var(--muted-2); }
+.mv-caja-cuenta strong { font-size: 14px; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
+.mv-caja-cuenta strong.entra { color: var(--success); }
+.mv-caja-cuenta strong.sale { color: var(--danger); }
+.mv-caja-nota { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--muted); }
+.mv-caja-seccion { display: flex; flex-direction: column; gap: 8px; }
+.mv-caja-seccion h2 { margin: 0; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.mv-caja-lista { background: var(--panel); border: 1.5px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.mv-caja-fila { min-height: 60px; padding: 11px 14px; border-bottom: 1.5px solid var(--line); display: flex; align-items: center; gap: 12px; }
+.mv-caja-fila:last-child { border-bottom: 0; }
+.mv-caja-fila-ico { flex: none; width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 15px; background: var(--panel-2); color: var(--muted); }
+.mv-caja-fila.tono-entra .mv-caja-fila-ico { background: var(--success-bg, var(--primary-bg)); color: var(--success); }
+.mv-caja-fila.tono-sale .mv-caja-fila-ico { background: var(--danger-bg); color: var(--danger); }
+.mv-caja-fila-texto { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.mv-caja-fila-titulo { font-size: 14px; font-weight: 600; color: var(--text); }
+.mv-caja-fila-detalle { font-size: 12.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mv-caja-fila-monto { flex: none; font-size: 14.5px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
+.mv-caja-fila.tono-entra .mv-caja-fila-monto { color: var(--success); }
+.mv-caja-fila.tono-sale .mv-caja-fila-monto { color: var(--danger); }
+.mv-caja-fila-monto.tachado { text-decoration: line-through; color: var(--muted-2); }
+.mv-caja-pie {
+  position: fixed; left: 0; right: 0; z-index: 30;
+  bottom: calc(var(--mobile-nav-h, 72px) + env(safe-area-inset-bottom, 0px));
+  padding: 12px 16px; display: flex; gap: 8px;
+  background: var(--bg);
+}
+.mv-caja-pie > .btn { flex: 1 1 0; min-height: 56px; border-radius: var(--radius); font-size: 15px; font-weight: 700; }
+.mv-caja-abrir { display: grid; gap: 12px; margin-top: 8px; }
+.mv-caja-abrir .btn { min-height: 56px; border-radius: var(--radius); font-size: 15px; font-weight: 700; }
+.mv-caja-ultimo strong { display: block; margin-top: 8px; font-size: 15px; font-weight: 700; color: var(--text); }
+.mv-caja-ultimo small { font-size: 12.5px; color: var(--muted); }
+
+/* ════════════════════════════════════════════════════════════════════════
+   CAJA (CashView, camino por defecto) — prefijo `cj-`
+   ════════════════════════════════════════════════════════════════════════
+   Mismo lenguaje que el panel de inicio (`ini-`) y el reporte matutino
+   (`mr-`): paneles planos con borde de 1px, títulos de 14px, cifras en
+   tabular, controles segmentados, sin tarjetas dentro de tarjetas. En
+   escritorio el turno cabe en una pantalla y las listas se desplazan por
+   dentro. Solo tokens del sistema: se ve igual en los cinco temas.
+
+   Las clases van LITERALES en el JSX (nada de `cj-${x}`): la purga del
+   build micro no ve las que se arman con plantilla. */
+
+.cj {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  padding: 2px 2px 24px;
+}
+.cj > * { min-width: 0; }
+
+/* ── Cabecera ── */
+.cj-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  flex-wrap: wrap;
+  padding: 2px 2px 0;
+}
+.cj-head h1 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; color: var(--text); }
+.cj-head p { margin: 3px 0 0; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.cj-estado {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: 8px;
+  font-weight: 650;
+  color: var(--warning);
+}
+.cj-estado i { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.cj-estado.is-abierta { color: var(--success); }
+.cj-acciones { display: flex; gap: 8px; flex-wrap: wrap; }
+.cj .btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
+.cj .is-girando { animation: cj-girar 0.9s linear infinite; }
+@keyframes cj-girar { to { transform: rotate(360deg); } }
+
+/* ── Barra: secciones + cifras del día ── */
+.cj-barra {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 18px;
+  flex-wrap: wrap;
+}
+.cj-tabs, .cj-seg {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  max-width: 100%;
+}
+.cj-tabs { overflow-x: auto; scrollbar-width: none; }
+.cj-tabs::-webkit-scrollbar { display: none; }
+.cj-tabs button, .cj-seg button {
+  flex: none;
+  border: 0;
+  background: transparent;
+  min-height: 0;
+  padding: 5px 11px;
+  border-radius: calc(var(--radius-sm) - 3px);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.cj-tabs button:hover, .cj-seg button:hover { color: var(--text); }
+.cj-tabs button.is-on, .cj-seg button.is-on {
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 1px 3px color-mix(in oklab, var(--text) 14%, transparent);
+}
+.cj-tabs button:focus-visible, .cj-seg button:focus-visible, .cj-link:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.cj-tabs-sep { flex: none; width: 1px; height: 16px; margin: 0 4px; background: var(--line-strong); }
+.cj-seg button { padding: 4px 10px; font-size: 12px; }
+
+.cj-dia { display: flex; flex-wrap: wrap; gap: 4px 0; margin: 0; }
+.cj-dia > div { display: flex; align-items: baseline; gap: 6px; padding: 0 11px; border-left: 1px solid var(--line); }
+.cj-dia > div:first-child { border-left: 0; padding-left: 0; }
+.cj-dia dt { font-size: 12px; color: var(--muted); }
+.cj-dia dd { margin: 0; font-size: 13px; font-weight: 650; color: var(--text); font-variant-numeric: tabular-nums; }
+
+/* ── Avisos del servidor ── */
+.cj-avisos { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.cj-avisos li {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--warning-border);
+  background: var(--warning-bg);
+  font-size: 12.5px;
+  color: var(--text-2);
+}
+.cj-avisos li svg { flex: none; color: var(--warning); }
+.cj-avisos li.is-peligro { border-color: var(--danger-border); background: var(--danger-bg); }
+.cj-avisos li.is-peligro svg { color: var(--danger); }
+
+/* ── Panel: el único contenedor de la pantalla ── */
+.cj-panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.cj-panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px 10px; flex-wrap: wrap; margin-bottom: 10px; flex: none; }
+.cj-panel-head h3, .cj-vacio-panel h3 { margin: 0; font-size: 14px; font-weight: 650; color: var(--text); }
+.cj-panel-head p { margin: 2px 0 0; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.cj-cuerpo { min-height: 0; }
+.cj-pie { flex: none; display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+.cj-pie-link { justify-content: flex-start; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+.cj-vacio { margin: 0 auto; max-width: 46ch; padding: 16px 4px; font-size: 13px; line-height: 1.55; color: var(--muted); text-align: center; }
+.cj-nota { margin: 10px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--text-2); }
+.cj-pista { margin: 8px 0 0; font-size: 11.5px; line-height: 1.45; color: var(--muted); }
+.cj-etq { font-size: 12px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+.cj-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cj .is-entra { color: var(--success); }
+.cj .is-sale { color: var(--danger); }
+.cj-link {
+  border: 0;
+  background: none;
+  padding: 2px 0;
+  min-height: 0;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--primary);
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  transition: text-decoration-color 0.15s ease;
+}
+.cj-link:hover { text-decoration-color: currentColor; }
+
+/* ── Campos ── */
+.cj-campo { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.cj-campo > span { font-size: 12px; font-weight: 600; color: var(--muted); }
+.cj-campo input:not([type=file]), .cj-campo select { min-height: 0; height: 34px; padding: 0 10px; font-size: 13px; }
+.cj-campo input[type=number] { font-variant-numeric: tabular-nums; }
+/* Hay una regla suelta `textarea { background: #fff }` más abajo en la
+   cascada: sin esto el textarea sale blanco en los temas oscuros. */
+.cj-campo textarea, .cj-cierre .cj-campo textarea { background: var(--panel); color: var(--text); border: 1.5px solid var(--line); border-radius: var(--radius-sm); }
+.cj-campo textarea { min-height: 54px; padding: 7px 10px; font-size: 13px; resize: vertical; }
+.cj-campo input[type=file] { font-size: 12px; }
+.cj-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px 10px; }
+.cj-campo-ancho { grid-column: 1 / -1; }
+
+/* ── Alcance (todas / mías / cajero) ── */
+.cj .cj-alcance { width: auto; min-width: 0; max-width: 190px; height: 30px; min-height: 0; padding: 0 26px 0 9px; font-size: 12px; font-weight: 600; }
+.cj .cash-scope-select:disabled { opacity: .5; }
+.cj-panel-head .cj-alcance { max-width: 150px; }
+
+/* ── Efectivo que debe haber ── */
+.cj-a-efe { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 16px 28px; padding: 16px 20px; }
+.cj-efe { display: flex; flex-direction: column; min-width: 0; }
+.cj-monto { display: block; margin-top: 4px; font-size: 34px; font-weight: 700; line-height: 1.1; letter-spacing: -0.03em; color: var(--text); font-variant-numeric: tabular-nums; }
+.cj-cuenta { display: flex; flex-direction: column; gap: 7px; margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--line); }
+.cj-cuenta > div { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.cj-cuenta dt { font-size: 13px; color: var(--text-2); }
+.cj-cuenta dd { margin: 0; font-size: 13.5px; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cj-medios { display: flex; flex-direction: column; min-width: 0; padding-left: 24px; border-left: 1px solid var(--line); }
+.cj-sub-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.cj-sub-head h3 { margin: 0; font-size: 14px; font-weight: 650; color: var(--text); }
+.cj-sub-head strong { font-size: 15px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
+.cj-reparto { display: flex; height: 8px; margin: 10px 0 4px; border-radius: 999px; overflow: hidden; background: var(--panel-3); }
+.cj-reparto > span { display: block; height: 100%; }
+.cj-reparto > span + span { box-shadow: inset 1px 0 0 var(--panel); }
+.cj-medios-lista { list-style: none; margin: 4px 0 0; padding: 0; }
+.cj-medios-lista li { display: grid; grid-template-columns: 8px minmax(0, 1fr) auto minmax(86px, auto); align-items: center; gap: 10px; padding: 5px 0; border-bottom: 1px solid var(--line); font-size: 13px; color: var(--text); }
+.cj-medios-lista li:last-child { border-bottom: 0; }
+.cj-medios-lista i, .cj-medio i, .cj-conteo-medio i { width: 8px; height: 8px; border-radius: 50%; }
+.cj-medios-lista small { font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.cj-medios-lista strong { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.cj-medios-lista li.is-cero { color: var(--muted); }
+.cj-medios-lista li.is-cero strong { font-weight: 500; }
+.cj-medio { display: inline-flex; align-items: center; gap: 7px; }
+
+/* ── Movimientos del turno ── */
+.cj-movs { list-style: none; margin: 0; padding: 0; }
+.cj-movs li { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 10px; align-items: start; padding: 7px 0; border-bottom: 1px solid var(--line); }
+.cj-movs li:first-child { padding-top: 0; }
+.cj-movs li:last-child { border-bottom: 0; }
+.cj-mov-hora { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; padding-top: 1px; }
+.cj-mov-txt { display: flex; flex-direction: column; min-width: 0; }
+.cj-mov-txt strong { font-size: 13px; font-weight: 600; color: var(--text); }
+.cj-mov-txt small { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cj-mov-monto { display: flex; flex-direction: column; align-items: flex-end; }
+.cj-mov-monto strong { font-size: 13px; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cj-mov-monto strong.is-pendiente { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--muted-2); }
+.cj-mov-monto small { font-size: 11px; font-weight: 600; color: var(--warning); white-space: nowrap; }
+
+/* ── Cajas (abiertas / de hoy) ── */
+.cj-cajas { list-style: none; margin: 0; padding: 0; }
+.cj-cajas li { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.cj-cajas li:first-child { padding-top: 0; }
+.cj-cajas li:last-child { border-bottom: 0; }
+.cj-punto { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--muted-2); }
+.cj-punto.is-abierta { background: var(--success); }
+.cj-caja-txt { flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0; }
+.cj-caja-txt strong { font-size: 13px; font-weight: 600; color: var(--text); }
+.cj-caja-txt small { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.cj-dif { display: flex; flex-direction: column; align-items: flex-end; font-size: 13px; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cj-dif small { font-size: 11px; font-weight: 500; color: var(--muted); }
+.cj-dif.is-ok { color: var(--text); }
+.cj-dif.is-mal { color: var(--danger); }
+.cj-otra { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+.cj-otra summary { cursor: pointer; font-size: 12.5px; font-weight: 600; color: var(--primary); }
+.cj-otra summary:hover { text-decoration: underline; text-underline-offset: 3px; }
+.cj-otra[open] summary { margin-bottom: 10px; }
+
+/* ── Abrir caja ── */
+.cj-abrir { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; max-width: 620px; }
+.cj-abrir .cj-campo-fondo { grid-column: 1 / -1; }
+.cj-abrir .cj-campo-fondo input { height: 48px; max-width: 260px; font-size: 22px; font-weight: 650; }
+.cj-abrir > .btn { grid-column: 1 / -1; justify-self: start; min-width: 180px; }
+.cj-abrir-compacto { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px 10px; }
+.cj-abrir-compacto .cj-campo-fondo input { height: 34px; max-width: none; font-size: 13px; font-weight: 400; }
+.cj-abrir-compacto .cj-campo-fondo { grid-column: auto; }
+.cj-abrir-compacto > .btn { min-width: 0; }
+
+/* ── Arqueo ── */
+.cj-arqueo { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(300px, 1fr); gap: 12px; align-items: start; }
+.cj-vacio-panel { align-items: flex-start; gap: 6px; max-width: 640px; }
+.cj-vacio-panel p { margin: 0 0 6px; font-size: 13px; line-height: 1.55; color: var(--muted); }
+.cj-conteo { display: flex; flex-direction: column; }
+.cj-conteo-fila {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+.cj-conteo-fila > span:not(.cj-conteo-medio) { text-align: right; justify-self: end; }
+.cj-conteo-cab { padding-top: 0; font-size: 12px; font-weight: 600; color: var(--muted); }
+.cj-conteo-medio { display: grid; grid-template-columns: 8px auto; column-gap: 8px; align-items: center; }
+.cj-conteo-medio strong { font-weight: 600; color: var(--text); }
+.cj-conteo-medio small { grid-column: 2; font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.cj-conteo-sis { font-variant-numeric: tabular-nums; color: var(--text-2); }
+.cj-conteo-sis small { display: none; }
+.cj-conteo-cont input { height: 32px; min-height: 0; max-width: 130px; padding: 0 9px; text-align: right; font-size: 13px; font-variant-numeric: tabular-nums; }
+.cj-conteo-dif .badge { font-variant-numeric: tabular-nums; }
+.cj-denom { margin-top: 10px; }
+.cj-denom summary { cursor: pointer; font-size: 12.5px; font-weight: 600; color: var(--primary); }
+.cj-denom summary:hover { text-decoration: underline; text-underline-offset: 3px; }
+.cj-denom-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+.cj-denom-grid input { text-align: right; }
+.cj-denom-pie { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; margin-top: 10px; font-size: 12.5px; color: var(--muted); }
+.cj-denom-pie strong { margin-left: 4px; font-size: 14px; color: var(--text); font-variant-numeric: tabular-nums; }
+.cj-total { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); flex: none; }
+.cj-total > div { display: flex; flex-direction: column; }
+.cj-total span { font-size: 12px; color: var(--muted); }
+.cj-total strong { font-size: 19px; font-weight: 700; letter-spacing: -0.02em; color: var(--text); font-variant-numeric: tabular-nums; }
+.cj-total.is-ok > div:last-child strong { color: var(--success); }
+.cj-total.is-dif > div:last-child strong { color: var(--warning); }
+.cj-total:focus { outline: 2px solid var(--primary-border); outline-offset: 4px; border-radius: var(--radius-xs); }
+.cj-nc { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; margin: 0; }
+.cj-nc > div { min-width: 0; }
+.cj-nc dt { font-size: 12px; color: var(--muted); }
+.cj-nc dd { margin: 1px 0 0; font-size: 14px; font-weight: 650; color: var(--text); font-variant-numeric: tabular-nums; }
+.cj-nc-ancho { grid-column: 1 / -1; padding-top: 8px; border-top: 1px solid var(--line); }
+.cj-nc-ancho small { font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.cj-cierre-caja { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+.cj-cierre-caja > .btn { align-self: flex-end; }
+.cj-cierre-caja > .cj-pista { margin: -4px 0 0; }
+.cj-adjunto { display: flex; align-items: flex-end; gap: 8px; }
+.cj-adjunto .cj-campo { flex: 1 1 auto; }
+.cj-origen { display: inline-flex; align-items: center; gap: 8px; }
+
+/* ── Caja chica / historial ── */
+.cj-chica { display: grid; grid-template-columns: minmax(260px, 0.8fr) minmax(0, 2fr); gap: 12px; align-items: start; }
+.cj-chica-cifras { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; margin: 0; }
+.cj-chica-cifras dt { font-size: 12px; color: var(--muted); }
+.cj-chica-cifras dd { margin: 2px 0 0; font-size: 17px; font-weight: 700; letter-spacing: -0.01em; color: var(--text); font-variant-numeric: tabular-nums; }
+.cj-chica .cj-nota { padding-top: 12px; border-top: 1px solid var(--line); }
+.cj-historial { display: flex; flex-direction: column; gap: 10px; }
+.cj-filtros { display: flex; flex-direction: row; flex-wrap: wrap; gap: 10px; align-items: flex-end; padding: 12px 14px; }
+.cj-filtros > .cj-campo { flex: 1 1 120px; }
+.cj-filtros > .cj-campo-buscar { flex: 2 1 200px; }
+.cj-filtros > .btn { flex: none; }
+.cj-filtros .cash-scope-select { width: 100%; max-width: none; height: 34px; font-size: 13px; font-weight: 400; }
+.cj-filtros > .btn { height: 34px; }
+.cj-historial > .cj-pista { margin: 0; }
+
+/* Tablas del sistema dentro de la caja: mismo borde fino que los paneles. */
+.cj .table-card { border-width: 1px; box-shadow: none; }
+
+/* El teléfono trae su propia «Caja» (CajaMovil): su título lo dice ya la
+   barra superior y su botón de historial vive en las pestañas. */
+.cj .mv-caja-cab { display: none; }
+
+/* ── Modal de cierre (portal a <body>: no cuelga de .cj) ── */
+.cj-cierre { display: grid; gap: 14px; }
+.cj-cierre-cifras { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; padding: 12px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.cj-cierre-cifras > div { padding: 0 16px; border-left: 1px solid var(--line); min-width: 0; }
+.cj-cierre-cifras > div:first-child { padding-left: 0; border-left: 0; }
+.cj-cierre-cifras dt { font-size: 12px; color: var(--muted); }
+.cj-cierre-cifras dd { margin: 3px 0 0; font-size: 22px; font-weight: 700; letter-spacing: -0.02em; color: var(--text); font-variant-numeric: tabular-nums; }
+.cj-cierre-cifras .is-ok dd { color: var(--success); }
+.cj-cierre-cifras .is-sobra dd { color: var(--warning); }
+.cj-cierre-cifras .is-falta dd { color: var(--danger); }
+.cj-cierre-medios { display: flex; flex-direction: column; }
+.cj-cierre-fila { display: grid; grid-template-columns: minmax(0, 1.2fr) repeat(3, minmax(0, 1fr)); gap: 10px; padding: 5px 0; border-bottom: 1px solid var(--line); font-size: 13px; color: var(--text); font-variant-numeric: tabular-nums; }
+.cj-cierre-fila:last-child { border-bottom: 0; }
+.cj-cierre-fila > span:not(:first-child) { text-align: right; }
+.cj-cierre-cab { font-size: 12px; font-weight: 600; color: var(--muted); }
+.cj-cierre-fila .is-ok { color: var(--success); }
+.cj-cierre-fila .is-sobra { color: var(--warning); font-weight: 650; }
+.cj-cierre-fila .is-falta { color: var(--danger); font-weight: 650; }
+.cj-cierre .cj-campo { display: flex; flex-direction: column; gap: 4px; }
+.cj-cierre .cj-campo > span { font-size: 12px; font-weight: 600; color: var(--muted); }
+.cj-cierre .cj-campo textarea { min-height: 88px; padding: 8px 10px; font-size: 13px; }
+
+/* ── Disposición del turno ── */
+.cj > .cash-clean-grid.two-cols { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.cj[data-caja="abierta"] > .cash-clean-grid.two-cols { grid-template-areas: "efe efe" "mov reg" "caj caj"; }
+.cj[data-caja="cerrada"] > .cash-clean-grid.two-cols { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); grid-template-areas: "abrir hoy"; align-items: start; }
+.cj-a-efe { grid-area: efe; }
+.cj-a-mov { grid-area: mov; }
+.cj-a-reg { grid-area: reg; }
+.cj-a-caj { grid-area: caj; }
+.cj-a-abrir { grid-area: abrir; }
+.cj-a-hoy { grid-area: hoy; }
+
+/* Escritorio: el efectivo en su columna (cifra, cuenta y medios de arriba
+   abajo), el rastro y las cajas en la del medio, el formulario a la derecha. */
+@media (min-width: 1100px) {
+  .cj[data-caja="abierta"] > .cash-clean-grid.two-cols {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr) minmax(290px, 0.85fr);
+    grid-template-areas: "efe mov reg" "efe caj reg";
+    align-items: start;
+  }
+  .cj-a-efe { grid-template-columns: minmax(0, 1fr); padding: 16px 18px; }
+  .cj-medios { padding: 14px 0 0; border-left: 0; border-top: 1px solid var(--line); }
+  .cj-a-caj .cj-cuerpo { max-height: 240px; overflow-y: auto; }
+}
+
+/* ── Una sola pantalla en escritorio ── */
+@media (min-width: 1100px) and (min-height: 700px) {
+  .view-transition:has(> .cj-on) { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+  .cj.cj-on { flex: 1 1 auto; min-height: 0; height: 100%; padding-bottom: 6px; }
+  .cj-on > .cash-clean-grid.two-cols,
+  .cj-on > .cj-arqueo { flex: 1 1 auto; min-height: 0; }
+  .cj-on[data-caja="abierta"] > .cash-clean-grid.two-cols { grid-template-rows: minmax(0, 1fr) auto; align-items: stretch; }
+  .cj-on[data-caja="cerrada"] > .cash-clean-grid.two-cols { grid-template-rows: minmax(0, 1fr); }
+  .cj-on .cash-clean-grid .cj-panel,
+  .cj-on .cj-arqueo .cj-panel { min-height: 0; max-height: 100%; overflow: hidden; }
+  .cj-on .cj-panel > .cj-cuerpo { flex: 1 1 auto; overflow-y: auto; margin-right: -6px; padding-right: 6px; scrollbar-width: thin; }
+  /* El formulario no estira su cuerpo: el botón va pegado a los campos. */
+  .cj-on .cj-a-reg > .cj-cuerpo { flex: 0 1 auto; }
+  .cj-on .cash-clean-grid .cj-a-efe,
+  .cj-on .cj-arqueo .cj-a-cierre { overflow-y: auto; scrollbar-width: thin; }
+  .cj-on .cj-arqueo { align-items: stretch; grid-template-rows: minmax(0, 1fr); }
+  .cj-on .cj-a-cierre .cj-cierre-caja { margin-top: auto; }
+}
+
+@media (max-width: 1099px) {
+  .cj-arqueo, .cj-chica { grid-template-columns: minmax(0, 1fr); }
+  .cj-a-mov .cj-cuerpo, .cj-a-caj .cj-cuerpo, .cj-a-hoy .cj-cuerpo { max-height: 360px; overflow-y: auto; }
+}
+@media (max-width: 760px) {
+  .cj[data-caja="abierta"] > .cash-clean-grid.two-cols,
+  .cj[data-caja="cerrada"] > .cash-clean-grid.two-cols { grid-template-columns: minmax(0, 1fr); grid-template-areas: none; }
+  .cj > .cash-clean-grid.two-cols > .cj-panel { grid-area: auto; }
+  .cj-a-efe { grid-template-columns: minmax(0, 1fr); }
+  .cj-medios { padding-left: 0; padding-top: 14px; border-left: 0; border-top: 1px solid var(--line); }
+  .cj-dia { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; width: 100%; }
+  .cj-dia > div { flex-direction: column; gap: 1px; padding: 0; border-left: 0; }
+  .cj-denom-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .cj { gap: 10px; padding-bottom: 16px; }
+  .cj-head h1 { display: none; }
+  .cj-head { align-items: flex-start; }
+  .cj-head p { margin: 0; }
+  .cj-acciones:has(> .btn + .btn) { width: 100%; }
+  .cj-acciones:has(> .btn + .btn) .btn { flex: 1; }
+  .cj-head:has(.cj-acciones > .btn:only-child) { flex-wrap: nowrap; }
+  /* Las pestañas no caben en 360px: se desplazan, y el borde derecho se
+     desvanece para que se note que hay más. */
+  .cj-tabs { -webkit-mask-image: linear-gradient(to right, var(--text) calc(100% - 28px), transparent); mask-image: linear-gradient(to right, var(--text) calc(100% - 28px), transparent); }
+  .cj-barra-movil { flex-direction: column; align-items: stretch; gap: 8px; }
+  .cj .cj-barra-movil .cj-alcance { width: 100%; max-width: none; height: 36px; }
+  .cj-tabs { display: flex; width: 100%; }
+  .cj-tabs button { padding: 6px 10px; }
+  .cj-panel { padding: 14px; }
+  .cj-monto { font-size: 30px; }
+  .cj-form, .cj-abrir { grid-template-columns: minmax(0, 1fr); }
+  .cj-abrir .cj-campo-fondo input { max-width: none; }
+  .cj-abrir > .btn { justify-self: stretch; min-height: 44px; }
+  .cj-filtros { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* Buscar primero y a lo ancho; «Aplicar» cierra la última fila. */
+  .cj-filtros > .cj-campo-buscar { grid-column: 1 / -1; order: -1; }
+  /* El conteo en el teléfono: el medio y su diferencia arriba, el sistema y
+     lo contado debajo. Cuatro columnas en 360px no se leen. */
+  .cj-conteo-cab { display: none; }
+  .cj-conteo-fila { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "medio dif" "sis cont"; row-gap: 6px; padding: 10px 0; }
+  .cj-conteo-medio { grid-area: medio; }
+  .cj-conteo-dif { grid-area: dif; }
+  .cj-conteo-sis { grid-area: sis; }
+  .cj-conteo-fila > span.cj-conteo-sis { justify-self: start; text-align: left; }
+  .cj-conteo-sis small { display: block; font-size: 11.5px; color: var(--muted); }
+  .cj-conteo-cont { grid-area: cont; }
+  .cj-conteo-cont input { height: 40px; max-width: 150px; font-size: 15px; }
+  .cj-total strong { font-size: 16px; }
+  .cj-adjunto { flex-direction: column; align-items: stretch; }
+  .cj-cierre-caja > .btn { align-self: stretch; min-height: 44px; }
+  .cj-cierre-cifras { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .cj-cierre-cifras > div { padding: 0; border-left: 0; display: flex; justify-content: space-between; align-items: baseline; }
+  .cj-cierre-cifras dd { font-size: 17px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cj .is-girando { animation: none; }
+  .cj-tabs button, .cj-seg button, .cj-link { transition: none; }
+}

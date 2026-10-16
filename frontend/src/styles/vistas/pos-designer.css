@@ -1,0 +1,47 @@
+/* ════════════════════════════════════════════════════════════════════════════
+ * pos-designer.css — estilos propios de services/posDesignerService.js
+ *
+ * Reglas sacadas de la hoja global (styles.css y la capa móvil) sin cambiar un
+ * solo valor: solo las usa esta pantalla, así que viajan en su chunk y no en la
+ * entrada. Las importa services/posDesignerService.js; Vite las inyecta DESPUÉS de la hoja global.
+ *
+ * Por eso aquí solo vive lo que no empata en especificidad con una regla
+ * posterior del shell (capa móvil, densidad, composición, temas): eso se queda
+ * en styles.css para que la cascada no cambie.
+ * ════════════════════════════════════════════════════════════════════════════ */
+
+/* ── desde styles.css ── */
+.posd.posd-densidad-comoda .cart-table td,
+.posd.posd-densidad-comoda .cart-table th { padding-top: 9px; padding-bottom: 9px; }
+.posd.posd-densidad-amplia .cart-table td,
+.posd.posd-densidad-amplia .cart-table th { padding-top: 13px; padding-bottom: 13px; }
+.posd.posd-densidad-amplia .pos-v63-charge-btn { padding-top: 16px; padding-bottom: 16px; }
+/* Bloques que el negocio decidió no ver. La lista de ids la manda
+   posDesignerService; los esenciales no tienen regla aquí a propósito, para
+   que ni escribiendo la clase a mano se puedan esconder. */
+.posd-sin-bestsellers   .pos-bestsellers-grid   { display: none !important; }
+.posd-sin-totales       .pos-v63-totals         { display: none !important; }
+.posd-sin-descuentos    .pos-discount-summary   { display: none !important; }
+.posd-sin-vuelto        .pos-v63-pay-panel .form-grid.one { display: none !important; }
+.posd-sin-fidelizacion  .pos-v63-aside .state-card.success { display: none !important; }
+.posd-sin-chips         .pos-sale-actions .pos-sale-chip { display: none !important; }
+.posd-sin-serie         .pos-series-box         { display: none !important; }
+/* ── Selector de caja compacto (POS Designer, opción «caja: compacta») ────────
+   La tarjeta de caja mide hasta 360×52 y comparte fila con el buscador y seis
+   atajos: no cabe, se va a su propia línea y deja estrecho justo el campo
+   donde escanea el lector. En compacto pasa a píldora de 34 px, la altura de
+   los demás atajos, y el buscador recupera el ancho.
+   Lleva `!important` porque las reglas originales lo llevan en cada
+   declaración: sin él no se las gana ni siendo más específico.          */
+.posd-caja-compacta .pos-cash-selector {
+  min-width: 0 !important;
+  width: auto !important;
+  max-width: 220px !important;
+  height: 34px !important;
+  min-height: 34px !important;
+  max-height: 34px !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 6px !important;
+  padding: 0 11px !important;
+}

@@ -1,0 +1,583 @@
+{
+  "enfermedades": [
+    {
+      "id": "diabetes",
+      "nombre": "Diabetes",
+      "emoji": "🩺",
+      "descripcion": "Aumento de glucosa en sangre",
+      "sintomas": [
+        "sed excesiva",
+        "micción frecuente",
+        "fatiga",
+        "visión borrosa",
+        "úlceras en pies",
+        "azúcar alta",
+        "glucosa elevada"
+      ],
+      "medicinas_recomendadas": [
+        {
+          "nombre": "Metformina",
+          "presentaciones": ["500mg", "850mg", "1000mg"],
+          "descripcion": "Primera línea en diabetes tipo 2",
+          "dosis": "500-1000mg cada 8-12 horas",
+          "efectos_secundarios": "Malestar gastrointestinal leve"
+        },
+        {
+          "nombre": "Glibenclamida",
+          "presentaciones": ["2.5mg", "5mg"],
+          "descripcion": "Estimula páncreas para producir insulina",
+          "dosis": "2.5-5mg una o dos veces al día",
+          "efectos_secundarios": "Riesgo de hipoglucemia"
+        },
+        {
+          "nombre": "Insulina NPH",
+          "presentaciones": ["100 UI/ml"],
+          "descripcion": "Para diabetes tipo 1 o tipo 2 avanzada",
+          "dosis": "Según prescripción médica",
+          "efectos_secundarios": "Hipoglucemia si sobredosis"
+        },
+        {
+          "nombre": "Lisinopril",
+          "presentaciones": ["5mg", "10mg"],
+          "descripcion": "Protege riñones en diabéticos",
+          "dosis": "5-10mg diarios",
+          "efectos_secundarios": "Tos seca"
+        }
+      ],
+      "recomendaciones": [
+        "Control de glucosa cada 3 meses",
+        "Dieta baja en azúcares",
+        "Ejercicio regular",
+        "Revisión oftalmológica anual",
+        "Control de presión arterial"
+      ]
+    },
+    {
+      "id": "higado_graso",
+      "nombre": "Hígado Graso (Esteatosis)",
+      "emoji": "🍻",
+      "descripcion": "Acumulación de grasa en el hígado",
+      "sintomas": [
+        "fatiga",
+        "dolor abdominal superior derecho",
+        "inflamación abdominal",
+        "transaminasas elevadas",
+        "hígado agrandado",
+        "molestia general"
+      ],
+      "medicinas_recomendadas": [
+        {
+          "nombre": "Ácido Ursodeoxicólico",
+          "presentaciones": ["250mg", "500mg"],
+          "descripcion": "Protege células hepáticas",
+          "dosis": "250-500mg dos o tres veces al día",
+          "efectos_secundarios": "Diarrea leve"
+        },
+        {
+          "nombre": "Silimarina (Cardo Mariano)",
+          "presentaciones": ["140mg", "280mg"],
+          "descripcion": "Antioxidante hepatoprotector",
+          "dosis": "140-280mg dos o tres veces al día",
+          "efectos_secundarios": "Mínimos"
+        },
+        {
+          "nombre": "Vitamina E",
+          "presentaciones": ["400 UI", "800 UI"],
+          "descripcion": "Antioxidante para hígado graso",
+          "dosis": "400-800 UI diarios",
+          "efectos_secundarios": "Bien tolerada"
+        },
+        {
+          "nombre": "Metformina",
+          "presentaciones": ["500mg", "850mg"],
+          "descripcion": "Mejora resistencia a insulina",
+          "dosis": "500mg cada 12 horas",
+          "efectos_secundarios": "Malestar gastrointestinal"
+        },
+        {
+          "nombre": "Pioglitazona",
+          "presentaciones": ["15mg", "30mg"],
+          "descripcion": "Mejora sensibilidad a insulina",
+          "dosis": "15-30mg diarios",
+          "efectos_secundarios": "Aumento de peso, retención hídrica"
+        }
+      ],
+      "recomendaciones": [
+        "Pérdida de peso gradual (5-10%)",
+        "Evitar alcohol y grasas saturadas",
+        "Ejercicio 30 minutos diarios",
+        "Control de triglicéridos",
+        "Monitoreo de transaminasas cada 3 meses"
+      ]
+    },
+    {
+      "id": "hipertension",
+      "nombre": "Hipertensión Arterial",
+      "emoji": "💓",
+      "descripcion": "Presión arterial elevada",
+      "sintomas": [
+        "presión alta",
+        "dolores de cabeza",
+        "mareos",
+        "visión borrosa",
+        "fatiga",
+        "dolor pecho"
+      ],
+      "medicinas_recomendadas": [
+        {
+          "nombre": "Lisinopril",
+          "presentaciones": ["5mg", "10mg", "20mg"],
+          "descripcion": "Inhibidor de ACE",
+          "dosis": "5-20mg diarios",
+          "efectos_secundarios": "Tos seca"
+        },
+        {
+          "nombre": "Amlodipina",
+          "presentaciones": ["5mg", "10mg"],
+          "descripcion": "Bloqueador de calcio",
+          "dosis": "5-10mg diarios",
+          "efectos_secundarios": "Edema periférico, dolor cabeza"
+        },
+        {
+          "nombre": "Losartán",
+          "presentaciones": ["50mg", "100mg"],
+          "descripcion": "Bloqueador de receptores AT1",
+          "dosis": "50-100mg diarios",
+          "efectos_secundarios": "Hipotensión, mareos"
+        },
+        {
+          "nombre": "Hidroclorotiazida",
+          "presentaciones": ["25mg", "50mg"],
+          "descripcion": "Diurético tiazídico",
+          "dosis": "25-50mg diarios",
+          "efectos_secundarios": "Hipopotasemia, gota"
+        },
+        {
+          "nombre": "Atenolol",
+          "presentaciones": ["25mg", "50mg", "100mg"],
+          "descripcion": "Beta-bloqueador",
+          "dosis": "25-100mg diarios",
+          "efectos_secundarios": "Fatiga, bradicardia"
+        }
+      ],
+      "recomendaciones": [
+        "Reducir sal en dieta",
+        "Ejercicio regular",
+        "Mantener peso saludable",
+        "Control semanal presión",
+        "Evitar estrés",
+        "Monitoreo cardíaco regular"
+      ]
+    },
+    {
+      "id": "colesterol_alto",
+      "nombre": "Colesterol Elevado",
+      "emoji": "🧈",
+      "descripcion": "Lípidos elevados en sangre",
+      "sintomas": [
+        "asintomático usualmente",
+        "colesterol total > 200",
+        "LDL > 100",
+        "triglicéridos elevados"
+      ],
+      "medicinas_recomendadas": [
+        {
+          "nombre": "Atorvastatina",
+          "presentaciones": ["10mg", "20mg", "40mg", "80mg"],
+          "descripcion": "Estatina principal",
+          "dosis": "10-80mg diarios",
+          "efectos_secundarios": "Dolor muscular, aumento transaminasas"
+        },
+        {
+          "nombre": "Simvastatina",
+          "presentaciones": ["10mg", "20mg", "40mg"],
+          "descripcion": "Estatina alternativa",
+          "dosis": "10-40mg diarios",
+          "efectos_secundarios": "Miopatía, hepatotoxicidad"
+        },
+        {
+          "nombre": "Ezetimiba",
+          "presentaciones": ["10mg"],
+          "descripcion": "Inhibe absorción colesterol",
+          "dosis": "10mg diarios",
+          "efectos_secundarios": "Bien tolerada"
+        },
+        {
+          "nombre": "Omega 3",
+          "presentaciones": ["1000mg", "2000mg"],
+          "descripcion": "Reduce triglicéridos",
+          "dosis": "1-2g diarios",
+          "efectos_secundarios": "Mínimos"
+        }
+      ],
+      "recomendaciones": [
+        "Dieta baja en grasas saturadas",
+        "Aumentar fibra soluble",
+        "Ejercicio regular",
+        "Control cada 3 meses",
+        "Mantener peso saludable"
+      ]
+    },
+    {
+      "id": "gastritis",
+      "nombre": "Gastritis",
+      "emoji": "🤢",
+      "descripcion": "Inflamación del estómago",
+      "sintomas": [
+        "ardor estómago",
+        "indigestión",
+        "náuseas",
+        "vómitos",
+        "dolor estómago",
+        "pérdida apetito"
+      ],
+      "medicinas_recomendadas": [
+        {
+          "nombre": "Omeprazol",
+          "presentaciones": ["20mg", "40mg"],
+          "descripcion": "Inhibidor bomba protones",
+          "dosis": "20-40mg diarios",
+          "efectos_secundarios": "Dolor cabeza, diarrea"
+        },
+        {
+          "nombre": "Ranitidina",
+          "presentaciones": ["75mg", "150mg", "300mg"],
+          "descripcion": "Bloqueador H2",
+          "dosis": "75-300mg diarios",
+          "efectos_secundarios": "Dolor cabeza"
+        },
+        {
+          "nombre": "Hidróxido de Aluminio",
+          "presentaciones": ["500mg"],
+          "descripcion": "Antiácido",
+          "dosis": "500-1000mg 3-4 veces",
+          "efectos_secundarios": "Estreñimiento"
+        },
+        {
+          "nombre": "Pantoprazol",
+          "presentaciones": ["20mg", "40mg"],
+          "descripcion": "Inhibidor bomba protones",
+          "dosis": "20-40mg diarios",
+          "efectos_secundarios": "Mínimos"
+        }
+      ],
+      "recomendaciones": [
+        "Evitar comidas picantes y grasas",
+        "Comer porciones pequeñas",
+        "No comer antes de dormir",
+        "Evitar alcohol y café",
+        "Reducir estrés"
+      ]
+    },
+    {
+      "id": "migraña",
+      "nombre": "Migraña",
+      "emoji": "🤕",
+      "descripcion": "Dolores de cabeza intensos",
+      "sintomas": [
+        "dolor cabeza unilateral",
+        "náuseas",
+        "sensibilidad luz",
+        "sensibilidad sonido",
+        "visión borrosa",
+        "aura visual"
+      ],
+      "medicinas_recomendadas": [
+        {
+          "nombre": "Sumatriptán",
+          "presentaciones": ["50mg", "100mg"],
+          "descripcion": "Agonista serotonina",
+          "dosis": "50-100mg por crisis",
+          "efectos_secundarios": "Rubor, palpitaciones"
+        },
+        {
+          "nombre": "Ibuprofeno",
+          "presentaciones": ["200mg", "400mg", "600mg"],
+          "descripcion": "AINE analgésico",
+          "dosis": "400-600mg cada 6 horas",
+          "efectos_secundarios": "Gastritis con uso crónico"
+        },
+        {
+          "nombre": "Paracetamol",
+          "presentaciones": ["500mg", "1000mg"],
+          "descripcion": "Analgésico antipirético",
+          "dosis": "500-1000mg cada 6 horas",
+          "efectos_secundarios": "Hepatotoxicidad con dosis altas"
+        },
+        {
+          "nombre": "Propranolol",
+          "presentaciones": ["10mg", "20mg", "40mg"],
+          "descripcion": "Prevención crónica",
+          "dosis": "40-160mg diarios",
+          "efectos_secundarios": "Fatiga, depresión"
+        }
+      ],
+      "recomendaciones": [
+        "Identificar disparadores",
+        "Descanso en lugar oscuro",
+        "Hidratación adecuada",
+        "Evitar estrés y falta sueño",
+        "Masajes en cuello y hombros"
+      ]
+    },
+    {
+      "id": "alergia",
+      "nombre": "Alergia",
+      "emoji": "🤧",
+      "descripcion": "Reacción inmunológica exagerada",
+      "sintomas": [
+        "estornudos",
+        "congestión nasal",
+        "picazón ojos",
+        "secreción nasal",
+        "sarpullido",
+        "comezón piel",
+        "ojo rojo"
+      ],
+      "medicinas_recomendadas": [
+        {
+          "nombre": "Cetirizina",
+          "presentaciones": ["10mg"],
+          "descripcion": "Antihistamínico no sedante",
+          "dosis": "10mg diarios",
+          "efectos_secundarios": "Mínimos"
+        },
+        {
+          "nombre": "Loratadina",
+          "presentaciones": ["10mg"],
+          "descripcion": "Antihistamínico selectivo",
+          "dosis": "10mg diarios",
+          "efectos_secundarios": "Bien tolerada"
+        },
+        {
+          "nombre": "Desloratadina",
+          "presentaciones": ["5mg"],
+          "descripcion": "Metabolito activo loratadina",
+          "dosis": "5mg diarios",
+          "efectos_secundarios": "Mínimos"
+        },
+        {
+          "nombre": "Cromoglicato Sódico (nasal)",
+          "presentaciones": ["2%"],
+          "descripcion": "Preventivo alergia nasal",
+          "dosis": "1-2 sprays cada 4-6 horas",
+          "efectos_secundarios": "Irritación nasal leve"
+        }
+      ],
+      "recomendaciones": [
+        "Evitar alérgenos identificados",
+        "Limpiar nariz regularmente",
+        "Cambiar ropa tras exposición",
+        "Usar purificador aire",
+        "Consulta alergólogo si es grave"
+      ]
+    },
+    {
+      "id": "infeccion_urinaria",
+      "nombre": "Infección Urinaria",
+      "emoji": "💧",
+      "descripcion": "Infección en vías urinarias",
+      "sintomas": [
+        "ardor al orinar",
+        "micción frecuente",
+        "urgencia urinaria",
+        "dolor pelviano",
+        "orina turbia",
+        "orina con sangre"
+      ],
+      "medicinas_recomendadas": [
+        {
+          "nombre": "Ciprofloxacina",
+          "presentaciones": ["250mg", "500mg"],
+          "descripcion": "Fluoroquinolona",
+          "dosis": "250-500mg cada 12 horas",
+          "efectos_secundarios": "Fotosensibilidad, tendinitis"
+        },
+        {
+          "nombre": "Nitrofurantoína",
+          "presentaciones": ["50mg", "100mg"],
+          "descripcion": "Bacteriostática urinaria",
+          "dosis": "100mg cada 6 horas",
+          "efectos_secundarios": "Náuseas, neuropatía"
+        },
+        {
+          "nombre": "Trimetoprim-Sulfametoxazol",
+          "presentaciones": ["160/800mg"],
+          "descripcion": "Combinación antibiótica",
+          "dosis": "160/800mg cada 12 horas",
+          "efectos_secundarios": "Alergia, fotosensibilidad"
+        },
+        {
+          "nombre": "Ácido Nalidíxico",
+          "presentaciones": ["500mg", "1000mg"],
+          "descripcion": "Quinolona primera generación",
+          "dosis": "500-1000mg cada 6 horas",
+          "efectos_secundarios": "Fotosensibilidad"
+        }
+      ],
+      "recomendaciones": [
+        "Beber mucha agua",
+        "Orinar después relaciones",
+        "Higiene genital adecuada",
+        "Evitar irritantes",
+        "Completar tratamiento completo"
+      ]
+    },
+    {
+      "id": "inflamacion_garganta",
+      "nombre": "Inflamación de Garganta",
+      "emoji": "🔴",
+      "descripcion": "Faringitis o amigdalitis",
+      "sintomas": [
+        "dolor garganta",
+        "dificultad tragar",
+        "amígdalas rojas",
+        "fiebre",
+        "placas garganta",
+        "ganglios inflamados"
+      ],
+      "medicinas_recomendadas": [
+        {
+          "nombre": "Amoxicilina",
+          "presentaciones": ["250mg", "500mg", "875mg"],
+          "descripcion": "Penicilina oral",
+          "dosis": "500mg cada 8 horas o 875mg cada 12",
+          "efectos_secundarios": "Alergia, diarrea"
+        },
+        {
+          "nombre": "Azitromicina",
+          "presentaciones": ["250mg", "500mg"],
+          "descripcion": "Macrólido",
+          "dosis": "500mg día 1, luego 250mg",
+          "efectos_secundarios": "Malestar gastrointestinal"
+        },
+        {
+          "nombre": "Ibuprofeno",
+          "presentaciones": ["200mg", "400mg"],
+          "descripcion": "Antiinflamatorio analgésico",
+          "dosis": "400mg cada 6-8 horas",
+          "efectos_secundarios": "Gastritis"
+        },
+        {
+          "nombre": "Paracetamol",
+          "presentaciones": ["500mg", "1000mg"],
+          "descripcion": "Analgésico antipirético",
+          "dosis": "500-1000mg cada 6 horas",
+          "efectos_secundarios": "Hepatotoxicidad alta dosis"
+        }
+      ],
+      "recomendaciones": [
+        "Descanso vocal",
+        "Líquidos tibios",
+        "Gárgaras con agua salada",
+        "Pastillas para garganta",
+        "Evitar alimentos muy calientes"
+      ]
+    },
+    {
+      "id": "resfriado_gripe",
+      "nombre": "Resfriado/Gripe",
+      "emoji": "🤒",
+      "descripcion": "Infección viral respiratoria",
+      "sintomas": [
+        "fiebre",
+        "tos",
+        "congestión nasal",
+        "dolor garganta",
+        "dolor cabeza",
+        "cuerpo cortado",
+        "malestar general"
+      ],
+      "medicinas_recomendadas": [
+        {
+          "nombre": "Paracetamol",
+          "presentaciones": ["500mg", "1000mg"],
+          "descripcion": "Analgésico antipirético",
+          "dosis": "500-1000mg cada 6 horas",
+          "efectos_secundarios": "Hepatotoxicidad"
+        },
+        {
+          "nombre": "Ibuprofeno",
+          "presentaciones": ["200mg", "400mg"],
+          "descripcion": "AINE analgésico antipirético",
+          "dosis": "400mg cada 6-8 horas",
+          "efectos_secundarios": "Gastritis"
+        },
+        {
+          "nombre": "Ácido Acetilsalicílico",
+          "presentaciones": ["100mg", "500mg"],
+          "descripcion": "Analgésico antiinflamatorio",
+          "dosis": "500mg cada 6-8 horas",
+          "efectos_secundarios": "Úlcera péptica"
+        },
+        {
+          "nombre": "Oseltamivir",
+          "presentaciones": ["75mg"],
+          "descripcion": "Antiviral para gripe",
+          "dosis": "75mg cada 12 horas x 5 días",
+          "efectos_secundarios": "Nauseas, psiquiátricos raros"
+        }
+      ],
+      "recomendaciones": [
+        "Reposo adecuado (7-10 días)",
+        "Hidratación abundante",
+        "Inhalaciones de vapor",
+        "Miel y té caliente",
+        "Evitar cambios bruscos temperatura",
+        "Aislamiento 24-48 horas"
+      ]
+    }
+  ],
+  "patrones_consultas": [
+    {
+      "patron": "diabetes|azúcar|glucosa",
+      "enfermedad_id": "diabetes",
+      "respuesta_tipo": "medicina"
+    },
+    {
+      "patron": "higado graso|esteatosis|hepatico|transaminasas",
+      "enfermedad_id": "higado_graso",
+      "respuesta_tipo": "medicina"
+    },
+    {
+      "patron": "presion|hipertension|cardiaco|corazon",
+      "enfermedad_id": "hipertension",
+      "respuesta_tipo": "medicina"
+    },
+    {
+      "patron": "colesterol|lipidos|trigliceridos",
+      "enfermedad_id": "colesterol_alto",
+      "respuesta_tipo": "medicina"
+    },
+    {
+      "patron": "gastritis|ardor estomago|indigestion|acido",
+      "enfermedad_id": "gastritis",
+      "respuesta_tipo": "medicina"
+    },
+    {
+      "patron": "migraña|dolor cabeza|cefalea",
+      "enfermedad_id": "migraña",
+      "respuesta_tipo": "medicina"
+    },
+    {
+      "patron": "alergia|rinitis|estornudo|picazon",
+      "enfermedad_id": "alergia",
+      "respuesta_tipo": "medicina"
+    },
+    {
+      "patron": "infeccion urinaria|ardor orinar|cistitis",
+      "enfermedad_id": "infeccion_urinaria",
+      "respuesta_tipo": "medicina"
+    },
+    {
+      "patron": "garganta|amigdalas|faringitis",
+      "enfermedad_id": "inflamacion_garganta",
+      "respuesta_tipo": "medicina"
+    },
+    {
+      "patron": "resfriado|gripe|fiebre|tos",
+      "enfermedad_id": "resfriado_gripe",
+      "respuesta_tipo": "medicina"
+    }
+  ]
+}

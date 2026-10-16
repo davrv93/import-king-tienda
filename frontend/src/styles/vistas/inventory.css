@@ -1,0 +1,586 @@
+/* ════════════════════════════════════════════════════════════════════════════
+ * inventory.css — estilos propios de views/InventoryView.jsx
+ *
+ * Reglas sacadas de la hoja global (styles.css y la capa móvil) sin cambiar un
+ * solo valor: solo las usa esta pantalla, así que viajan en su chunk y no en la
+ * entrada. Las importa views/InventoryView.jsx; Vite las inyecta DESPUÉS de la hoja global.
+ *
+ * Por eso aquí solo vive lo que no empata en especificidad con una regla
+ * posterior del shell (capa móvil, densidad, composición, temas): eso se queda
+ * en styles.css para que la cascada no cambie.
+ * ════════════════════════════════════════════════════════════════════════════ */
+
+/* ── desde styles.css ── */
+/* Section head */
+.inv-section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.inv-footer-note {
+  margin: 10px 0 0;
+  font-size: 11px;
+  color: var(--muted, #64748b);
+}
+/* ── FEFO Badges ── */
+.fefo-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.fefo-ok {
+  background: #dcfce7;
+  color: #166534;
+  border: 1px solid #86efac;
+}
+.fefo-warn {
+  background: #fef9c3;
+  color: #854d0e;
+  border: 1px solid #fde68a;
+}
+.fefo-critical {
+  background: #fee2e2;
+  color: #991b1b;
+  border: 1px solid #fca5a5;
+}
+.fefo-expired {
+  background: #7f1d1d;
+  color: #fff;
+  border: 1px solid #dc2626;
+  animation: tickerSlideIn 0.3s ease both;
+}
+/* ── LOT CARDS (FEFO grid) ── */
+.inv-fefo-panel {
+  padding: 14px 16px;
+}
+.inv-lot-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  gap: 10px;
+  margin: 12px 0;
+}
+.inv-lot-name {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--text, #0f172a);
+  line-height: 1.2;
+}
+.inv-lot-lot {
+  font-size: 11px;
+  color: var(--muted, #64748b);
+}
+.inv-lot-stock {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 4px;
+}
+.inv-lot-qty {
+  font-size: 13px;
+  font-weight: 900;
+}
+.inv-lot-price {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--primary, #378add);
+}
+/* ── STOCK BAR ── */
+.stock-bar-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.stock-bar-track {
+  flex: 1;
+  height: 8px;
+  background: var(--panel-2, #f1f5f9);
+  border-radius: 999px;
+  position: relative;
+  overflow: visible;
+}
+.stock-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.4s ease;
+}
+.stock-bar-min {
+  position: absolute;
+  top: -3px;
+  height: 14px;
+  width: 2px;
+  background: var(--text, #0f172a);
+  border-radius: 1px;
+  transform: translateX(-50%);
+}
+.stock-bar-label {
+  font-size: 11px;
+  font-weight: 800;
+  min-width: 28px;
+  text-align: right;
+}
+.stock-bar-label.success {
+  color: var(--success, #16a34a);
+}
+.stock-bar-label.warning {
+  color: var(--warning, #f59e0b);
+}
+.stock-bar-label.danger {
+  color: var(--danger, #dc2626);
+}
+/* ── KARDEX TABLE ── */
+.kardex-scroll {
+  max-height: 480px;
+  overflow-y: auto;
+}
+.kardex-table td {
+  font-size: 12px;
+}
+.kardex-table td small {
+  display: block;
+  color: var(--muted, #64748b);
+  font-size: 10px;
+}
+.kardex-date {
+  font-size: 11px !important;
+  color: var(--muted, #64748b);
+  white-space: nowrap;
+}
+.kardex-user {
+  font-size: 11px !important;
+  color: var(--muted, #64748b);
+}
+.kardex-qty {
+  font-size: 13px !important;
+  font-weight: 900;
+  text-align: right;
+}
+.kardex-qty.pos {
+  color: var(--success, #16a34a);
+}
+.kardex-qty.neg {
+  color: var(--danger, #dc2626);
+}
+.kardex-row.kardex-in td:first-child {
+  border-left: 3px solid var(--success, #16a34a);
+}
+.kardex-row.kardex-out td:first-child {
+  border-left: 3px solid var(--danger, #dc2626);
+}
+/* ── ALERTS GRID ── */
+.inv-alerts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+}
+.inv-alert-card {
+  border-top: 4px solid var(--line, #d8dee9);
+}
+.inv-alert-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.inv-alert-icon {
+  font-size: 22px;
+}
+.inv-alert-qty {
+  font-size: 11px;
+  color: var(--muted, #64748b);
+}
+.inv-alert-empty {
+  color: var(--muted, #64748b);
+  font-size: 12px;
+  font-style: italic;
+}
+.inv-reorder-explain {
+  margin-top: 16px;
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--panel-2, #f8fafc);
+  border: 1.5px dashed var(--line, #d8dee9);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  font-size: 12px;
+}
+.inv-wh-card {
+  border: 2px solid var(--line, #d8dee9);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.inv-wh-name {
+  padding: 10px 14px;
+  background: var(--primary, #378add);
+  color: #fff;
+  font-weight: 800;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.inv-loc-chip.quar {
+  border-color: #fca5a5;
+  background: #fff5f5;
+}
+.inv-loc-tag {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 1px 5px;
+  border-radius: 999px;
+  margin-top: 2px;
+}
+.inv-filter-main .inv-search {
+  min-width: 280px;
+  flex: 1;
+}
+.inv-filter-more {
+  padding-top: 8px;
+  border-top: 1px dashed var(--line, #d8dee9);
+}
+.inv-guide-grid {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 12px;
+}
+.inv-flow-panel {
+  grid-column: span 8;
+}
+.inv-simple-card {
+  grid-column: span 4;
+}
+.inv-flow-steps {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.inv-flow-steps button:hover {
+  transform: translateY(-1px);
+  border-color: var(--primary, #378add);
+  box-shadow: 0 8px 18px rgba(15, 23, 42, 0.08);
+}
+.inv-warehouse-help ol {
+  margin: 10px 0 12px;
+  padding-left: 20px;
+  color: var(--text, #0f172a);
+}
+.inv-warehouse-help li {
+  margin-bottom: 7px;
+}
+.inv-loc-tag.scrap {
+  background: #fee2e2;
+  color: #991b1b;
+}
+@media (max-width: 980px) {
+  .inv-flow-panel,
+  .inv-simple-card {
+    grid-column: span 12;
+  }
+  .inv-flow-steps {
+    grid-template-columns: 1fr;
+  }
+  .inv-filter-main .inv-search {
+    min-width: 180px;
+  }
+}
+/* v89 - Inventario compacto tipo Apple para usuarios de botica
+   Principios: vista esencial primero, detalles bajo demanda, baja carga visual. */
+.inv-root {
+  gap: 8px;
+  --inv-radius: 8px;
+  --inv-border: #e6eaf0;
+  --inv-soft: #f7f8fa;
+  --inv-text: #111827;
+  --inv-muted: #6b7280;
+}
+.inv-kpi-strip {
+  border: 1px solid var(--inv-border) !important;
+  border-radius: var(--inv-radius) !important;
+  padding: 6px 8px !important;
+  gap: 6px !important;
+  background: rgba(255, 255, 255, 0.92) !important;
+  box-shadow: none !important;
+}
+.inv-kpi {
+  min-height: 40px;
+  padding: 4px 10px !important;
+  border-radius: 7px !important;
+  background: var(--inv-soft) !important;
+  justify-content: center;
+}
+.inv-filter-compact {
+  padding: 8px !important;
+  border-radius: var(--inv-radius) !important;
+  border: 1px solid var(--inv-border) !important;
+  box-shadow: none !important;
+}
+.inv-filter-main,
+.inv-filter-more {
+  gap: 6px !important;
+}
+.inv-root textarea {
+  height: auto !important;
+  min-height: 70px !important;
+}
+.inv-filter-main .inv-search {
+  min-width: 260px;
+}
+.inv-filter-more {
+  padding-top: 6px !important;
+  border-top: 1px solid #edf0f3 !important;
+}
+.inv-section-head {
+  margin-bottom: 8px !important;
+  gap: 8px !important;
+}
+.inv-section-head-compact {
+  align-items: center !important;
+}
+.inv-stock-home {
+  padding: 10px !important;
+}
+.inv-stock-scroll {
+  max-height: calc(100vh - 260px);
+  overflow: auto;
+}
+.inv-essential-table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.inv-essential-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #f8fafc !important;
+  color: #64748b !important;
+  font-size: 11px !important;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  height: 34px !important;
+  padding: 7px 10px !important;
+  border-bottom: 1px solid var(--inv-border) !important;
+}
+.inv-essential-table tbody td {
+  height: 44px !important;
+  padding: 7px 10px !important;
+  font-size: 13px !important;
+  border-bottom: 1px solid #eef1f4 !important;
+  vertical-align: middle;
+}
+.inv-essential-table tbody tr {
+  cursor: pointer;
+  transition: background 0.12s ease;
+}
+.inv-essential-table tbody tr:hover {
+  background: #f8fafc !important;
+}
+.inv-essential-table td strong {
+  font-weight: 720;
+  color: var(--inv-text);
+}
+.inv-pill-stock {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 58px;
+  height: 26px;
+  border-radius: 6px;
+  font-weight: 720;
+  font-size: 12px;
+  border: 1px solid transparent;
+}
+.inv-pill-stock.success {
+  background: #ecfdf3;
+  color: #067647;
+  border-color: #b7e4c7;
+}
+.inv-pill-stock.warning {
+  background: #fff7ed;
+  color: #c2410c;
+  border-color: #fed7aa;
+}
+.inv-pill-stock.danger {
+  background: #fef2f2;
+  color: #b42318;
+  border-color: #fecaca;
+}
+.fefo-badge {
+  border-radius: 6px !important;
+  padding: 2px 6px !important;
+  font-size: 10px !important;
+  font-weight: 720 !important;
+}
+.fefo-ok {
+  background: #f0fdf4 !important;
+  color: #067647 !important;
+  border-color: #bbf7d0 !important;
+}
+.fefo-warn {
+  background: #fffbeb !important;
+  color: #b45309 !important;
+  border-color: #fde68a !important;
+}
+.fefo-critical {
+  background: #fff7ed !important;
+  color: #c2410c !important;
+  border-color: #fed7aa !important;
+}
+.fefo-expired {
+  background: #fef2f2 !important;
+  color: #b42318 !important;
+  border-color: #fecaca !important;
+  animation: none !important;
+}
+.inv-lot-grid {
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)) !important;
+  gap: 8px !important;
+}
+.inv-lot-card {
+  border: 1px solid var(--inv-border) !important;
+  border-radius: var(--inv-radius) !important;
+  padding: 10px !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+.inv-lot-name {
+  font-size: 13px !important;
+  font-weight: 720 !important;
+}
+.inv-lot-meta {
+  font-size: 11px !important;
+}
+.inv-alerts-grid {
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)) !important;
+  gap: 8px !important;
+}
+.inv-alert-card {
+  border-top-width: 0 !important;
+}
+.inv-alert-head {
+  margin-bottom: 8px !important;
+  gap: 8px !important;
+}
+.inv-alert-icon {
+  display: none;
+}
+.inv-alert-row {
+  padding: 5px 0 !important;
+  font-size: 12px !important;
+}
+.inv-reorder-explain {
+  display: none !important;
+}
+.inv-flow-steps {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+}
+.inv-flow-steps button {
+  border-radius: var(--inv-radius) !important;
+  padding: 9px !important;
+  grid-template-columns: 26px 1fr !important;
+  box-shadow: none !important;
+}
+.inv-guide-hero {
+  background: #fff !important;
+}
+.inv-detail-drawer {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.inv-detail-summary {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.inv-detail-summary > div {
+  border: 1px solid var(--inv-border);
+  border-radius: var(--inv-radius);
+  padding: 9px 10px;
+  background: #f8fafc;
+}
+.inv-detail-drawer h4 {
+  margin: 0;
+  font-size: 14px;
+}
+.inv-detail-table td small {
+  display: block;
+  color: var(--inv-muted);
+  font-size: 10px;
+  margin-top: 2px;
+}
+.inv-wh-card,
+.inv-loc-chip {
+  border: 1px solid var(--inv-border) !important;
+  border-radius: var(--inv-radius) !important;
+  box-shadow: none !important;
+}
+.inv-wh-name {
+  background: #f8fafc !important;
+  color: var(--inv-text) !important;
+  padding: 8px 10px !important;
+}
+.inv-loc-chip {
+  padding: 7px 9px !important;
+}
+.kardex-scroll {
+  max-height: calc(100vh - 300px) !important;
+}
+.stock-bar-track {
+  height: 6px !important;
+}
+@media (max-width: 980px) {
+  .inv-kpi {
+    min-width: 92px;
+  }
+  .inv-filter-main .inv-search {
+    min-width: 100%;
+  }
+  .inv-flow-steps {
+    grid-template-columns: 1fr !important;
+  }
+  .inv-detail-summary {
+    grid-template-columns: 1fr;
+  }
+  .inv-stock-scroll {
+    max-height: none;
+  }
+}
+
+/* ── desde styles/movil-pantallas.css (capa móvil de esta pantalla) ── */
+/* ══════════════════════════════════════════════════════════════════════════
+   Producto (components/movil/ProductoMovil.jsx) — lotes y por qué sale ese precio.
+   ══════════════════════════════════════════════════════════════════════════ */
+.mv-producto-sub { margin: 0 0 12px; font-size: 13.5px; color: var(--muted); }
+.mv-producto-cifras { display: flex; gap: 10px; }
+.mv-producto-cifras > div { flex: 1 1 0; min-width: 0; background: var(--panel); border: 1.5px solid var(--line); border-radius: var(--radius); padding: 14px; }
+.mv-producto-etiqueta { display: block; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.mv-producto-cifras strong { display: block; margin-top: 4px; font-size: 26px; font-weight: 800; line-height: 1; color: var(--text); font-variant-numeric: tabular-nums; }
+.mv-producto-cifras strong small { font-size: 13px; font-weight: 600; color: var(--muted); }
+.mv-producto-sin small { display: block; margin-top: 4px; font-size: 12px; }
+.mv-producto-h2 { margin: 16px 0 8px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.mv-producto-lotes { display: flex; flex-direction: column; gap: 8px; }
+.mv-producto-lote { background: var(--panel); border: 1.5px solid var(--line); border-radius: var(--radius); padding: 13px 14px; }
+.mv-producto-lote.manda { border-color: var(--primary); }
+.mv-producto-lote.apagado { opacity: .6; }
+.mv-producto-lote-cab { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.mv-producto-lote-cab > strong { font-size: 15px; font-weight: 600; color: var(--text); }
+.mv-producto-lote.manda .mv-producto-lote-cab > strong { font-weight: 700; }
+.mv-producto-sello { padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: 0.02em; }
+.mv-producto-sello.vende { background: var(--primary-bg); color: var(--primary); }
+.mv-producto-sello.antes { background: var(--warning-bg); color: var(--warning); }
+.mv-producto-lote-precio { margin-left: auto; font-size: 16px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
+.mv-producto-lote.manda .mv-producto-lote-precio { font-weight: 800; color: var(--text); }
+.mv-producto-lote-detalle { margin-top: 5px; font-size: 12.5px; color: var(--muted); }
+.mv-producto-nota { margin: 0; font-size: 13px; line-height: 1.5; color: var(--muted); }
+.mv-producto-regla { display: flex; gap: 10px; margin-top: 12px; padding: 13px 14px; border-radius: var(--radius); background: var(--info-bg, var(--primary-bg)); border: 1.5px solid var(--info-border, var(--primary-border)); color: var(--info); }
+.mv-producto-regla svg { flex: none; margin-top: 1px; }
+.mv-producto-regla p { margin: 0; font-size: 12.5px; line-height: 1.55; color: var(--text-2); }
+.mv-producto-regla strong { font-weight: 700; }

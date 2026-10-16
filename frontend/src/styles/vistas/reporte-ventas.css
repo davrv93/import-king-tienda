@@ -1,0 +1,463 @@
+/* ════════════════════════════════════════════════════════════════════════
+   REPORTE DE VENTAS (SalesReportView) — prefijo `rv-`
+   ════════════════════════════════════════════════════════════════════════
+   Mismo lenguaje que inicio (`ini-`), reporte matutino (`mr-`), caja (`cj-`)
+   y metas (`mt-`): paneles planos con borde de 1px, títulos de 14px, cifras
+   en tabular, controles segmentados, sin tarjetas dentro de tarjetas. Arriba
+   el periodo y sus salidas, luego los filtros en una banda, las cifras en una
+   fila y las ventas como gráfico o como tabla (la misma data, los mismos
+   filtros). En escritorio cabe en una pantalla: el gráfico ocupa el alto que
+   quede y la tabla se desplaza por dentro con la cabecera fija.
+
+   Solo tokens. Los colores de serie (--viz-1/2/3) viven dentro del gráfico y
+   de su leyenda; el texto nunca los lleva. Clases LITERALES en el JSX (nada
+   de `rv-${x}`): la purga del build micro no ve las que se arman. */
+
+.rv {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  padding: 2px 2px 24px;
+}
+.rv > * { min-width: 0; }
+.rv .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.rv-num { font-variant-numeric: tabular-nums; }
+.rv-fuerte { font-weight: 650; }
+.rv-tenue { color: var(--muted-2); }
+.rv-oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Mientras llega la respuesta, lo de abajo se apaga un poco: dice «esto va a
+   cambiar» sin tapar lo que ya se ve. */
+.rv-resumen, .rv-datos, .rv-tabla { transition: opacity 0.2s ease; }
+.rv.is-cargando .rv-resumen,
+.rv.is-cargando .rv-datos,
+.rv.is-cargando .rv-tabla { opacity: 0.6; }
+
+/* ── Cabecera ── */
+.rv-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  flex-wrap: wrap;
+  padding: 2px 2px 0;
+}
+.rv-head h1 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; color: var(--text); }
+.rv-head p { margin: 3px 0 0; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.rv-primera { display: inline-block; }
+.rv-primera::first-letter { text-transform: uppercase; }
+.rv-acciones { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.rv-acciones .btn { height: 34px; }
+.rv-export { display: inline-flex; align-items: center; gap: 6px; }
+.rv-export select { width: auto; min-width: 0; height: 34px; min-height: 0; font-size: 12.5px; }
+
+.rv-mas { position: relative; }
+.rv-mas-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 30;
+  width: 290px;
+  display: flex;
+  flex-direction: column;
+  padding: 4px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-lg);
+}
+.rv-mas-menu button {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-height: 0;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: calc(var(--radius-sm) - 3px);
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.rv-mas-menu button:hover, .rv-mas-menu button:focus-visible { background: var(--panel-2); outline: none; }
+.rv-mas-menu strong { font-size: 13px; font-weight: 600; color: var(--text); }
+.rv-mas-menu small { font-size: 11.5px; line-height: 1.4; color: var(--muted); }
+.rv-mas-menu .is-peligro { margin-top: 4px; border-top: 1px solid var(--line); border-radius: 0 0 calc(var(--radius-sm) - 3px) calc(var(--radius-sm) - 3px); }
+.rv-mas-menu .is-peligro strong { color: var(--danger); }
+
+/* ── Paneles ── */
+.rv-panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  min-width: 0;
+}
+.rv-panel-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px 16px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+  flex: none;
+}
+.rv-panel-head h3 { margin: 0; font-size: 14px; font-weight: 650; color: var(--text); }
+.rv-panel-head p { margin: 2px 0 0; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.rv-panel-head p b { font-weight: 650; color: var(--text-2); }
+.rv-head-ctrl { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+/* Control segmentado: idéntico a `.ini-seg` y `.mt-seg`. */
+.rv-seg {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  max-width: 100%;
+  padding: 3px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  flex: none;
+}
+.rv-seg::-webkit-scrollbar { display: none; }
+.rv-seg button {
+  flex: none;
+  border: 0;
+  background: transparent;
+  min-height: 0;
+  padding: 5px 11px;
+  border-radius: calc(var(--radius-sm) - 3px);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.rv-seg button:hover { color: var(--text); }
+.rv-seg button.is-on { background: var(--panel); color: var(--text); box-shadow: 0 1px 3px color-mix(in oklab, var(--text) 14%, transparent); }
+.rv-seg button:focus-visible,
+.rv-filtros-btn:focus-visible,
+.rv-aviso button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+/* ── Filtros: una banda, dos líneas en escritorio ── */
+.rv-filtros { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; }
+.rv-filtros-fila { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.rv-filtros select {
+  flex: 1 1 150px;
+  width: auto;
+  max-width: 220px;
+  min-width: 0;
+  height: 34px;
+  min-height: 0;
+  font-size: 12.5px;
+}
+.rv-filtros .sm-rx-chip { flex: none; }
+.rv-fechas { display: flex; align-items: center; gap: 8px; flex: none; }
+.rv-fechas label { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); }
+.rv-fechas input { width: 142px; height: 34px; min-height: 0; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.rv-buscar { position: relative; display: block; flex: 1 1 220px; min-width: 180px; color: var(--muted); }
+.rv-buscar svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); pointer-events: none; }
+.rv-buscar input {
+  width: 100%;
+  height: 34px;
+  min-height: 0;
+  font-size: 12.5px;
+  /* !important: la hoja global fija `padding: 7px 9px !important` a todo
+     input (styles.css, «Formularios: menos altura»); sin esto la lupa queda
+     encima del texto. */
+  padding-left: 32px !important;
+}
+.rv-filtros-acc { display: flex; gap: 8px; margin-left: auto; flex: none; }
+.rv-filtros-acc .btn { height: 34px; }
+
+.rv-filtros-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 0;
+  height: 36px;
+  padding: 0 12px;
+  margin-left: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-2);
+  cursor: pointer;
+  flex: none;
+}
+.rv-filtros-n {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--panel);
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+/* Hoja de filtros del teléfono: un campo por línea, a la altura de un dedo. */
+.rv-hoja { display: flex; flex-direction: column; gap: 10px; }
+.rv-hoja > * { flex: none; } /* en columna, el `flex-basis` de escritorio se volvía alto */
+.rv-hoja .rv-fechas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.rv-hoja .rv-fechas label { flex-direction: column; align-items: stretch; gap: 4px; }
+.rv-hoja .rv-fechas input,
+.rv-hoja select,
+.rv-hoja .rv-buscar input { width: 100%; max-width: none; height: auto; min-height: var(--touch-target, 44px); font-size: 15px; }
+
+/* ── Avisos (sin conexión, recorte, error) ── */
+.rv-aviso {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 9px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--warning-bg);
+  border: 1px solid var(--warning-border);
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text);
+}
+.rv-aviso.is-error { background: var(--danger-bg); border-color: var(--danger-border); }
+.rv-aviso button { border: 0; background: none; padding: 0; font: inherit; font-weight: 600; color: var(--danger); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
+/* ── Cifras del periodo: una fila, como el resumen de inicio ── */
+.rv-resumen { padding: 12px 18px; }
+.rv-cifras { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 0; }
+.rv-cifras > div { padding: 0 16px; border-left: 1px solid var(--line); min-width: 0; }
+.rv-cifras > div:first-child { padding-left: 0; border-left: 0; }
+.rv-cifras dt { font-size: 12px; color: var(--muted); }
+.rv-cifras dd {
+  margin: 3px 0 1px;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rv-cifras small { display: block; font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ── Gráfico ── */
+.rv-datos { display: flex; flex-direction: column; container-type: inline-size; }
+.rv-graf-cuerpo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 232px;
+  gap: 18px;
+  min-height: 0;
+}
+/* Pasos oscuros de la paleta de datos también en Elegant (la hoja global solo
+   los da a `data-theme="dark"`). Mismos valores. */
+:root[data-theme="elegant"] .rv .viz-root { --viz-1: #3987e5; --viz-2: #d95926; --viz-3: #199e70; }
+.rv-graf { min-width: 0; display: flex; flex-direction: column; }
+.rv-graf-caja { position: relative; height: 280px; min-height: 0; border-radius: var(--radius-sm); }
+.rv-graf-caja:focus-visible { outline: 2px solid var(--primary); outline-offset: 4px; }
+.rv-graf-svg { position: absolute; inset: 0; display: block; overflow: visible; }
+.rv-graf-col { fill: var(--primary); }
+.rv-graf-col, .rv-graf-svg g { transition: opacity 0.15s ease; }
+.rv-graf-svg .is-tenue { opacity: 0.45; }
+.rv-graf-banda { fill: color-mix(in srgb, var(--text) 5%, transparent); }
+.rv-graf-eje { fill: var(--muted); font-size: 10.5px; font-family: var(--font); font-variant-numeric: tabular-nums; }
+.rv-graf-eje.is-on { fill: var(--text); font-weight: 650; }
+.rv-graf-pico { fill: var(--text); font-size: 11px; font-weight: 650; font-family: var(--font); font-variant-numeric: tabular-nums; }
+
+.rv-graf-tt {
+  position: absolute;
+  top: 8px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 200px; /* el JSX lo usa para no salirse de la caja */
+  box-sizing: border-box;
+  padding: 8px 11px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-sm);
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.rv-graf-tt strong { font-size: 12px; font-weight: 650; color: var(--text); }
+.rv-graf-tt-monto { font-size: 16px; font-weight: 700; letter-spacing: -0.01em; color: var(--text); }
+.rv-graf-tt-pago { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; align-items: center; gap: 6px; color: var(--text-2); }
+.rv-graf-tt-pago i { width: 8px; height: 8px; border-radius: 2px; }
+.rv-graf-tt-pago b { font-weight: 600; color: var(--text); }
+.rv-graf-tt small { margin-top: 3px; font-size: 11px; color: var(--muted); }
+
+/* Lo que suma cada medio de pago: también es la leyenda de la vista apilada. */
+.rv-mix { display: flex; flex-direction: column; gap: 10px; padding-left: 18px; border-left: 1px solid var(--line); min-width: 0; }
+.rv-mix h4 { margin: 0; font-size: 13px; font-weight: 650; color: var(--text); }
+.rv-mix ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.rv-mix li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "nombre monto" "nombre pct";
+  column-gap: 10px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+.rv-mix li:first-child { padding-top: 0; }
+.rv-mix-nombre { grid-area: nombre; display: inline-flex; align-items: center; gap: 7px; color: var(--text-2); }
+.rv-mix-dot { width: 9px; height: 9px; flex: none; border-radius: 2px; }
+.rv-mix li b { grid-area: monto; text-align: right; font-weight: 650; color: var(--text); }
+.rv-mix li small { grid-area: pct; text-align: right; font-size: 11.5px; color: var(--muted); }
+.rv-mix-datos { display: flex; flex-direction: column; gap: 6px; margin: 0; }
+.rv-mix-datos > div { display: flex; justify-content: space-between; gap: 10px; font-size: 12.5px; }
+.rv-mix-datos dt { color: var(--muted); }
+.rv-mix-datos dd { margin: 0; font-weight: 650; color: var(--text); font-variant-numeric: tabular-nums; }
+
+.rv-pie {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  flex: none;
+}
+.rv-pie .is-aviso { color: var(--warning); font-weight: 600; }
+
+.rv-vacio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin: 0 auto;
+  padding: 36px 12px;
+  max-width: 54ch;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+  text-align: center;
+}
+.rv-vacio strong { font-weight: 650; color: var(--text); }
+.rv-esqueleto { border-radius: var(--radius-sm); background: var(--panel-2); }
+.rv-esqueleto-cifras { height: 52px; }
+.rv-esqueleto-graf { height: 280px; }
+
+/* ── Tabla ── */
+/* Solo la tabla de escritorio: en el teléfono la lista de tarjetas trae su
+   propia cabecera (styles/movil.css). */
+.rv-tabla .table-card:not(.mv-en-tarjetas) { border-width: 1px; border-radius: var(--radius); box-shadow: none; }
+.rv-tabla .table-card:not(.mv-en-tarjetas) > .table-toolbar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px 16px;
+  flex-wrap: wrap;
+  padding: 14px 16px 10px;
+  border-bottom-width: 1px;
+}
+.rv-tabla .table-toolbar h3 { margin: 0; font-size: 14px; font-weight: 650; color: var(--text); }
+.rv-tabla .table-toolbar p { margin: 2px 0 0; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.rv-agrupar { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); }
+.rv-tabla .table-actions .rv-agrupar select { width: auto; height: 32px; min-height: 0; font-size: 12.5px; }
+.rv-tabla .std-table th {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 11.5px;
+  font-weight: 600;
+  border-bottom-width: 1px;
+}
+.rv-tabla .std-table td { padding: 7px 8px; border-bottom-width: 1px; }
+.rv-tabla .std-table th { padding-left: 8px; padding-right: 8px; }
+.rv-tabla .std-table td:first-child, .rv-tabla .std-table th:first-child { padding-left: 16px; }
+.rv-tabla td[data-col="total"],
+.rv-tabla[data-agrupado="no"] .std-table th:nth-last-child(2),
+.rv-tabla[data-agrupado="si"] .std-table th:last-child,
+.rv-tabla[data-agrupado="si"] td[data-col="sales_count"],
+.rv-tabla[data-agrupado="si"] td[data-col="items_count"],
+.rv-tabla[data-agrupado="si"] td[data-col="qty"] { text-align: right; }
+.rv-tabla td[data-col="customer_name"] strong { display: block; max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rv-tabla td[data-col="cashier"] { max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-2); }
+.rv-tabla .row-actions { display: flex; flex-wrap: nowrap; justify-content: flex-end; gap: 4px; }
+.rv-tabla .std-table .row-actions .btn.sm { height: 26px; min-height: 0; padding: 0 8px; font-size: 12px; }
+/* Paginación a la izquierda: a la derecha, abajo, flota el asistente (Eule)
+   y tapaba «siguiente» y «última». */
+.rv-tabla .pagination-bar { border-top-width: 1px; }
+@media (min-width: 641px) {
+  .rv-tabla .pagination-bar { flex-direction: row-reverse; justify-content: flex-end; gap: 16px; }
+}
+
+/* El panel del gráfico pasa la leyenda abajo cuando es estrecho (tableta,
+   teléfono o menú ancho), no cuando lo es la ventana. */
+@container (max-width: 760px) {
+  .rv-graf-cuerpo { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .rv-mix { padding: 12px 0 0; border-left: 0; border-top: 1px solid var(--line); display: grid; grid-template-columns: minmax(0, 1fr); }
+  .rv-mix ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 12px; }
+  .rv-mix li { grid-template-columns: minmax(0, 1fr); grid-template-areas: "nombre" "monto" "pct"; border-bottom: 0; padding: 0; }
+  .rv-mix li b, .rv-mix li small { text-align: left; }
+  .rv-mix-datos { flex-direction: row; flex-wrap: wrap; gap: 4px 18px; }
+  .rv-mix-datos > div { justify-content: flex-start; }
+}
+
+/* ── Una sola pantalla en escritorio ── */
+@media (min-width: 1100px) and (min-height: 700px) {
+  .view-transition:has(> .rv-on) { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+  .rv.rv-on { flex: 1 1 auto; min-height: 0; height: 100%; padding-bottom: 6px; }
+  .rv-on > .rv-datos { flex: 1 1 auto; min-height: 0; overflow: hidden; }
+  .rv-on .rv-graf-cuerpo { flex: 1 1 auto; grid-template-rows: minmax(0, 1fr); }
+  .rv-on .rv-graf { min-height: 0; }
+  .rv-on .rv-graf-caja { flex: 1 1 auto; height: auto; min-height: 160px; }
+  .rv-on .rv-mix { overflow-y: auto; scrollbar-width: thin; }
+  .rv-on .rv-esqueleto-graf { flex: 1 1 auto; height: auto; }
+  .rv-on > .rv-tabla { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+  .rv-on > .rv-tabla > .table-card { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+  .rv-on > .rv-tabla .table-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; scrollbar-width: thin; }
+}
+
+@media (max-width: 1240px) {
+  .rv-solo-ancho { display: none; }
+}
+@media (max-width: 640px) {
+  .rv-head h1 { display: none; }
+  .rv-head { align-items: flex-start; }
+  /* Teléfono: qué exportar y sus dos salidas en una línea; reenviar y «Más»
+     en la segunda. */
+  .rv-acciones { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; }
+  .rv-export { display: contents; }
+  .rv-export select { grid-row: 1; grid-column: 1; width: 100%; }
+  .rv-acciones > .btn:first-child { grid-row: 2; grid-column: 1 / 3; justify-self: start; }
+  .rv-mas { grid-row: 2; grid-column: 3; justify-self: end; }
+  .rv-acciones .btn, .rv-export select { height: 38px; }
+  .rv-mas-menu { width: min(290px, calc(100vw - 32px)); }
+  .rv-panel { padding: 14px; }
+  .rv-filtros { padding: 10px; }
+  .rv-filtros-fila .rv-seg { flex: 1 1 100%; }
+  .rv-filtros-fila .rv-seg button { flex: 1 1 auto; padding: 6px 8px; }
+  .rv-filtros-btn { margin-left: 0; }
+  .rv-resumen { padding: 12px 14px; }
+  .rv-cifras { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 10px; }
+  .rv-cifras > div { padding: 0 0 0 12px; }
+  .rv-cifras > div:nth-child(2n) { border-left: 0; padding-left: 0; }
+  .rv-cifras > div:nth-child(2n+1) { border-left: 1px solid var(--line); padding-left: 12px; }
+  .rv-cifras > div.rv-cifra-total { grid-column: 1 / -1; border-left: 0; padding-left: 0; }
+  .rv-cifras dd { font-size: 18px; }
+  .rv-cifras > div.rv-cifra-total dd { font-size: 24px; }
+  .rv-graf-caja { height: 220px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rv-resumen, .rv-datos, .rv-tabla, .rv-graf-col, .rv-graf-svg g, .rv-seg button { transition: none; }
+}

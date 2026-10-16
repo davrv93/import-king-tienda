@@ -1,0 +1,714 @@
+/* ════════════════════════════════════════════════════════════════════════
+   PANEL DE INICIO (DashboardView) — prefijo `ini-`
+   ════════════════════════════════════════════════════════════════════════
+   Lo primero que ve el dueño al abrir el sistema. Se lee de arriba abajo:
+   cómo va el día (la jornada, hora por hora), cómo va el periodo, y en la
+   columna lateral lo que pide acción. Un solo tamaño de panel, sin tarjetas
+   dentro de tarjetas, sin cifras de relleno: si no hay ventas el panel lo dice
+   y explica qué aparecerá.
+
+   Solo tokens del sistema: se ve igual de bien en los cinco temas. */
+
+.ini {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 2px 2px 28px;
+  max-width: 1480px;
+  width: 100%;
+}
+
+/* ── Cabecera ── */
+.ini-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 16px;
+  flex-wrap: wrap;
+  padding: 6px 2px 0;
+}
+.ini-head h1 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  text-wrap: balance;
+}
+.ini-head p { margin-top: 4px; font-size: 13px; color: var(--muted); }
+.ini-refresh { display: inline-flex; align-items: center; gap: 7px; }
+.ini-refresh .is-girando { animation: ini-girar 0.9s linear infinite; }
+@keyframes ini-girar { to { transform: rotate(360deg); } }
+
+.ini-error {
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--danger-bg);
+  border: 1px solid var(--danger-border);
+  font-size: 13px;
+  color: var(--text);
+}
+.ini-error button {
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  color: var(--danger);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.ini-aviso {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 10px 12px 16px;
+  border-radius: var(--radius);
+  background: var(--primary-bg);
+  border: 1px solid var(--primary-border);
+}
+.ini-aviso > div { flex: 1; min-width: 0; }
+.ini-aviso strong { display: block; font-size: 13.5px; color: var(--text); }
+.ini-aviso span { display: block; margin-top: 2px; font-size: 12.5px; color: var(--muted); }
+.ini-x {
+  border: 0;
+  background: none;
+  padding: 2px 8px;
+  border-radius: var(--radius-xs);
+  font-size: 20px;
+  line-height: 1;
+  color: var(--muted);
+  cursor: pointer;
+}
+.ini-x:hover { background: var(--panel-2); color: var(--text); }
+
+/* ── Panel: el único contenedor de la pantalla ── */
+.ini-panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  min-width: 0;
+}
+.ini-panel-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.ini-panel-head h3 { margin: 0; font-size: 14px; font-weight: 650; color: var(--text); }
+.ini-panel-head p { margin-top: 2px; font-size: 12px; color: var(--muted); }
+.ini-head-ctrl { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+.ini-panel-pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.ini-panel-pie .ini-link:first-of-type { margin-left: auto; }
+
+.ini-vacio {
+  max-width: 52ch;
+  margin: 0 auto;
+  padding: 18px 4px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--muted);
+  text-align: center;
+}
+.ini-vacio-izq { margin: 0; padding: 0 0 12px; text-align: left; }
+
+.ini-link {
+  border: 0;
+  background: none;
+  padding: 2px 0;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--primary);
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  transition: text-decoration-color 0.15s ease;
+}
+.ini-link:hover { text-decoration-color: currentColor; }
+
+/* Control segmentado */
+.ini-seg {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+.ini-seg button {
+  border: 0;
+  background: transparent;
+  min-height: 0;
+  padding: 5px 11px;
+  border-radius: calc(var(--radius-sm) - 3px);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.ini-seg button:hover { color: var(--text); }
+.ini-seg button.is-on {
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 1px 3px color-mix(in oklab, var(--text) 14%, transparent);
+}
+.ini-select {
+  width: auto;
+  min-height: 0;
+  padding: 5px 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.ini-seg button:focus-visible,
+.ini-link:focus-visible,
+.ini-pend-fila:focus-visible,
+.ini-x:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* ── Hoy ── */
+.ini-hoy {
+  display: grid;
+  grid-template-columns: minmax(240px, 300px) minmax(0, 1fr);
+  gap: 28px;
+  padding: 20px 22px 18px;
+}
+.ini-hoy-cajero { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ini-etq { font-size: 12px; font-weight: 600; color: var(--muted); }
+.ini-monto {
+  display: block;
+  margin-top: 4px;
+  font-size: 36px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.ini-monto small {
+  margin-right: 4px;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--muted);
+}
+.ini-monto-2 { font-size: 28px; }
+.ini-hoy-sub { display: block; margin-top: 5px; font-size: 12.5px; color: var(--muted); }
+.ini-hoy-comp {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 18px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.ini-hoy-comp dt { font-size: 11.5px; color: var(--muted); }
+.ini-hoy-comp dd {
+  margin: 3px 0 0;
+  font-size: 15px;
+  font-weight: 650;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.ini .is-arriba { color: var(--success); }
+.ini .is-abajo { color: var(--danger); }
+
+/* La jornada */
+.ini-jornada {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 160px;
+}
+.ini-jornada-barras {
+  display: grid;
+  gap: 5px;
+  align-items: end;
+  height: 100%;
+  min-height: 160px;
+}
+.ini-hora {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  height: 100%;
+}
+.ini-hora-pista {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  min-height: 120px;
+  border-bottom: 2px solid var(--line-strong);
+}
+.ini-hora-pista i {
+  display: block;
+  width: 100%;
+  max-width: 30px;
+  margin: 0 auto;
+  background: var(--primary);
+  border-radius: 4px 4px 1px 1px;
+  transition: height 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.ini-hora.is-futura .ini-hora-pista { border-bottom: 2px dashed var(--line); }
+.ini-hora.is-ahora .ini-hora-pista {
+  border-radius: 6px 6px 0 0;
+  border-bottom-color: var(--primary);
+  background: linear-gradient(to top, var(--primary-bg), transparent 85%);
+}
+.ini-hora-label {
+  min-height: 14px;
+  font-size: 10.5px;
+  text-align: center;
+  color: var(--muted-2);
+  font-variant-numeric: tabular-nums;
+}
+.ini-hora.is-ahora .ini-hora-label { color: var(--primary); font-weight: 700; }
+.ini-jornada-vacia {
+  position: absolute;
+  inset: 0 0 24px;
+  display: grid;
+  place-items: center;
+  padding: 0 16px;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: center;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+/* ── Cuerpo: columna principal + columna lateral ── */
+.ini-cuerpo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(290px, 360px);
+  gap: 16px;
+  align-items: start;
+}
+.ini-cuerpo-simple { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ini-cuerpo-simple .ini-col-lado { order: -1; }
+.ini-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+
+/* Resumen del periodo */
+.ini-cifras {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+}
+.ini-cifras > div { padding: 0 16px; border-left: 1px solid var(--line); min-width: 0; }
+.ini-cifras > div:first-child { padding-left: 0; border-left: 0; }
+.ini-cifras dt { font-size: 12px; color: var(--muted); }
+.ini-cifras dd {
+  margin: 4px 0 2px;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ini-cifras small { font-size: 11.5px; color: var(--muted); }
+
+.ini-mezcla { margin-top: 18px; }
+.ini-mezcla-pista {
+  display: flex;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--panel-3);
+  overflow: hidden;
+}
+.ini-mezcla-pista i { display: block; height: 100%; }
+.ini-mezcla-costo { background: var(--line-strong); }
+.ini-mezcla-util { background: var(--success); }
+.ini-mezcla-util.is-neg { background: var(--danger); }
+.ini-mezcla-ley { display: flex; gap: 16px; margin-top: 8px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ini-dot { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; vertical-align: 0; }
+.ini-dot-costo { background: var(--line-strong); }
+.ini-dot-util { background: var(--success); }
+.ini-alerta {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--danger-bg);
+  border: 1px solid var(--danger-border);
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text);
+}
+
+/* Tendencia */
+.ini-trend-svg { display: block; width: 100%; height: auto; overflow: visible; }
+.ini-trend-grid { stroke: var(--line); stroke-dasharray: 3 4; }
+.ini-trend-axis { fill: var(--muted-2); font-size: 10.5px; font-family: var(--font); font-variant-numeric: tabular-nums; }
+.ini-trend-area { fill: var(--primary); opacity: 0.08; }
+.ini-trend-line { fill: none; stroke: var(--primary); stroke-width: 2.25; stroke-linejoin: round; stroke-linecap: round; }
+.ini-trend-punto { fill: var(--panel); stroke: var(--primary); stroke-width: 1.75; }
+.ini-trend-pico { fill: var(--primary); stroke: var(--panel); stroke-width: 2; }
+
+/* Tablas */
+.ini-tabla-wrap { overflow-x: auto; }
+.ini-tabla { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.ini-tabla th {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  font-size: 11.5px;
+  font-weight: 600;
+  text-align: left;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.ini-tabla td { padding: 8px 10px; border-bottom: 1px solid var(--line); color: var(--text); }
+.ini-tabla tr:last-child td { border-bottom: 0; }
+.ini-tabla .num { text-align: right; font-variant-numeric: tabular-nums; }
+.ini-tabla .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+.ini-tabla .muted { color: var(--muted); }
+
+/* Lo más vendido */
+.ini-top { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.ini-top li { display: grid; grid-template-columns: 20px minmax(0, 1fr) minmax(88px, auto); gap: 12px; align-items: center; }
+.ini-top li > b { text-align: right; }
+.ini-top-n { font-size: 12px; font-weight: 700; text-align: right; color: var(--muted-2); font-variant-numeric: tabular-nums; }
+.ini-top-txt strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ini-top-txt small { font-size: 11.5px; color: var(--muted); }
+.ini-top-pista { height: 4px; margin-top: 6px; border-radius: 999px; background: var(--panel-3); overflow: hidden; }
+.ini-top-pista i { display: block; height: 100%; border-radius: inherit; background: var(--primary); }
+.ini-top-pista i.is-neg { background: var(--danger); }
+.ini-top b { font-size: 13px; font-weight: 650; color: var(--text); font-variant-numeric: tabular-nums; }
+
+/* Listas con plazo (vencimientos, cumpleaños) */
+.ini-lista { list-style: none; margin: 0; padding: 0; }
+.ini-lista li {
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+}
+.ini-lista li:first-child { padding-top: 0; }
+.ini-lista li:last-child { border-bottom: 0; padding-bottom: 0; }
+.ini-lista-txt { min-width: 0; }
+.ini-lista-txt strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ini-lista-txt small { font-size: 11.5px; color: var(--muted); }
+.ini-lista b { font-size: 12.5px; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
+.ini-dias {
+  padding: 3px 0;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  color: var(--text-2);
+  font-size: 11.5px;
+  font-weight: 700;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.ini-dias.is-aviso { background: var(--warning-bg); border-color: var(--warning-border); color: var(--warning); }
+.ini-dias.is-critico { background: var(--danger-bg); border-color: var(--danger-border); color: var(--danger); }
+.ini-dias.is-hoy { background: var(--primary-bg); border-color: var(--primary-border); color: var(--primary); }
+
+/* Pendientes */
+.ini-pend { list-style: none; margin: 0 -8px; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.ini-pend-fila {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto 14px;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  min-height: 0;
+  padding: 8px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  color: var(--text);
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+.ini-pend-fila:hover:not(:disabled) { background: var(--panel-2); }
+.ini-pend-fila:disabled { cursor: default; opacity: 1; }
+.ini-pend-ico {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+  background: var(--panel-2);
+  color: var(--muted);
+}
+.ini-pend-fila.is-danger .ini-pend-ico { background: var(--danger-bg); color: var(--danger); }
+.ini-pend-fila.is-warning .ini-pend-ico { background: var(--warning-bg); color: var(--warning); }
+.ini-pend-fila.is-info .ini-pend-ico { background: var(--info-bg); color: var(--info); }
+.ini-pend-fila.is-ok .ini-pend-ico { background: var(--success-bg); color: var(--success); }
+.ini-pend-txt { min-width: 0; }
+.ini-pend-txt strong { display: block; font-size: 13px; font-weight: 600; }
+.ini-pend-txt small { font-size: 11.5px; color: var(--muted); }
+.ini-pend-n { font-size: 16px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
+.ini-pend-fila.is-ok .ini-pend-n { font-weight: 600; color: var(--muted-2); }
+.ini-pend-ir { color: var(--muted-2); }
+
+/* Meta del mes */
+.ini-meta-cifra { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; }
+.ini-meta-cifra strong { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; color: var(--text); font-variant-numeric: tabular-nums; }
+.ini-meta-cifra span { font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ini-meta-pista { position: relative; height: 10px; margin: 12px 0 10px; border-radius: 999px; background: var(--panel-3); }
+.ini-meta-pista i { display: block; height: 100%; border-radius: inherit; background: var(--primary); transition: width 0.5s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.ini-meta-pista i.is-atras { background: var(--warning); }
+.ini-meta-pista i.is-lograda { background: var(--success); }
+.ini-meta-ritmo {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 2px;
+  background: var(--text);
+}
+.ini-meta-txt { margin-bottom: 0; font-size: 12.5px; line-height: 1.5; color: var(--text-2); }
+.ini-meta-txt span { display: block; margin-top: 2px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ini-meta-txt.is-lograda { color: var(--success); font-weight: 600; margin-bottom: 10px; }
+.ini-meta .btn { margin-top: 2px; }
+
+/* Ventas por mes */
+.ini-meses {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 4px;
+  align-items: end;
+  height: 124px;
+}
+.ini-mes { display: flex; flex-direction: column; gap: 5px; height: 100%; }
+.ini-mes-pista { flex: 1; display: flex; align-items: flex-end; }
+.ini-mes-pista i {
+  display: block;
+  width: 100%;
+  border-radius: 3px 3px 1px 1px;
+  background: color-mix(in oklab, var(--primary) 32%, var(--panel));
+}
+.ini-mes.is-top .ini-mes-pista i { background: var(--primary); }
+.ini-mes span { font-size: 10px; text-align: center; color: var(--muted-2); }
+.ini-mes.is-actual span { color: var(--text); font-weight: 700; }
+
+/* Médico */
+.ini-clinico { padding: 36px 24px; text-align: center; color: var(--primary); }
+.ini-clinico h3 { margin: 10px 0 6px; font-size: 16px; color: var(--text); }
+.ini-clinico p { max-width: 58ch; margin: 0 auto; font-size: 13px; line-height: 1.6; color: var(--muted); }
+
+/* ── Anchos ── */
+@media (max-width: 1180px) {
+  .ini-cuerpo { grid-template-columns: minmax(0, 1fr); }
+  .ini-col-lado { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); align-items: start; }
+}
+@media (max-width: 900px) {
+  .ini-hoy { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .ini-cuerpo-simple { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .ini-head h1 { font-size: 19px; }
+  .ini-monto { font-size: 30px; }
+  .ini-panel { padding: 14px; }
+  .ini-hoy { padding: 16px; }
+  .ini-cifras { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 14px; }
+  .ini-cifras > div:nth-child(3) { padding-left: 0; border-left: 0; }
+  .ini-jornada-barras { gap: 3px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ini-refresh .is-girando { animation: none; }
+  .ini-hora-pista i,
+  .ini-meta-pista i { transition: none; }
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+   TABLERO DE UNA SOLA PANTALLA (perfil gerencial, escritorio)
+   ════════════════════════════════════════════════════════════════════════
+   El dueño abre el inicio y lo ve todo sin desplazarse: dos filas que se
+   reparten el alto que deja la barra superior. Arriba, el día y lo que pide
+   acción; abajo, el periodo, su curva, la meta y el detalle en pestañas.
+   Por debajo de 1100 × 700 px no cabe con letra legible y vuelve el flujo
+   normal con desplazamiento: mejor desplazarse que leer cifras de 9 px. */
+.ini-a-hoy { grid-area: hoy; }
+.ini-a-pend { grid-area: pend; }
+.ini-a-res { grid-area: res; }
+.ini-a-meta { grid-area: meta; }
+.ini-a-ana { grid-area: ana; }
+.ini-ana-barra { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; margin-bottom: 8px; }
+.ini-ana-barra .ini-link { margin-left: auto; }
+.ini-tablero { display: flex; flex-direction: column; gap: 16px; }
+.ini-trend-caja { position: relative; height: 220px; min-width: 0; }
+.ini-trend-caja .ini-trend-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ini-res-cuerpo { display: flex; flex-direction: column; gap: 14px; }
+.ini-a-res .ini-cifras { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 14px; }
+.ini-a-res .ini-cifras > div:nth-child(3) { padding-left: 0; border-left: 0; }
+.ini-a-res .ini-mezcla { margin-top: 0; }
+.ini-mas { margin-top: 8px; }
+
+/* Pestañas del detalle */
+.ini-tabs {
+  display: flex;
+  gap: 2px;
+  margin: -2px 0 10px;
+  border-bottom: 1px solid var(--line);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.ini-tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: -1px;
+  padding: 4px 8px 8px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  min-height: 0;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--muted);
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+.ini-tabs button:hover { color: var(--text); }
+.ini-tabs button.is-on { color: var(--text); border-bottom-color: var(--primary); }
+.ini-tabs button:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; border-radius: var(--radius-xs); }
+.ini-tab-n {
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--panel-2);
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.ini-meses-caja { display: flex; flex-direction: column; gap: 8px; }
+.ini-meses-barra { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+@media (min-width: 1100px) and (min-height: 700px) {
+  /* El armazón envuelve cada vista en .view-transition (bloque, alto de su
+     contenido). Solo cuando envuelve el tablero se vuelve columna flexible,
+     para que el alto de .view-body llegue hasta aquí. */
+  .view-transition:has(> .ini-tablero-on) {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .ini.ini-tablero-on {
+    flex: 1 1 auto;
+    min-height: 0;
+    height: 100%;
+    gap: 12px;
+    padding-bottom: 6px;
+  }
+  .ini.ini-tablero-on { max-width: none; }
+  .ini-tablero-on .ini-head { padding-top: 2px; align-items: center; }
+  .ini-tablero .ini-a-meta .ini-panel-head { flex-wrap: nowrap; }
+  .ini-tablero .ini-tabs button { padding-left: 6px; padding-right: 6px; }
+  .ini-tablero-on .ini-head h1 { font-size: 20px; }
+  .ini-tablero-on .ini-head p { margin-top: 2px; font-size: 12.5px; }
+  .ini-head-ctrl { flex-wrap: nowrap; }
+
+  .ini-tablero {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: grid;
+    gap: 12px;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.25fr) minmax(290px, 0.85fr);
+    grid-template-rows: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    grid-template-areas:
+      "hoy hoy meta"
+      "res ana pend";
+  }
+  .ini-tablero .ini-panel { min-height: 0; overflow: hidden; display: flex; flex-direction: column; padding: 14px 16px; }
+  .ini-tablero .ini-panel-head { margin-bottom: 10px; flex: none; }
+  .ini-tablero .ini-vacio { padding: 10px 4px; margin: auto; }
+
+  /* Hoy */
+  .ini-tablero .ini-hoy {
+    display: grid;
+    grid-template-columns: minmax(220px, 270px) minmax(0, 1fr);
+    gap: 22px;
+    padding: 14px 18px;
+  }
+  .ini-tablero .ini-monto { font-size: 32px; }
+  .ini-tablero .ini-hoy-comp { margin-top: 12px; padding-top: 10px; }
+  .ini-tablero .ini-jornada,
+  .ini-tablero .ini-jornada-barras { min-height: 0; height: 100%; }
+  .ini-tablero .ini-hora-pista { min-height: 0; }
+
+  /* Pendientes */
+  .ini-tablero .ini-pend-fila { padding: 6px 8px; }
+  .ini-tablero .ini-pend-ico { width: 28px; height: 28px; }
+  .ini-tablero .ini-pend-fila { grid-template-columns: 28px minmax(0, 1fr) auto 14px; }
+
+  /* Resumen */
+  .ini-tablero .ini-res-cuerpo { flex: 1; justify-content: space-between; min-height: 0; }
+  .ini-tablero .ini-cifras dd { font-size: 18px; }
+  .ini-tablero .ini-cifras > div { padding: 0 12px; }
+  .ini-tablero .ini-cifras > div:nth-child(odd) { padding-left: 0; border-left: 0; }
+
+  /* Análisis (pestañas) */
+  .ini-tablero .ini-ana { padding-top: 10px; }
+  .ini-tablero .ini-trend-caja { flex: 1 1 auto; height: auto; min-height: 0; }
+  .ini-tablero .ini-ana .ini-tabla-wrap { flex: 1; min-height: 0; overflow: auto; }
+  .ini-tablero .ini-panel-pie { flex: none; margin-top: 6px; padding-top: 8px; }
+  .ini-tab-cuerpo { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; }
+
+  /* Meta */
+  .ini-tablero .ini-meta-cifra strong { font-size: 20px; }
+  .ini-tablero .ini-meta-pista { margin: 10px 0; height: 8px; }
+  .ini-tablero .ini-meta-txt { font-size: 12px; }
+  .ini-tablero .ini-meta { justify-content: space-between; }
+  .ini-tablero .ini-top { gap: 9px; }
+  .ini-tablero .ini-top-txt strong { font-size: 12.5px; }
+  .ini-tablero .ini-top-pista { margin-top: 3px; height: 3px; }
+  .ini-tablero .ini-top b { font-size: 12.5px; }
+  .ini-tablero .ini-lista li { padding: 6px 0; }
+  .ini-tablero .ini-meses-caja { flex: 1; min-height: 0; }
+  .ini-tablero .ini-meses { flex: 1; height: auto; min-height: 60px; }
+}

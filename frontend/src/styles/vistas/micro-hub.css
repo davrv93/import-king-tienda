@@ -1,0 +1,425 @@
+/* ════════════════════════════════════════════════════════════════════════════
+ * micro-hub.css — estilos propios de views/MicroHubView.jsx
+ *
+ * Reglas sacadas de la hoja global (styles.css y la capa móvil) sin cambiar un
+ * solo valor: solo las usa esta pantalla, así que viajan en su chunk y no en la
+ * entrada. Las importa views/MicroHubView.jsx; Vite las inyecta DESPUÉS de la hoja global.
+ *
+ * Por eso aquí solo vive lo que no empata en especificidad con una regla
+ * posterior del shell (capa móvil, densidad, composición, temas): eso se queda
+ * en styles.css para que la cascada no cambie.
+ * ════════════════════════════════════════════════════════════════════════════ */
+
+/* ── desde styles.css ── */
+/* Fondo de la tienda: gradiente sutil violeta + dorado. Se pinta sobre el
+   propio wrapper (no sobre body) para no alterar el resto de la app. */
+[data-theme="pharma-violet"].store-shell {
+  background:
+    radial-gradient(ellipse at 85% 5%, rgba(108, 47, 160, 0.14) 0%, transparent 50%),
+    radial-gradient(ellipse at 10% 90%, rgba(200, 146, 10, 0.09) 0%, transparent 40%),
+    var(--bg);
+  min-height: 100%;
+  /* Ritmo vertical del bloque: header → aviso → layout, sin márgenes sueltos */
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+/* ── StoreHeader ─────────────────────────────────────────────────────────── */
+.store-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 16px 20px;
+  background: var(--panel);
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+}
+.store-header__brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.store-header__icon {
+  font-size: 25px;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, var(--primary-bg), var(--accent-bg));
+  border: 1px solid var(--primary-border);
+  border-radius: 12px;
+}
+.store-header__brand h1 {
+  margin: 0;
+  font-size: 17.5px;
+  font-weight: 800;
+  color: var(--text);
+  letter-spacing: -0.01em;
+}
+.store-header__brand p {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.store-header__search {
+  flex: 1 1 240px;
+  max-width: 420px;
+  min-width: 200px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px;
+  height: 42px;
+  background: var(--panel-2);
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  transition: border-color 0.14s ease, box-shadow 0.14s ease;
+}
+.store-header__search:focus-within {
+  border-color: var(--primary-border);
+  box-shadow: var(--focus);
+}
+.store-header__search-icon { font-size: 15px; opacity: 0.65; }
+/* Stats como píldora segmentada: al envolver en tablet/móvil se ve
+   intencional, no un texto perdido bajo el título (QA 14-09-2026). */
+.store-header__stats {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 600;
+  white-space: nowrap;
+  padding: 6px 8px 6px 14px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+}
+.store-header__stats b { color: var(--primary); font-weight: 800; }
+/* ── Layout principal: featured arriba, luego sidebar + grid ─────────────── */
+.store-layout {
+  display: grid;
+  grid-template-columns: 230px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+/* ── Sidebar de categorías ───────────────────────────────────────────────── */
+.store-sidebar {
+  position: sticky;
+  top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 14px 10px;
+  background: var(--panel);
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+}
+.store-sidebar__section { display: flex; flex-direction: column; gap: 2px; }
+.store-sidebar button.active .count {
+  background: var(--primary-border);
+  color: var(--primary);
+}
+/* ── Sección destacadas ──────────────────────────────────────────────────── */
+.featured-section { margin-bottom: 18px; }
+.featured-scroll {
+  display: flex;
+  gap: 14px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+  scroll-snap-type: x mandatory;
+}
+.featured-card {
+  flex: 0 0 380px;
+  max-width: 90%;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 18px;
+  /* Lavado dorado: la destacada NO compite en blanco con el grid común */
+  background: linear-gradient(135deg, var(--accent-bg), var(--panel) 55%);
+  border: 1.5px solid var(--accent-border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  border-left: 4px solid var(--card-accent, var(--accent));
+  scroll-snap-align: start;
+  transition: 0.18s ease;
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+}
+.featured-card:hover {
+  box-shadow: var(--shadow);
+  transform: translateY(-2px);
+  border-color: var(--accent);
+}
+.featured-card__icon {
+  font-size: 34px;
+  width: 56px;
+  height: 56px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  background: var(--primary-bg); /* fallback si el navegador no soporta color-mix */
+  background: color-mix(in srgb, var(--card-accent, var(--primary)) 10%, transparent);
+  border-radius: 14px;
+}
+.featured-card__content { flex: 1; min-width: 0; }
+.featured-card__content p {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--muted);
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.featured-card__meta {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--muted-2);
+}
+.featured-card__action { flex-shrink: 0; }
+/* Badge premium de destacada: píldora dorada */
+.store-badge-premium {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--accent);
+  background: var(--accent-bg);
+  border: 1px solid var(--accent-border);
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+/* ── Grid normal ─────────────────────────────────────────────────────────── */
+.app-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+}
+.store-empty {
+  padding: 32px 16px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 13px;
+  background: var(--panel);
+  border: 1.5px dashed var(--line-strong);
+  border-radius: var(--radius);
+}
+/* ── Card compacta ───────────────────────────────────────────────────────── */
+.app-card-compact {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  background: var(--panel);
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius);
+  /* Sombra de reposo sutil: el card "flota" apenas sobre el fondo violeta */
+  box-shadow: 0 1px 3px rgba(26, 16, 37, 0.05);
+  cursor: pointer;
+  transition: 0.16s ease;
+  min-height: 146px;
+  text-align: left;
+  font-family: inherit;
+}
+.app-card-compact:hover {
+  border-color: var(--primary-border);
+  box-shadow: var(--shadow-sm);
+  transform: translateY(-1px);
+}
+.app-card-compact:active { transform: translateY(0); }
+.app-card-compact--active {
+  border-color: var(--primary-border);
+  background: linear-gradient(135deg, var(--primary-bg), var(--panel) 80%);
+}
+.app-card-compact__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.app-card-compact__icon {
+  font-size: 24px;
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1px rgba(26, 16, 37, 0.06);
+}
+.app-card-compact__body { min-width: 0; }
+.app-card-compact__desc {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.app-card-compact__footer {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 26px;
+}
+/* Estado: píldora de estado reutilizable dentro de la tienda */
+.store-state {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+  color: #fff;
+}
+/* ── Panel de detalle (slide-in; se abre desde la card o el featured) ──── */
+.app-detail-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(26, 16, 37, 0.4);
+  backdrop-filter: blur(3px);
+  z-index: 100;
+  display: flex;
+  justify-content: flex-end;
+  animation: fade 0.2s ease;
+}
+.app-detail-panel {
+  width: 440px;
+  max-width: 92vw;
+  height: 100vh;
+  background: var(--panel);
+  border-left: 1.5px solid var(--line);
+  border-radius: 16px 0 0 16px;
+  box-shadow: var(--shadow-lg);
+  padding: 24px;
+  overflow-y: auto;
+  animation: slideIn 0.25s ease;
+}
+.app-detail-header {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  margin-bottom: 16px;
+}
+.app-detail-icon {
+  font-size: 34px;
+  width: 60px;
+  height: 60px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 16px;
+  background: var(--primary-bg); /* fallback si el navegador no soporta color-mix */
+  background: color-mix(in srgb, var(--card-accent, var(--primary)) 10%, transparent);
+  box-shadow: inset 0 0 0 1px rgba(26, 16, 37, 0.06);
+}
+.app-detail-header .app-detail-sub {
+  display: block;
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.app-detail-desc {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text-2);
+  margin: 0 0 14px;
+  white-space: pre-line;
+}
+.app-detail-meta {
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 14px;
+}
+.app-detail-meta b { color: var(--text-2); font-weight: 700; }
+.app-detail-tags {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.app-detail-tags .tag {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--primary);
+  background: var(--primary-bg);
+  border: 1px solid var(--primary-border);
+  padding: 2px 9px;
+  border-radius: 999px;
+}
+.app-detail-changelog {
+  padding: 12px 14px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  margin-bottom: 16px;
+}
+.app-detail-changelog p { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--text-2); }
+.app-detail-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+.app-detail-deps {
+  font-size: 11.5px;
+  color: var(--muted);
+  margin: 0 0 14px;
+}
+/* Admin sin permisos: aviso dentro de la paleta violeta.
+   Sin margen: el gap del flex column del shell ya separa. */
+.store-note-admin {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  font-size: 12.5px;
+  color: var(--accent);
+  background: var(--accent-bg);
+  border: 1px solid var(--accent-border);
+}
+.store-note-admin strong { color: var(--accent); }
+/* Foco visible con la paleta de la tienda (cards y filtros son botones) */
+[data-theme="pharma-violet"] .featured-card:focus-visible,
+[data-theme="pharma-violet"] .app-card-compact:focus-visible,
+[data-theme="pharma-violet"] .store-sidebar button:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+@media (max-width: 920px) {
+  .store-layout { grid-template-columns: 1fr; }
+  .store-sidebar { position: static; box-shadow: none; }
+  /* La sidebar pasa a chips horizontales con scroll por sección */
+  .store-sidebar__section { flex-direction: row; flex-wrap: wrap; gap: 6px; }
+  .store-sidebar__section small { width: 100%; }
+  .store-sidebar button { width: auto; }
+}
+@media (max-width: 520px) {
+  .store-header { padding: 16px; }
+  .store-header__search { order: 3; max-width: none; flex-basis: 100%; }
+  .store-header__stats { margin-left: auto; }
+  .featured-card { flex-basis: 88%; padding: 14px; gap: 10px; }
+  .featured-card__icon { font-size: 28px; width: 46px; height: 46px; border-radius: 12px; }
+  .app-detail-panel { padding: 18px 16px; }
+}

@@ -1,0 +1,251 @@
+/* ════════════════════════════════════════════════════════════════════════════
+ * comun-pos-designer--pos.css — estilos propios de services/posDesignerService.js, views/POSView.jsx
+ *
+ * Reglas sacadas de la hoja global (styles.css y la capa móvil) sin cambiar un
+ * solo valor: solo las usa esta pantalla, así que viajan en su chunk y no en la
+ * entrada. Las importa services/posDesignerService.js, views/POSView.jsx; Vite las inyecta DESPUÉS de la hoja global.
+ *
+ * Por eso aquí solo vive lo que no empata en especificidad con una regla
+ * posterior del shell (capa móvil, densidad, composición, temas): eso se queda
+ * en styles.css para que la cascada no cambie.
+ * ════════════════════════════════════════════════════════════════════════════ */
+
+/* ── desde styles.css ── */
+/* ══════════════════════════════════════════════
+   POS BESTSELLERS GRID (Odoo-style)
+══════════════════════════════════════════════ */
+.pos-bestsellers-grid {
+  margin: 12px 0;
+  border: 2px solid var(--line, #d8dee9);
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--panel-2, #f8fafc);
+}
+/* ── Totales v63 mejorado ── */
+.pos-v63-totals {
+  border: 2px solid var(--line);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+.pos-v63-pay-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 7px;
+}
+/* ── Botón cobrar v63 ── */
+.pos-v63-charge-btn {
+  width: 100%;
+  padding: 16px;
+  font-size: 16px;
+  font-weight: 900;
+  border: none;
+  border-radius: var(--radius);
+  background: var(--primary);
+  color: #fff;
+  cursor: pointer;
+  letter-spacing: -0.01em;
+  transition:
+    background 0.14s,
+    transform 0.1s,
+    box-shadow 0.14s;
+  box-shadow: 0 4px 16px rgba(6, 122, 111, 0.28);
+}
+.pos-v63-charge-btn:hover:not(:disabled) {
+  background: var(--primary-2);
+  box-shadow: 0 6px 24px rgba(6, 122, 111, 0.38);
+  transform: translateY(-1px);
+}
+.pos-v63-charge-btn:active:not(:disabled) {
+  transform: translateY(0);
+}
+/* ── Suggestion panel v63 mejorado ── */
+.pos-v63-suggestions {
+  border: 2px solid var(--line);
+  border-radius: var(--radius-sm);
+  max-height: 420px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  background: var(--panel);
+  margin-bottom: 10px;
+  box-shadow: var(--shadow-sm);
+}
+@media (max-width: 900px) {
+  .pos-v63-aside {
+    position: static;
+  }
+}
+@media (max-width: 600px) {
+  .pos-v63-pay-grid {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+  }
+}
+/* v67 - Series documentarias */
+.pos-series-box {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--border, #d9e2ec);
+  border-radius: 12px;
+  background: var(--surface-soft, #f8fafc);
+}
+.pos-series-box .field {
+  margin: 0;
+}
+.pos-sale-searchbar {
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid #dbe4ee;
+  border-radius: 8px;
+  background: #fff;
+  padding: 0 10px;
+}
+.pos-v63-suggestions {
+  margin-top: 8px;
+  border: 1px solid #dbe4ee;
+  border-radius: 10px;
+  max-height: 420px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  background: #fff;
+}
+@media (max-width: 1100px) {
+  .pos-v63-pay-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 860px) {
+  .pos-v63-pay-grid {
+    grid-template-columns: 1fr;
+  }
+  .pos-sale-actions .pos-sale-chip {
+    flex: 1 1 calc(50% - 8px);
+  }
+}
+@media (max-width: 680px) {
+  .pos-v63-aside {
+    top: 8px;
+  }
+  .pos-sale-actions {
+    gap: 8px;
+  }
+  .pos-sale-actions .pos-sale-chip {
+    flex: 1 1 48%;
+  }
+}
+@media (max-width: 480px) {
+  .pos-v63-aside.panel {
+    padding: 12px !important;
+  }
+  .pos-v63-aside {
+    position: static !important;
+    top: auto !important;
+  }
+  .pos-v63-pay-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+/* ── POS caja seleccionable ─────────────────────────────────── */
+.pos-cash-selector {
+  min-width: clamp(220px, 24vw, 360px) !important;
+  width: clamp(220px, 24vw, 360px) !important;
+  max-width: 100% !important;
+  height: 52px !important;
+  min-height: 52px !important;
+  max-height: 52px !important;
+  padding: 6px 14px !important;
+  box-sizing: border-box !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  justify-content: center !important;
+  gap: 2px !important;
+  white-space: nowrap !important;
+  text-align: left !important;
+  line-height: 1.25 !important;
+  overflow: hidden !important;
+}
+.pos-cash-selector.ok {
+  color: #065f46 !important;
+  background: #ecfdf5 !important;
+  border-color: #86efac !important;
+}
+.pos-cash-selector.closed {
+  color: #9a3412 !important;
+  background: #fff7ed !important;
+  border-color: #fdba74 !important;
+}
+@media (max-width: 980px) {
+  .pos-v63-aside {
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+  .pos-v63-aside.panel {
+    overflow: hidden;
+    width: 100%;
+  }
+  .pos-sale-searchbar,
+  .pos-sale-actions {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    flex-wrap: wrap;
+  }
+  .pos-sale-actions {
+    min-height: auto !important;
+    justify-content: stretch !important;
+  }
+  .pos-sale-actions .pos-sale-chip {
+    flex: 1 1 calc(50% - 6px) !important;
+  }
+}
+@media (max-width: 480px) {
+  .pos-sale-actions .pos-sale-chip {
+    flex: 1 1 100% !important;
+  }
+}
+
+/* ── desde styles/movil.css (capa móvil de esta pantalla) ── */
+@media (max-width: 640px) {
+  /* ═════════════════════════════════════════════════════════════════════
+     9 · PUNTO DE VENTA — cobrar sin buscar el botón
+     ═════════════════════════════════════════════════════════════════════
+     En una columna, el bloque de cobro queda DEBAJO del carrito: con ocho
+     productos hay que recorrer toda la lista para llegar a «Cobrar», y luego
+     volver arriba si falta algo. Pegado abajo, está siempre donde el pulgar
+     ya estaba. */
+  .pos-v63-charge-btn {
+    position: sticky;
+    bottom: calc(72px + env(safe-area-inset-bottom, 0px) + 8px);
+    z-index: 25;
+    min-height: var(--mv-tap-lg);
+    font-size: 16px;
+    font-weight: 700;
+    box-shadow: var(--shadow-lg);
+  }
+  /* Los atajos del POS son píldoras de 24px en escritorio. */
+  .pos-v63-pay-grid > button {
+    min-height: var(--mv-tap);
+  }
+  /* El POS, que compact.css ajusta pieza por pieza. */
+  .app-shell.ui-compact .pos-sale-searchbar { min-height: 52px; }
+  .app-shell.ui-compact .pos-sale-searchbar input { font-size: 16px; padding-block: 12px; }
+  .app-shell.ui-compact .pos-v63-aside input,
+  .app-shell.ui-compact .pos-v63-aside select { min-height: 48px; padding: 0 13px; font-size: 16px; }
+  .app-shell.ui-compact .pos-v63-aside label { font-size: 12.5px; }
+  .app-shell.ui-compact .pos-v63-charge-btn { min-height: var(--mv-tap-lg); font-size: 16px; }
+  .app-shell.ui-compact .cart-table input { min-height: 44px; font-size: 16px; }
+  /* ── Los chips del POS: píldoras en fila, no cinco botones de pantalla ──
+     Por debajo de 480px una regla vieja los pone a `flex: 1 1 100% !important`
+     —cinco filas enteras («Lista», «Más vendidos», «Lotes», «Servicios»,
+     «Venta por foto») antes de ver el carrito—. Como píldoras fluyen de dos o
+     tres por fila, que es como se diseñaron; el selector de caja sí se queda
+     con su fila. */
+  .pos-sale-actions .pos-sale-chip {
+    flex: 0 1 auto !important;   /* contra el 100% !important de la regla vieja */
+    min-height: 44px;
+    border-radius: 999px;
+  }
+  .pos-sale-actions .pos-cash-selector { flex: 1 1 100%; }
+}

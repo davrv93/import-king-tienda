@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<title>Guía del Módulo de Personal — PjgFactSalud</title>
+<style>
+  @page {
+    size: A4;
+    margin: 18mm 16mm 20mm 16mm;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+    font-size: 11pt;
+    line-height: 1.6;
+    color: #1e293b;
+    margin: 0;
+    padding: 0;
+  }
+
+  /* ── Portada ── */
+  .cover {
+    page-break-after: always;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    min-height: 90vh;
+    text-align: center;
+  }
+  .cover-logo {
+    font-size: 60px;
+    margin-bottom: 10px;
+  }
+  .cover h1 {
+    font-size: 28pt;
+    color: #0f766e;
+    margin: 0 0 8px;
+  }
+  .cover h2 {
+    font-size: 14pt;
+    color: #64748b;
+    font-weight: 400;
+    margin: 0 0 20px;
+  }
+  .cover .meta {
+    font-size: 10pt;
+    color: #94a3b8;
+    margin-top: 30px;
+  }
+
+  /* ── Secciones ── */
+  h2 {
+    font-size: 16pt;
+    color: #0f766e;
+    border-bottom: 2px solid #0f766e;
+    padding-bottom: 4px;
+    margin-top: 28px;
+    page-break-after: avoid;
+  }
+  h3 {
+    font-size: 13pt;
+    color: #1e293b;
+    margin-top: 20px;
+    page-break-after: avoid;
+  }
+  h4 {
+    font-size: 11pt;
+    color: #475569;
+    margin-top: 14px;
+    margin-bottom: 4px;
+  }
+  p { margin: 6px 0; }
+
+  /* ── Bloques ── */
+  .note {
+    background: #f0fdfa;
+    border-left: 4px solid #0f766e;
+    padding: 10px 14px;
+    border-radius: 0 6px 6px 0;
+    margin: 12px 0;
+    font-size: 10pt;
+  }
+  .warning {
+    background: #fef9c3;
+    border-left: 4px solid #ca8a04;
+    padding: 10px 14px;
+    border-radius: 0 6px 6px 0;
+    margin: 12px 0;
+    font-size: 10pt;
+  }
+  .tip {
+    background: #eff6ff;
+    border-left: 4px solid #2563eb;
+    padding: 10px 14px;
+    border-radius: 0 6px 6px 0;
+    margin: 12px 0;
+    font-size: 10pt;
+  }
+
+  /* ── Tablas ── */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 10px 0;
+    font-size: 10pt;
+  }
+  th, td {
+    border: 1px solid #cbd5e1;
+    padding: 6px 10px;
+    text-align: left;
+    vertical-align: top;
+  }
+  th {
+    background: #f1f5f9;
+    color: #334155;
+    font-weight: 600;
+  }
+  tr:nth-child(even) td { background: #f8fafc; }
+
+  /* ── Código / campos ── */
+  code {
+    background: #f1f5f9;
+    padding: 1px 5px;
+    border-radius: 3px;
+    font-size: 10pt;
+    color: #be185d;
+  }
+  .field-table td:first-child {
+    font-weight: 600;
+    white-space: nowrap;
+    width: 180px;
+  }
+
+  /* ── Pasos ── */
+  .steps { counter-reset: step-counter; list-style: none; padding-left: 0; }
+  .steps li {
+    counter-increment: step-counter;
+    padding-left: 36px;
+    position: relative;
+    margin-bottom: 10px;
+  }
+  .steps li::before {
+    content: counter(step-counter);
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 24px;
+    height: 24px;
+    background: #0f766e;
+    color: white;
+    border-radius: 50%;
+    text-align: center;
+    line-height: 24px;
+    font-weight: 700;
+    font-size: 10pt;
+  }
+
+  /* ── Diagrama de flujo ── */
+  .flow {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 14px 0;
+    flex-wrap: wrap;
+    font-size: 10pt;
+  }
+  .flow-box {
+    background: #f0fdfa;
+    border: 1.5px solid #0f766e;
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-weight: 600;
+    color: #0f766e;
+    white-space: nowrap;
+  }
+  .flow-arrow { color: #94a3b8; font-size: 16pt; }
+
+  /* ── FAQ ── */
+  .faq-q {
+    font-weight: 700;
+    color: #0f766e;
+    margin-top: 12px;
+  }
+  .faq-a { margin-left: 0; margin-bottom: 8px; }
+
+  /* ── Toc ── */
+  .toc { page-break-after: always; }
+  .toc h2 { border: none; }
+  .toc ul { list-style: none; padding-left: 0; }
+  .toc li { padding: 5px 0; border-bottom: 1px dotted #cbd5e1; }
+  .toc li a { color: #0f766e; text-decoration: none; }
+  .toc li a:hover { text-decoration: underline; }
+
+  /* Footer */
+  .footer {
+    margin-top: 40px;
+    padding-top: 10px;
+    border-top: 1px solid #e2e8f0;
+    font-size: 9pt;
+    color: #94a3b8;
+    text-align: center;
+  }
+
+  /* Evitar saltos dentro de estos bloques */
+  .no-break { page-break-inside: avoid; }
+</style>
+</head>
+<body>
+
+<!-- ════════════════════════════════════════════════════════════════════════════
+     PORTADA
+     ════════════════════════════════════════════════════════════════════════════ -->
+<div class="cover">
+  <div class="cover-logo">🧑‍💼</div>
+  <h1>Módulo de Personal</h1>
+  <h2>Guía de uso — Trabajadores, Adelantos y Pagos de Planilla</h2>
+  <div class="meta">
+    <strong>PjgFactSalud</strong> · Sistema de Gestión Empresarial<br>
+    Versión del documento: Agosto 2026
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════════════════════
+     TABLA DE CONTENIDOS
+     ════════════════════════════════════════════════════════════════════════════ -->
+<div class="toc">
+  <h2>📑 Tabla de Contenidos</h2>
+  <ul>
+    <li><a href="#1">1. ¿Qué es el módulo de Personal?</a></li>
+    <li><a href="#2">2. Acceso al módulo</a></li>
+    <li><a href="#3">3. Pestaña: Personal (Trabajadores)</a></li>
+    <li><a href="#3-1">&nbsp;&nbsp;&nbsp;3.1 Registrar un nuevo trabajador</a></li>
+    <li><a href="#3-2">&nbsp;&nbsp;&nbsp;3.2 Editar un trabajador</a></li>
+    <li><a href="#3-3">&nbsp;&nbsp;&nbsp;3.3 Dar de baja / Reactivar</a></li>
+    <li><a href="#4">4. Pestaña: Adelantos</a></li>
+    <li><a href="#4-1">&nbsp;&nbsp;&nbsp;4.1 Registrar un adelanto</a></li>
+    <li><a href="#4-2">&nbsp;&nbsp;&nbsp;4.2 Anular un adelanto</a></li>
+    <li><a href="#5">5. Pestaña: Pagos de Planilla</a></li>
+    <li><a href="#5-1">&nbsp;&nbsp;&nbsp;5.1 Registrar un pago</a></li>
+    <li><a href="#5-2">&nbsp;&nbsp;&nbsp;5.2 Ver detalle de un pago</a></li>
+    <li><a href="#5-3">&nbsp;&nbsp;&nbsp;5.3 Generar boleta PDF</a></li>
+    <li><a href="#6">6. Estados y ciclo de vida</a></li>
+    <li><a href="#7">7. Integración con Caja</a></li>
+    <li><a href="#8">8. Fórmulas de cálculo</a></li>
+    <li><a href="#9">9. Preguntas frecuentes</a></li>
+  </ul>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════════════════════
+     1. ¿QUÉ ES EL MÓDULO?
+     ════════════════════════════════════════════════════════════════════════════ -->
+<h2 id="1">1. ¿Qué es el módulo de Personal?</h2>
+
+<p>El módulo de <strong>Personal</strong> centraliza toda la gestión de la planilla de su empresa. Está diseñado para negocios de pequeña y mediana escala (boticas, farmacias, frigoríficos, etc.) que necesitan:</p>
+
+<ul>
+  <li><strong>Registrar y mantener</strong> el directorio de trabajadores con sus datos laborales.</li>
+  <li><strong>Controlar adelantos</strong> (préstamos a cuenta del sueldo) con seguimiento de estado.</li>
+  <li><strong>Generar pagos de planilla</strong> mensuales con liquidación automática de descuentos, horas extras y adelantos.</li>
+  <li><strong>Producir boletas PDF</strong> listas para imprimir o enviar por WhatsApp.</li>
+</ul>
+
+<div class="note">
+  <strong>💡 Nota contable:</strong> Los pagos y adelantos en efectivo pueden mover la caja del turno cuando la empresa tiene activado el descuento automático. El sistema guarda el <code>cash_movement_id</code> para cruzar estos movimientos como gastos del negocio.
+</div>
+
+<!-- ════════════════════════════════════════════════════════════════════════════
+     2. ACCESO
+     ════════════════════════════════════════════════════════════════════════════ -->
+<h2 id="2">2. Acceso al módulo</h2>
+
+<p>El módulo se encuentra en el menú lateral bajo el grupo <strong>Administrador</strong>. Hay tres accesos directos que abren la misma vista en diferentes pestañas:</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Menú lateral</th>
+      <th>Ícono</th>
+      <th>Pestaña que abre</th>
+      <th>Descripción</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>Personal</strong></td>
+      <td>🧑‍💼</td>
+      <td>Personal</td>
+      <td>Directorio de trabajadores</td>
+    </tr>
+    <tr>
+      <td><strong>Adelantos</strong></td>
+      <td>💸</td>
+      <td>Adelantos</td>
+      <td>Entregas a cuenta del sueldo</td>
+    </tr>
+    <tr>
+      <td><strong>Pagos</strong></td>
+      <td>🧾</td>
+      <td>Pagos</td>
+      <td>Planilla, boletas y reportes</td>
+    </tr>
+  </tbody>
+</table>
+
+<div class="tip">
+  <strong>📌 Acceso rápido:</strong> Si haces clic en "Adelantos" desde el menú, la vista se abre directamente en la pestaña de Adelantos. Lo mismo aplica para "Pagos".
+</div>
+
+<!-- ════════════════════════════════════════════════════════════════════════════
+     3. PESTAÑA: PERSONAL
+     ════════════════════════════════════════════════════════════════════════════ -->
+<h2 id="3">3. Pestaña: Personal (Trabajadores)</h2>
+
+<p>Esta es la vista principal del módulo. Muestra un directorio de tarjetas con información resumida de cada trabajador y permite filtrar, buscar y gestionar el alta/baja.</p>
+
+<h3>KPIs superiores</h3>
+<p>En la parte superior se muestran 4 indicadores:</p>
+<table>
+  <thead>
+    <tr><th>KPI</th><th>Qué muestra</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><strong>Activos</strong></td><td>Cantidad de trabajadores con estado ACTIVO (en planilla).</td></tr>
+    <tr><td><strong>Inactivos</strong></td><td>Trabajadores dados de baja (su historial de pagos se conserva).</td></tr>
+    <tr><td><strong>Masa salarial</strong></td><td>Suma de todos los sueldos base de los activos.</td></tr>
+    <tr><td><strong>En pantalla</strong></td><td>Cuántos trabajadores se están mostrando (afectado por la búsqueda).</td></tr>
+  </tbody>
+</table>
+
+<h3>Búsqueda y filtros</h3>
+<p>Usa la barra de búsqueda para filtrar por <strong>nombre, DNI, cargo o área</strong>. La búsqueda es insensible a tildes: escribir "quimico" encuentra "Químico".</p>
+<p>El selector de estado permite ver: <em>Solo activos</em>, <em>Solo inactivos</em> o <em>Todos</em>.</p>
+
+<!-- ─── 3.1 Nuevo trabajador ─── -->
+<h3 id="3-1">3.1 Registrar un nuevo trabajador</h3>
+
+<ol class="steps">
+  <li>Haz clic en el botón <strong>"+ Nuevo trabajador"</strong> en la esquina superior derecha.</li>
+  <li>Se abre el formulario con los siguientes campos:</li>
+</ol>
+
+<table class="field-table no-break">
+  <thead>
+    <tr><th>Campo</th><th>Obligatorio</th><th>Descripción</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>DNI *</td><td>Sí</td><td>8 dígitos numéricos. Puedes usar el botón <strong>🔍</strong> para consultar RENIEC automáticamente: el sistema rellena nombres, apellidos y dirección.</td></tr>
+    <tr><td>Nombres *</td><td>Sí</td><td>Nombres completos del trabajador.</td></tr>
+    <tr><td>Apellidos *</td><td>Sí</td><td>Apellidos completos.</td></tr>
+    <tr><td>Teléfono</td><td>No</td><td>Número de contacto.</td></tr>
+    <tr><td>Cargo *</td><td>Sí</td><td>Campo de tipeo libre con sugerencias del catálogo. Si escribes un cargo nuevo, se creará automáticamente al guardar.</td></tr>
+    <tr><td>Área</td><td>No</td><td>Igual que cargo: tipeo libre con sugerencias.</td></tr>
+    <tr><td>Contrato</td><td>No</td><td>Opciones: Indefinido, Plazo fijo, Part-time, Locación de servicios, Practicante.</td></tr>
+    <tr><td>Ingreso *</td><td>Sí</td><td>Fecha de ingreso (se autocompleta con la fecha de hoy).</td></tr>
+    <tr><td>Sueldo base (S/)</td><td>No</td><td>Monto en soles. Se usa como propuesta al generar pagos.</td></tr>
+    <tr><td>Correo</td><td>No</td><td>Email del trabajador (validación de formato).</td></tr>
+    <tr><td>Dirección</td><td>No</td><td>Dirección particular.</td></tr>
+    <tr><td>Banco</td><td>No</td><td>Ej: BCP, Interbank.</td></tr>
+    <tr><td>Nº cuenta</td><td>No</td><td>Número de cuenta bancaria.</td></tr>
+  </tbody>
+</table>
+
+<ol class="steps" start="3">
+  <li>Completa los campos obligatorios (<em>DNI, Nombres, Apellidos, Cargo, Ingreso</em>).</li>
+  <li>Haz clic en <strong>"Registrar"</strong>. El sistema validará los campos y, si todo está correcto, el trabajador aparecerá en el directorio.</li>
+</ol>
+
+<div class="note">
+  <strong>💡 Consulta RENIEC:</strong> Ingresa el DNI y presiona el botón 🔍. El sistema consulta a RENIEC vía Decolecta y rellena automáticamente nombres, apellidos y dirección. Si el servicio no responde, puedes completar los datos a mano.
+</div>
+
+<!-- ─── 3.2 Editar ─── -->
+<h3 id="3-2">3.2 Editar un trabajador</h3>
+
+<ol class="steps">
+  <li>En la tarjeta del trabajador, haz clic en <strong>"Editar"</strong>.</li>
+  <li>Se abre el mismo formulario con los datos actuales precargados.</li>
+  <li>Modifica los campos que necesites.</li>
+  <li>Haz clic en <strong>"Guardar cambios"</strong>.</li>
+</ol>
+
+<!-- ─── 3.3 Baja / Reactivar ─── -->
+<h3 id="3-3">3.3 Dar de baja / Reactivar</h3>
+
+<ol class="steps">
+  <li>En la tarjeta del trabajador, haz clic en <strong>"Dar de baja"</strong> (trabajadores activos) o <strong>"Reactivar"</strong> (trabajadores inactivos).</li>
+  <li>Aparece un cuadro de confirmación explicando las consecuencias.</li>
+  <li>Confirma la acción.</li>
+</ol>
+
+<div class="warning">
+  <strong>⚠️ Importante:</strong> Los trabajadores <strong>nunca se eliminan</strong>, solo cambian de estado. Su historial de pagos y adelantos se conserva siempre. Un trabajador inactivo no puede recibir nuevos adelantos ni pagos de planilla.
+</div>
+
+<!-- ════════════════════════════════════════════════════════════════════════════
+     4. PESTAÑA: ADELANTOS
+     ════════════════════════════════════════════════════════════════════════════ -->
+<h2 id="4">4. Pestaña: Adelantos</h2>
+
+<p>Los adelantos son anticipos de sueldo entregados a los trabajadores. Cada adelanto tiene un <strong>estado</strong> que indica si ya fue descontado en la planilla o no.</p>
+
+<h3>Estados de un adelanto</h3>
+<table class="no-break">
+  <thead>
+    <tr><th>Estado</th><th>Significado</th><th>Color</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><strong>PENDIENTE</strong></td><td>Aún no se ha descontado en ningún pago. Se restará automáticamente al generar la siguiente planilla.</td><td>🟡 Amarillo</td></tr>
+    <tr><td><strong>DESCONTADO</strong></td><td>Ya fue descontado en un pago de planilla. El adelanto quedó registrado y descontado.</td><td>🟢 Verde</td></tr>
+    <tr><td><strong>ANULADO</strong></td><td>Fue cancelado antes de descontarse. No tiene efecto en la planilla. (Si el trabajador devolvió el dinero, regístralo como ingreso en caja manualmente.)</td><td>⚪ Gris</td></tr>
+  </tbody>
+</table>
+
+<h3>KPIs</h3>
+<table>
+  <thead>
+    <tr><th>KPI</th><th>Qué muestra</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><strong>Por descontar</strong></td><td>Suma total de adelantos PENDIENTE (se descontarán en el próximo pago).</td></tr>
+    <tr><td><strong>Ya descontado</strong></td><td>Suma total de adelantos DESCONTADO (ya pasaron por planilla).</td></tr>
+    <tr><td><strong>Anulado</strong></td><td>Suma total de adelantos ANULADO.</td></tr>
+    <tr><td><strong>Registros</strong></td><td>Cantidad total de adelantos según el filtro.</td></tr>
+  </tbody>
+</table>
+
+<!-- ─── 4.1 Registrar adelanto ─── -->
+<h3 id="4-1">4.1 Registrar un adelanto</h3>
+
+<ol class="steps">
+  <li>Haz clic en <strong>"+ Adelanto"</strong>.</li>
+  <li>Completa el formulario:</li>
+</ol>
+
+<table class="field-table no-break">
+  <thead>
+    <tr><th>Campo</th><th>Obligatorio</th><th>Descripción</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Trabajador *</td><td>Sí</td><td>Lista desplegable con <strong>solo trabajadores activos</strong>. Se muestra en formato: "Apellido, Nombre · DNI".</td></tr>
+    <tr><td>Monto (S/) *</td><td>Sí</td><td>Debe ser mayor a cero.</td></tr>
+    <tr><td>Fecha</td><td>No</td><td>Se autocompleta con la fecha de hoy.</td></tr>
+    <tr><td>Forma de entrega</td><td>No</td><td>Opciones: <strong>Efectivo (del cajón)</strong>, <strong>Yape</strong>, <strong>Transferencia bancaria</strong>. Si es efectivo o Yape, se afectará la caja del turno si la empresa lo tiene activado.</td></tr>
+    <tr><td>Motivo *</td><td>Sí</td><td>Descripción del motivo (ej: "Emergencia familiar", "Préstamo").</td></tr>
+    <tr><td>Observación</td><td>No</td><td>Notas adicionales.</td></tr>
+  </tbody>
+</table>
+
+<ol class="steps" start="3">
+  <li>Verifica el aviso en la parte inferior del formulario:</li>
+</ol>
+
+<div class="warning">
+  <strong>⚠️ Aviso de caja:</strong> Si la forma de entrega es "Efectivo" o "Yape", el formulario muestra: <em>"Se descontará S/ X.XX de la caja del turno si la empresa tiene activado el descuento automático."</em> El cajero debe saber que el arqueo bajará ese monto.
+</div>
+
+<ol class="steps" start="4">
+  <li>Haz clic en <strong>"Registrar adelanto"</strong>. El adelanto queda en estado PENDIENTE.</li>
+</ol>
+
+<!-- ─── 4.2 Anular ─── -->
+<h3 id="4-2">4.2 Anular un adelanto</h3>
+
+<p>Solo se pueden anular los adelantos en estado <strong>PENDIENTE</strong>.</p>
+
+<ol class="steps">
+  <li>En la tabla de adelantos, haz clic en <strong>"Anular"</strong> al lado del registro.</li>
+  <li>El sistema te pide un <strong>motivo de anulación</strong> (obligatorio).</li>
+  <li>Aparece un aviso explicando que el movimiento de caja <strong>no se revierte automáticamente</strong>. Si el trabajador devolvió el dinero, debes registrar el ingreso manualmente en Caja.</li>
+  <li>Confirma la anulación.</li>
+</ol>
+
+<div class="tip">
+  <strong>📌 ¿Por qué no se puede anular un adelanto DESCONTADO?</strong> Porque ya formó parte de un pago de planilla cerrado. Anularlo requeriría modificar un pago ya registrado, lo cual crearía inconsistencias contables.
+</div>
+
+<h4>Filtros disponibles</h4>
+<p>Puedes filtrar los adelantos por:</p>
+<ul>
+  <li><strong>Estado:</strong> Pendientes, Descontados, Anulados o Todos.</li>
+  <li><strong>Trabajador:</strong> Solo trabajadores activos.</li>
+  <li><strong>Rango de fechas:</strong> Desde / Hasta.</li>
+</ul>
+
+<!-- ════════════════════════════════════════════════════════════════════════════
+     5. PESTAÑA: PAGOS
+     ════════════════════════════════════════════════════════════════════════════ -->
+<h2 id="5">5. Pestaña: Pagos de Planilla</h2>
+
+<p>Esta pestaña permite registrar pagos mensuales de planilla y consultar el historial de pagos realizados.</p>
+
+<h3>KPIs</h3>
+<table>
+  <thead>
+    <tr><th>KPI</th><th>Qué muestra</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><strong>Neto pagado</strong></td><td>Suma de los netos pagados según el filtro actual.</td></tr>
+    <tr><td><strong>Bruto</strong></td><td>Suma de sueldos brutos (sin descuentos).</td></tr>
+    <tr><td><strong>Adelantos</strong></td><td>Suma de adelantos descontados en los pagos.</td></tr>
+    <tr><td><strong>Boletas</strong></td><td>Cantidad de pagos registrados.</td></tr>
+  </tbody>
+</table>
+
+<!-- ─── 5.1 Registrar pago ─── -->
+<h3 id="5-1">5.1 Registrar un pago</h3>
+
+<ol class="steps">
+  <li>Haz clic en <strong>"+ Pago"</strong>.</li>
+  <li>Completa el formulario:</li>
+</ol>
+
+<table class="field-table no-break">
+  <thead>
+    <tr><th>Campo</th><th>Obligatorio</th><th>Descripción</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Trabajador *</td><td>Sí</td><td>Selecciona de la lista (solo activos). El sueldo base se carga automáticamente.</td></tr>
+    <tr><td>Periodo *</td><td>Sí</td><td>Formato mes/año (ej: "2026-08" = Agosto 2026).</td></tr>
+    <tr><td>Sueldo bruto (S/) *</td><td>Sí</td><td>Monto base. Se autocompleta con el sueldo registrado del trabajador.</td></tr>
+    <tr><td>Forma de pago</td><td>No</td><td>Efectivo (del cajón), Yape o Transferencia bancaria.</td></tr>
+    <tr><td>Horas extra</td><td>No</td><td>Cantidad de horas extra trabajadas.</td></tr>
+    <tr><td>Tarifa/h (S/)</td><td>No</td><td>Tarifa por hora extra. El cálculo: <code>horas_extra × tarifa_hora</code>.</td></tr>
+    <tr><td>Bonificación (S/)</td><td>No</td><td>Bono adicional que se suma al bruto.</td></tr>
+    <tr><td>Descuentos (S/)</td><td>No</td><td>Descuentos generales (no incluye adelantos).</td></tr>
+    <tr><td>Observación</td><td>No</td><td>Notas del pago.</td></tr>
+  </tbody>
+</table>
+
+<h4>Adelantos pendientes</h4>
+<p>Al seleccionar un trabajador, el sistema carga automáticamente sus adelantos en estado PENDIENTE. Estos se muestran en una tabla debajo del formulario:</p>
+
+<ul>
+  <li>Cada adelanto pendiente aparece con fecha, motivo y monto.</li>
+  <li>El checkbox <strong>"Descontar"</strong> (marcado por defecto) indica si se restarán del sueldo.</li>
+  <li>Si desmarcas el checkbox, los adelantos <strong>no</strong> se descuentan en este pago (permanecen PENDIENTE para el siguiente).</li>
+</ul>
+
+<h4>Liquidación en vivo</h4>
+<p>Mientras completas el formulario, el sistema muestra una <strong>previsualización de la liquidación</strong>:</p>
+
+<table class="no-break">
+  <thead>
+    <tr><th>Concepto</th><th>Fórmula</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Sueldo bruto</td><td>Lo que tipeaste en el campo.</td></tr>
+    <tr><td>Horas extra</td><td><code>horas_extra × tarifa_hora</code></td></tr>
+    <tr><td>Bonificación</td><td>Lo que tipeaste.</td></tr>
+    <tr><td>Descuentos</td><td>Lo que tipeaste (se resta).</td></tr>
+    <tr><td>Adelantos</td><td>Suma de los pendientes marcados con "Descontar" (se resta).</td></tr>
+    <tr><td><strong>NETO</strong></td><td><code>bruto + extras + bonificación - descuentos - adelantos</code></td></tr>
+  </tbody>
+</table>
+
+<div class="warning">
+  <strong>⚠️ Neto negativo:</strong> Si los adelantos y descuentos superan el sueldo, el botón "Pagar" se deshabilita. Debes desmarcar el checkbox "Descontar" o ajustar los montos. El neto negativo también se muestra en rojo.
+</div>
+
+<ol class="steps" start="3">
+  <li>Revisa la liquidación y verifica que el neto sea correcto.</li>
+  <li>Haz clic en <strong>"Pagar S/ X.XX"</strong>. El sistema registra el pago, genera una boleta y, si aplica, marca los adelantos descontados como DESCONTADO.</li>
+</ol>
+
+<div class="note">
+  <strong>💡 El cálculo final lo hace el servidor.</strong> La liquidación que ves en pantalla es una previsualización. El backend recalcula todos los montos al guardar para garantizar la consistencia.
+</div>
+
+<!-- ─── 5.2 Ver detalle ─── -->
+<h3 id="5-2">5.2 Ver detalle de un pago</h3>
+
+<ol class="steps">
+  <li>En la tabla de pagos, haz clic en <strong>"Ver"</strong> al lado del registro.</li>
+  <li>Se muestra un cuadro con el desglose completo:</li>
+</ol>
+
+<ul>
+  <li>Número de boleta y período.</li>
+  <li>Nombre, apellidos y cargo del trabajador.</li>
+  <li>Sueldo bruto.</li>
+  <li>Horas extra (cantidad × tarifa).</li>
+  <li>Bonificación.</li>
+  <li>Descuentos.</li>
+  <li>Adelantos aplicados.</li>
+  <li><strong>NETO PAGADO</strong>.</li>
+  <li>Forma de pago.</li>
+  <li>Lista de adelantos descontados (fecha, motivo, monto).</li>
+</ul>
+
+<!-- ─── 5.3 Boleta PDF ─── -->
+<h3 id="5-3">5.3 Generar boleta PDF</h3>
+
+<ol class="steps">
+  <li>En la tabla de pagos, haz clic en <strong>"Boleta"</strong> al lado del registro.</li>
+  <li>Se abre una nueva pestaña del navegador con el PDF de la boleta de pago.</li>
+  <li>Puedes imprimirlo o guardarlo como archivo.</li>
+</ol>
+
+<div class="tip">
+  <strong>📌 ¿Qué contiene la boleta?</strong> La boleta es un documento formal con los datos de la empresa, el trabajador, el desglose del pago y la firma. Está lista para imprimir y entregar al trabajador.
+</div>
+
+<h4>Filtros de pagos</h4>
+<ul>
+  <li><strong>Periodo:</strong> Filtra por mes específico (formato mes/año).</li>
+  <li><strong>Trabajador:</strong> Filtra por un trabajador específico.</li>
+  <li>Botón <strong>"Todos"</strong> para limpiar el filtro de período.</li>
+</ul>
+
+<!-- ════════════════════════════════════════════════════════════════════════════
+     6. ESTADOS Y CICLO DE VIDA
+     ════════════════════════════════════════════════════════════════════════════ -->
+<h2 id="6">6. Estados y ciclo de vida</h2>
+
+<h3>Trabajador</h3>
+<div class="flow">
+  <div class="flow-box">Registro</div>
+  <div class="flow-arrow">→</div>
+  <div class="flow-box" style="border-color: #16a34a; color: #16a34a;">ACTIVO</div>
+  <div class="flow-arrow">↔</div>
+  <div class="flow-box" style="border-color: #94a3b8; color: #94a3b8;">INACTIVO</div>
+</div>
+<p>Un trabajador comienza como ACTIVO. Puede darse de baja (→ INACTIVO) y reactivarse (← ACTIVO) las veces que sea necesario. <strong>Nunca se elimina</strong>.</p>
+
+<h3>Adelanto</h3>
+<div class="flow">
+  <div class="flow-box" style="border-color: #ca8a04; color: #ca8a04;">PENDIENTE</div>
+  <div class="flow-arrow">→</div>
+  <div class="flow-box" style="border-color: #16a34a; color: #16a34a;">DESCONTADO</div>
+</div>
+<p style="margin-top: 4px;">También puede ir a:</p>
+<div class="flow">
+  <div class="flow-box" style="border-color: #ca8a04; color: #ca8a04;">PENDIENTE</div>
+  <div class="flow-arrow">→</div>
+  <div class="flow-box" style="border-color: #94a3b8; color: #94a3b8;">ANULADO</div>
+</div>
+<p><strong>PENDIENTE</strong>: Se creó y espera a ser descontado. Se descuenta automáticamente al registrar un pago.<br>
+<strong>DESCONTADO</strong>: Ya fue parte de un pago. Estado final.<br>
+<strong>ANULADO</strong>: Cancelado antes de pagarse. Estado final.</p>
+
+<!-- ════════════════════════════════════════════════════════════════════════════
+     7. INTEGRACIÓN CON CAJA
+     ════════════════════════════════════════════════════════════════════════════ -->
+<h2 id="7">7. Integración con Caja</h2>
+
+<p>Cuando un adelanto o un pago se realiza en <strong>efectivo</strong> o por <strong>Yape</strong>, y la empresa tiene activado el descuento automático de caja, el sistema genera un movimiento de caja correspondiente:</p>
+
+<table class="no-break">
+  <thead>
+    <tr><th>Operación</th><th>Efecto en caja</th><th>Tipo de movimiento</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Adelanto en efectivo/Yape</td><td>Descuenta el monto del cajón del turno.</td><td>Gasto / Egreso</td></tr>
+    <tr><td>Pago en efectivo/Yape</td><td>Descuenta el neto pagado del cajón.</td><td>Gasto / Egreso</td></tr>
+    <tr><td>Transferencia bancaria</td><td><strong>No toca la caja.</strong></td><td>—</td></tr>
+  </tbody>
+</table>
+
+<div class="warning">
+  <strong>⚠️ Arqueo:</strong> Si entregas un adelanto en efectivo, el arqueo de caja del turno bajará automáticamente. El cajero debe estar informado antes de realizar la entrega.
+</div>
+
+<div class="note">
+  <strong>💡 Cruce contable:</strong> El <code>cash_movement_id</code> guardado en cada pago/adelanto permite cruzar estos movimientos como <strong>gastos del negocio</strong> en reportes financieros y el libro diario.
+</div>
+
+<!-- ════════════════════════════════════════════════════════════════════════════
+     8. FÓRMULAS
+     ════════════════════════════════════════════════════════════════════════════ -->
+<h2 id="8">8. Fórmulas de cálculo</h2>
+
+<h3>Liquidación de pago</h3>
+<div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px; font-family: 'Courier New', monospace; font-size: 10pt; margin: 10px 0;">
+  <strong>Extras</strong> = horas_extra × tarifa_hora<br><br>
+  <strong>Bruto</strong> = sueldo_base + Extras + bonificación<br><br>
+  <strong>Neto</strong> = Bruto − descuentos − adelantos_pendientes<br><br>
+  <em style="color: #64748b;">Si el checkbox "Descontar" está marcado, adelantos_pendientes = Σ(adelantos PENDIENTE).<br>
+  Si está desmarcado, adelantos_pendientes = 0.</em>
+</div>
+
+<h3>Neto negativo</h3>
+<p>Si el resultado es negativo (ej: el trabajador debe más de lo que gana), el sistema:</p>
+<ul>
+  <li>Muestra el monto en rojo.</li>
+  <li>Deshabilita el botón "Pagar".</li>
+  <li>Muestra un mensaje de advertencia.</li>
+</ul>
+
+<!-- ════════════════════════════════════════════════════════════════════════════
+     9. PREGUNTAS FRECUENTES
+     ════════════════════════════════════════════════════════════════════════════ -->
+<h2 id="9">9. Preguntas frecuentes</h2>
+
+<div class="no-break">
+  <p class="faq-q">¿Puedo pagar a un trabajador inactivo?</p>
+  <p class="faq-a">No. Los selectores de adelantos y pagos <strong>solo muestran trabajadores activos</strong>. El backend también rechaza pagos a trabajadores inactivos.</p>
+</div>
+
+<div class="no-break">
+  <p class="faq-q">¿Qué pasa si registré un adelanto con monto equivocado?</p>
+  <p class="faq-a">Si el adelanto está PENDIENTE, puedes anularlo y crear uno nuevo con el monto correcto. Si ya está DESCONTADO, el adelanto ya formó parte de un pago y no se puede modificar. En ese caso, ajusta el monto en el siguiente pago.</p>
+</div>
+
+<div class="no-break">
+  <p class="faq-q">¿Puedo editar un pago ya registrado?</p>
+  <p class="faq-a">Actualmente no existe edición de pagos registrados. Si cometiste un error, registra un pago de ajuste o consulta con el administrador del sistema.</p>
+</div>
+
+<div class="no-break">
+  <p class="faq-q">¿El sistema genera automáticamente la boleta?</p>
+  <p class="faq-a">Sí. Al registrar un pago, el sistema genera un número de boleta automáticamente. Puedes descargar el PDF desde la tabla de pagos haciendo clic en "Boleta".</p>
+</div>
+
+<div class="no-break">
+  <p class="faq-q">¿Puedo buscar un trabajador por nombre sin tilde?</p>
+  <p class="faq-a">Sí. La búsqueda es insensible a tildes: "quimico" encuentra "Químico", "farmacia" encuentra "Farmacía".</p>
+</div>
+
+<div class="no-break">
+  <p class="faq-q">¿Qué sueldo se carga al abrir el formulario de pago?</p>
+  <p class="faq-a">El <strong>sueldo base</strong> registrado en la ficha del trabajador. Si necesitas pagar un monto diferente (ej: liquidación), simplemente edita el campo "Sueldo bruto" antes de guardar.</p>
+</div>
+
+<div class="no-break">
+  <p class="faq-q">¿El adelanto se descuenta del cajón automáticamente?</p>
+  <p class="faq-a">Solo si la empresa tiene activado el descuento automático de caja y la forma de entrega es "Efectivo" o "Yape". Las transferencias bancarias no afectan la caja.</p>
+</div>
+
+<div class="no-break">
+  <p class="faq-q">¿Puedo anular un adelanto que ya fue descontado?</p>
+  <p class="faq-a">No. Un adelanto DESCONTADO ya formó parte de un pago de planilla y no puede revertirse desde esta pantalla.</p>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════════════════════
+     PIE DE PÁGINA
+     ════════════════════════════════════════════════════════════════════════════ -->
+<div class="footer">
+  <p><strong>PjgFactSalud</strong> — Guía del Módulo de Personal · Agosto 2026</p>
+  <p>Documento generado automáticamente. Para soporte, contacta al administrador del sistema.</p>
+</div>
+
+</body>
+</html>

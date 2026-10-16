@@ -1,0 +1,917 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   LA CAPA MÓVIL — un solo punto de quiebre, 640px.
+
+   Se importa DESPUÉS de styles.css y de compact.css en `main.jsx`, así que
+   gana por orden y no hace falta un solo !important para pelear con las 169
+   reglas @media que ya había. Lo que se retira de allí se hace vista por
+   vista, nunca de golpe.
+
+   Reglas de la casa que se respetan aquí:
+   · ningún color, radio ni sombra escrito a mano: todo sale de un token;
+   · ninguna clase nueva sin prefijo — todas empiezan por `mv-`, y ese prefijo
+     está protegido en `purgecss.micro.js` porque varias se arman por plantilla
+     (`mv-tono-${tono}`) y la purga se las llevaría sin avisar;
+   · nada se desmonta por configuración: lo que se oculta, se oculta por CSS.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+@media (max-width: 640px) {
+
+  /* ── Medidas de la mano ───────────────────────────────────────────────
+     36px era el mínimo declarado hasta hoy. Android pide 48 y Apple 44; en un
+     mostrador, con prisa y a veces con guantes, 48 no es un lujo. */
+  .app-shell {
+    --mv-tap: 48px;          /* cualquier cosa que se toca */
+    --mv-tap-lg: 56px;       /* la acción principal de la pantalla */
+    --mv-gutter: 16px;       /* aire contra los bordes de la pantalla */
+    --mv-card-r: 16px;       /* esquina de tarjeta */
+    --mv-gap: 8px;
+  }
+
+  /* ── Piso tipográfico ─────────────────────────────────────────────────
+     El cuerpo del sistema son 13px y las tablas bajaban a 11,5. Aquí 13 es el
+     mínimo absoluto y 15 el de cualquier dato que se pueda tocar. */
+  .mv-lista,
+  .mv-hoja,
+  .mv-acciones { font-size: 13px; }
+
+  /* Un input por debajo de 16px hace que iOS haga zoom al enfocarlo y deje la
+     pantalla corrida. No es estética: después del zoom, el botón de cobrar
+     queda fuera de cuadro. */
+  input[type="text"],
+  input[type="search"],
+  input[type="number"],
+  input[type="tel"],
+  input[type="email"],
+  input[type="password"],
+  input[type="date"],
+  select,
+  textarea { font-size: 16px; }
+
+  /* ── Objetivos táctiles ───────────────────────────────────────────────── */
+  .btn,
+  .pagination-buttons .btn,
+  .table-actions > button,
+  .table-actions > select {
+    min-height: var(--mv-tap);
+    min-width: var(--mv-tap);
+    border-radius: var(--radius-sm);
+  }
+  .btn.sm { min-height: 40px; }
+
+  /* ═════════════════════════════════════════════════════════════════════
+     1 · LISTA MÓVIL — la tabla convertida en tarjetas
+     ═════════════════════════════════════════════════════════════════════ */
+  .mv-lista {
+    display: flex;
+    flex-direction: column;
+    gap: var(--mv-gap);
+  }
+
+  .mv-tarjeta {
+    background: var(--panel);
+    border: 1.5px solid var(--line);
+    border-radius: var(--mv-card-r);
+    padding: 13px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .mv-tarjeta.mv-pulsable { cursor: pointer; }
+  .mv-tarjeta.mv-elegida {
+    border-color: var(--primary-border);
+    background: var(--primary-bg);
+  }
+
+  /* El filo de color es el estado de la fila leído de un vistazo. Se arma con
+     plantilla (`mv-borde-${tono}`), de ahí el prefijo protegido. */
+  .mv-tarjeta.mv-borde-danger  { border-left: 3px solid var(--danger); }
+  .mv-tarjeta.mv-borde-warning { border-left: 3px solid var(--warning); }
+  .mv-tarjeta.mv-borde-success { border-left: 3px solid var(--success); }
+  .mv-tarjeta.mv-borde-info    { border-left: 3px solid var(--info); }
+  .mv-tarjeta.mv-borde-primary { border-left: 3px solid var(--primary); }
+
+  .mv-cabeza {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    min-width: 0;
+  }
+  /* La casilla de marcar, cuando la tabla permite borrar en bloque. Al lado
+     del título y con sitio para el dedo: una casilla nativa mide 13px. */
+  .mv-sel {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 32px;
+    min-height: 32px;
+    margin: -4px 0 -4px -4px;
+  }
+  .mv-sel input[type="checkbox"] { width: 20px; height: 20px; }
+
+  .mv-titulo {
+    flex-grow: 1;
+    min-width: 0;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+  .mv-sub {
+    display: block;
+    font-size: 12.5px;
+    font-weight: 400;
+    color: var(--muted);
+    margin-top: 2px;
+    line-height: 1.4;
+  }
+  .mv-valor {
+    flex-shrink: 0;
+    text-align: right;
+    font-size: 17px;
+    font-weight: 800;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+  }
+  .mv-valor.mv-tono-danger  { color: var(--danger); }
+  .mv-valor.mv-tono-warning { color: var(--warning); }
+  .mv-valor.mv-tono-success { color: var(--success); }
+  .mv-valor.mv-tono-info    { color: var(--info); }
+  .mv-valor.mv-tono-muted   { color: var(--muted); }
+  .mv-valor-sub {
+    display: block;
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--muted);
+    margin-top: 1px;
+  }
+
+  /* Los campos que no caben en título + valor. Un dato por línea: qué es a la
+     izquierda, cuánto vale a la derecha. Nunca dos columnas apretadas. */
+  .mv-campos {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding-top: 10px;
+    border-top: 1px solid var(--line);
+  }
+  .mv-campo {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    min-width: 0;
+  }
+  .mv-campo > dt {
+    font-size: 12.5px;
+    color: var(--muted);
+    flex-shrink: 0;
+  }
+  .mv-campo > dd {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-2);
+    text-align: right;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  /* Una celda puede traer un <Badge>, un botón o una cifra: se alinean a la
+     derecha sin que el contenedor les imponga alto. */
+  .mv-campo > dd > .badge { vertical-align: middle; }
+  /* Sin etiqueta, el valor manda en la línea entera y se alinea a la izquierda,
+     donde empieza a leerse. A la derecha parecía un dato huérfano. */
+  .mv-campo.mv-sin-etiqueta > dd { text-align: left; width: 100%; }
+
+  .mv-tarjeta.mv-plegada .mv-campos { display: none; }
+  .mv-ver-mas {
+    align-self: flex-start;
+    min-height: 40px;
+    padding: 0 2px;
+    border: none;
+    background: transparent;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--primary);
+  }
+
+  /* ── El carrito del punto de venta ───────────────────────────────────
+     La cantidad se toca, no se escribe. Escribir dentro de una caja de 50px
+     con el teclado del sistema tapando media pantalla es la forma más rápida
+     de cobrar 12 donde eran 2. */
+
+  .mv-vacio {
+    padding: 26px 18px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 13px;
+    background: var(--panel);
+    border: 1.5px solid var(--line);
+    border-radius: var(--mv-card-r);
+  }
+
+  /* ── Cuando la lista móvil está en pie, la tabla no existe ───────────── */
+  .table-card.mv-en-tarjetas .table-scroll { display: none; }
+  .table-card.mv-en-tarjetas {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    padding: 0;
+  }
+  .table-card.mv-en-tarjetas > .table-toolbar {
+    padding: 0 0 10px;
+    border: none;
+    background: transparent;
+  }
+  /* Cuántas filas por página es una decisión de escritorio. En el celular se
+     desplaza y punto: el selector solo ocupaba una línea entera de las pocas
+     que hay, con un «10» en medio que nadie estaba buscando. */
+  .table-card.mv-en-tarjetas > .table-toolbar .table-actions > select { display: none; }
+  .table-card.mv-en-tarjetas .search-wrap { flex-grow: 1; }
+  .table-card.mv-en-tarjetas .search-input { min-height: var(--mv-tap); }
+  .table-card.mv-en-tarjetas > .pagination-bar {
+    background: transparent;
+    border: none;
+    padding: 12px 0 0;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  /* ═════════════════════════════════════════════════════════════════════
+     2 · ACCIONES DE FILA — una visible, el resto en un menú con su nombre
+     ═════════════════════════════════════════════════════════════════════ */
+  .mv-acciones {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .mv-acciones > .mv-accion-primaria {
+    flex-grow: 1;
+    min-height: var(--mv-tap);
+    border: none;
+    border-radius: var(--radius-sm);
+    background: var(--primary);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 700;
+    padding: 0 14px;
+  }
+  .mv-acciones > .mv-accion-primaria.mv-suave {
+    background: var(--panel);
+    border: 1.5px solid var(--line);
+    color: var(--text-2);
+  }
+  .mv-mas-acciones {
+    flex-shrink: 0;
+    width: var(--mv-tap);
+    height: var(--mv-tap);
+    border: 1.5px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: var(--panel);
+    color: var(--text-2);
+    font-size: 18px;
+    line-height: 1;
+  }
+  /* El menú desplegado: cada opción con su nombre escrito. Un icono suelto, sin
+     texto, en un mostrador con cola, no se adivina. */
+  .mv-menu {
+    display: flex;
+    flex-direction: column;
+    padding: 6px 0;
+  }
+  .mv-menu > button {
+    min-height: var(--mv-tap);
+    padding: 0 18px;
+    border: none;
+    background: transparent;
+    text-align: left;
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .mv-menu > button.mv-peligro { color: var(--danger); }
+  .mv-menu > button:disabled { color: var(--muted-2); }
+
+  /* Los botones que la propia vista pinta en su columna de acciones. No se
+     tocan por dentro: solo se les da alto de dedo y se reparten el ancho. */
+  .mv-acciones-libres {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-top: 10px;
+    border-top: 1px solid var(--line);
+  }
+  .mv-acciones-libres .btn,
+  .mv-acciones-libres button {
+    flex: 1 1 auto;
+    min-height: var(--mv-tap);
+  }
+  /* El editor en línea, dentro de la tarjeta elegida. En escritorio abre una
+     fila extra debajo; aquí no hay filas, así que vive en la propia ficha. */
+  .mv-editor {
+    padding-top: 10px;
+    border-top: 1px solid var(--line);
+  }
+  .mv-editor .inline-form-grid { grid-template-columns: 1fr; }
+
+  /* ═════════════════════════════════════════════════════════════════════
+     3 · HOJA INFERIOR — nace donde está el pulgar
+     ═════════════════════════════════════════════════════════════════════
+     La hoja NO es un componente nuevo con su propia capa: es el `Modal` del
+     sistema con otra piel. Así hereda la trampa de foco, el cierre con Escape,
+     el apilado y el portal, que ya estaban resueltos y probados. Reescribirlos
+     habría sido empezar de cero la parte difícil para ganar una animación. */
+  .modal-card.mv-hoja {
+    width: 100%;
+    max-width: none;
+    max-height: 88dvh;
+    border-radius: 24px 24px 0 0;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    animation: mv-sube 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .mv-asa {
+    display: block;
+    width: 38px;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--line-strong);
+    margin: 0 auto 12px;
+  }
+  .modal-card.mv-hoja > .modal-head > h3 {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .modal-card.mv-hoja > .modal-head > .icon-btn {
+    min-width: 40px;
+    min-height: 40px;
+    border-radius: 999px;
+  }
+  .mv-hoja-cuerpo {
+    -webkit-overflow-scrolling: touch;
+    padding-top: 10px;
+  }
+  .mv-hoja-pie { display: flex; gap: 8px; }
+  .mv-hoja-pie > .btn { flex-basis: 0; flex-grow: 1; min-height: var(--mv-tap-lg); font-size: 15px; }
+  /* Un menú de acciones no necesita margen interior: sus filas ya miden 48px y
+     el aire lateral lo pone cada botón. */
+  .modal-card.mv-hoja > .modal-body.mv-hoja-menu { padding-left: 0; padding-right: 0; }
+
+  @keyframes mv-sube { from { transform: translateY(18px); } to { transform: translateY(0); } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .modal-card.mv-hoja { animation: none; }
+  }
+
+  /* ═════════════════════════════════════════════════════════════════════
+     4 · FILTROS — un botón que dice cuántos hay puestos
+     ═════════════════════════════════════════════════════════════════════ */
+  .mv-filtros-boton {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: var(--mv-tap);
+    padding: 0 14px;
+    border: 1.5px solid var(--line);
+    border-radius: 999px;
+    background: var(--panel);
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--text-2);
+  }
+  .mv-filtros-boton.mv-con-filtros {
+    border-color: var(--primary-border);
+    background: var(--primary-bg);
+    color: var(--primary);
+  }
+  .mv-filtros-cuenta {
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: var(--primary);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  /* Dentro de la hoja, los campos van uno por línea y a tamaño de dedo. La
+     rejilla de escritorio los comprimía a 18px de alto. */
+  .mv-hoja-cuerpo .ux-filter-main,
+  .mv-hoja-cuerpo .ux-filter-advanced {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .mv-hoja-cuerpo .field > input,
+  .mv-hoja-cuerpo .field > select,
+  .mv-hoja-cuerpo .field > textarea { min-height: var(--mv-tap); }
+  .mv-hoja-cuerpo .ux-filter-main .btn-row { display: none; }
+
+  /* ═════════════════════════════════════════════════════════════════════
+     5 · BARRA INFERIOR — cinco, fijos, sin desplazar
+     ═════════════════════════════════════════════════════════════════════
+     El bloque de 768px de styles.css esconde del sexto en adelante; el de
+     900px los devuelve y pone scroll horizontal. Con cinco entradas elegidas
+     por rol no hace falta ninguna de las dos cosas: caben siempre. */
+  .bottom-nav.mv-barra {
+    overflow: visible;
+    justify-content: space-between;
+    gap: 2px;
+    padding: 5px 6px calc(5px + env(safe-area-inset-bottom, 0px));
+  }
+  .bottom-nav.mv-barra .bottom-nav-item {
+    display: flex;
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: none;
+    height: 58px;
+    border-radius: var(--mv-card-r);
+    padding: 6px 2px;
+  }
+  .bottom-nav.mv-barra .bottom-nav-item.active {
+    background: var(--primary-bg);
+    border: none;
+  }
+  .bottom-nav.mv-barra .bottom-nav-item span:last-child {
+    max-width: 100%;
+    font-size: 10.5px;
+    font-weight: 600;
+  }
+  /* El punto rojo sobre «Más» —lo que exige atención y no está entre los
+     cinco— está pensado y NO puesto: el armazón no tiene hoy ninguna cuenta de
+     pendientes que leer, y un punto que se enciende siempre, o nunca, enseña a
+     ignorarlo. Va cuando haya una cifra de verdad detrás. */
+
+  /* ═════════════════════════════════════════════════════════════════════
+     6 · MODALES — el diálogo del sistema aterriza abajo
+     ═════════════════════════════════════════════════════════════════════ */
+  .modal-layer { align-items: flex-end; padding: 0; }
+  .modal-card {
+    width: 100%;
+    max-width: none;
+    max-height: 92dvh;
+    border-radius: 24px 24px 0 0;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .modal-card .modal-foot > .btn { min-height: var(--mv-tap-lg); flex-basis: 0; flex-grow: 1; }
+
+  /* ═════════════════════════════════════════════════════════════════════
+     7 · BARRA DE ACCIÓN PEGADA — la acción principal no se busca con scroll
+     ═════════════════════════════════════════════════════════════════════ */
+  .mv-pie {
+    position: sticky;
+    bottom: 0;
+    z-index: 20;
+    display: flex;
+    gap: 8px;
+    padding: 12px 0 14px;
+    background: linear-gradient(to top, var(--bg) 72%, transparent);
+  }
+  .mv-pie > .btn {
+    flex-basis: 0;
+    flex-grow: 1;
+    min-height: var(--mv-tap-lg);
+    font-size: 16px;
+    font-weight: 700;
+  }
+
+  /* ═════════════════════════════════════════════════════════════════════
+     8 · CABECERA DE MÓDULO — título, y la acción a ancho completo debajo
+     ═════════════════════════════════════════════════════════════════════ */
+  .mv-encabezado {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .mv-encabezado > .mv-encabezado-fila {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-height: 44px;
+  }
+  .mv-encabezado h1,
+  .mv-encabezado h2 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    color: var(--text);
+    line-height: 1.15;
+  }
+
+  /* Tira de estado: una línea que dice cómo está la pantalla y desde cuándo. */
+  .mv-tira {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 11px 14px;
+    border-radius: var(--radius-sm);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+  .mv-tira > .mv-punto-estado {
+    flex-shrink: 0;
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    background: currentColor;
+  }
+  .mv-tira.mv-tono-success { background: var(--success-bg); color: var(--success); }
+  .mv-tira.mv-tono-warning { background: var(--warning-bg); color: var(--warning); }
+  .mv-tira.mv-tono-danger  { background: var(--danger-bg);  color: var(--danger); }
+  .mv-tira.mv-tono-info    { background: var(--info-bg);    color: var(--info); }
+  .mv-tira.mv-tono-muted   { background: var(--panel-2);    color: var(--muted); }
+  .mv-tira > .mv-tira-dcha { margin-left: auto; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
+  /* Los atajos del POS son píldoras de 24px en escritorio. */
+  .pos-sale-chip {
+    min-height: var(--mv-tap);
+  }
+  .remove-btn { min-width: 40px; min-height: 40px; }
+
+  /* ═════════════════════════════════════════════════════════════════════
+     10 · KPI — dos por fila, no uno
+     ═════════════════════════════════════════════════════════════════════
+     El bloque de ≤520px de styles.css pone `grid-column: 1 / -1 !important`
+     en cada KPI: seis indicadores se vuelven seis pantallas de scroll antes
+     de llegar a la primera tabla. Dos por fila caben de sobra en 390px, y el
+     !important obliga a responder con otro. Es de los pocos justificados de
+     la hoja, y por eso lleva escrito el porqué al lado. */
+  .dashboard-kpis > .kpi,
+.kpi-grid > .kpi,
+.sales-kpi-grid > .kpi,
+.inventory-kpi-grid > .kpi,
+.purchase-kpi-grid > .kpi {
+    grid-column: span 1 !important;
+  }
+  .kpi-grid,
+.sales-kpi-grid,
+.inventory-kpi-grid,
+.purchase-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: var(--mv-gap);
+  }
+  .kpi > strong { font-size: 21px; }
+
+  /* Filtros y formularios anchos: una sola columna. Un selector de 130px al
+     lado de otro deja dos campos de 190px con la etiqueta partida en tres. */
+  .cash-v87 .cash-filter-grid,
+.agenda-reporte-filtros,
+.ux-flow-guide,
+.ux-filter-advanced,
+.purchase-real-filters,
+.purchase-real-filters.compact {
+    grid-template-columns: 1fr !important;
+    gap: 10px;
+  }
+
+  /* Tarjetas con una cifra dentro: dos por fila caben y se leen. */
+  .cash-payment-grid,
+.cash-v87 .cash-payment-grid,
+.dash-cards,
+.dash-periods {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: var(--mv-gap);
+  }
+  .cash-summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: var(--mv-gap);
+  }
+
+  /* ── Formularios ──────────────────────────────────────────────────────
+     Un campo que se toca no puede medir 30px ni llevar su etiqueta en
+     mayúsculas de 10,5px. Y en 393px no hay dos columnas que valgan: dos
+     campos de 170px parten la etiqueta en tres líneas. */
+  .lot-row-editor,
+.form-grid.four,
+.form-grid.three,
+.form-grid.two,
+.form-grid,
+.form-grid.five {
+    grid-template-columns: 1fr !important;
+    gap: 12px !important;
+  }
+  .lot-row-editor { display: grid !important; }
+
+  .field { gap: 6px; }
+  /* Los `!important` de aquí abajo no son pereza: hay reglas móviles VIEJAS que
+     ya los llevan y que encogen la interfaz para que quepa —etiquetas a 9,5px,
+     pestañas a 28px, cifras de KPI a 19px—. Esa era la estrategia anterior:
+     achicar hasta que entre. Es justo lo que hace que la app parezca el
+     escritorio empequeñecido en vez de algo pensado para un teléfono. Para
+     ganarle a un `!important` hace falta otro; se retiran cuando se retiren las
+     reglas viejas, vista por vista. */
+  .field > label {
+    font-size: 12.5px !important;
+    font-weight: 600;
+    text-transform: none !important;
+    letter-spacing: 0 !important;
+    color: var(--muted);
+  }
+  .field > input,
+  .field > select,
+  .field > textarea,
+  .field > .ss-wrap > input {
+    min-height: var(--mv-tap);
+    border-radius: 12px;
+    padding-left: 13px;
+    padding-right: 13px;
+  }
+  .field > textarea { min-height: 88px; padding-top: 10px; }
+
+  /* Una fila de botones en un teléfono es una columna de botones anchos: el
+     pulgar no acierta a un botón de 90px pegado a otros tres.
+     `.btn-row` YA es una rejilla de una columna por debajo de 900px: se deja
+     como está y solo se le da altura de dedo. Convertirla a flex costó un rato
+     —con `flex-direction: column` heredado, un `flex: 1 1 140px` deja de ser
+     un ancho mínimo y pasa a ser una ALTURA de 140px: dos botones de 140px de
+     alto, que es lo que se veía. */
+  .catalog-form-actions > .btn,
+.catalog-head-actions > .btn,
+.btn-row > .btn {
+    min-height: var(--mv-tap);
+    flex: 1 1 auto;
+  }
+
+  /* ── Cabecera de módulo ───────────────────────────────────────────────
+     El título y sus acciones dejan de pelear por la misma línea. */
+  .module-head {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .module-head > div:first-child { min-width: 0; }
+  .module-head h1,
+.module-head h2 {
+    margin: 0;
+    font-size: 23px;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    line-height: 1.15;
+    color: var(--text);
+  }
+  .catalog-form-head h2 {
+    margin: 0;
+    font-size: 23px;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    line-height: 1.15;
+    color: var(--text);
+  }
+  .module-head p {
+    margin: 3px 0 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+  .catalog-form-head p {
+    margin: 3px 0 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+
+  /* ── Paneles ──────────────────────────────────────────────────────────
+     Esquina de tarjeta y aire contra el borde de la pantalla. */
+  .panel,
+.table-card {
+    border-radius: var(--mv-card-r);
+    padding: 14px;
+  }
+  .catalog-form-section > h3,
+.panel > h2,
+.panel > h3 {
+    margin: 0 0 10px;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+
+  /* ── KPI ──────────────────────────────────────────────────────────────
+     La cifra manda; el degradado de los tintados solo la ensucia en una
+     tarjeta de 170px de ancho. Se queda el fondo suave y el color en el
+     número, que es lo que se lee de un vistazo. */
+  .kpi {
+    min-height: 74px;
+    padding: 13px 14px;
+    border-radius: var(--mv-card-r);
+    box-shadow: none;
+    gap: 4px;
+  }
+  .kpi > span {
+    font-size: 11px;
+    letter-spacing: 0.06em;
+  }
+  /* La cifra del KPI la pisan DOS reglas viejas con !important (18px y 19px) y
+     un `clamp()` más específico. Se nombran los tres contenedores reales. */
+  .kpi > strong,
+.kpi-grid .kpi > strong,
+.kpi-grid > .kpi > strong {
+    font-size: 22px !important;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+  .kpi > small { font-size: 11.5px; line-height: 1.35; }
+  .kpi.success, .kpi.warning, .kpi.danger, .kpi.info { background: var(--panel); }
+  .kpi.success > strong { color: var(--success); }
+  .kpi.warning > strong { color: var(--warning); }
+  .kpi.danger  > strong { color: var(--danger); }
+  .kpi.info    > strong { color: var(--info); }
+
+  /* ── Pestañas: control segmentado ─────────────────────────────────────
+     Píldoras sueltas que se parten en dos filas se leen como botones
+     independientes. Un segmentado dice «elige UNA de estas». */
+  .ux-tab-row {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 3px;
+    padding: 3px;
+    border-radius: 12px;
+    background: var(--panel-3);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .ux-tab-row::-webkit-scrollbar { display: none; }
+  .ux-tab-row button {
+    flex: 1 0 auto;
+    min-height: 44px !important;   /* contra el 28px!important de la regla vieja */
+    padding: 0 14px !important;
+    border: none;
+    border-radius: 9px;
+    background: transparent;
+    font-size: 13.5px !important;
+    font-weight: 600;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .ux-tab-row button.active {
+    background: var(--panel);
+    color: var(--text);
+    font-weight: 700;
+    box-shadow: var(--shadow-sm);
+  }
+  .ux-tab-group-title {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  /* ═════════════════════════════════════════════════════════════════════
+     13 · LA DENSIDAD DE ESCRITORIO NO ENTRA EN UN TELÉFONO
+     ═════════════════════════════════════════════════════════════════════
+     `.ui-compact` es la densidad «compacta» que el usuario elige para el
+     ESCRITORIO —y es la de fábrica—. Vive como clase del armazón, así que
+     también se pone en el celular, y ahí manda sobre todo lo de esta hoja
+     por especificidad: `.ui-compact .btn.sm { min-height: 28px }` gana a
+     `.btn.sm { min-height: 40px }` aunque esta venga después.
+
+     Medido en producción con un iPhone 15 Pro: los botones de fila del
+     catálogo salían a 48×25px, los chips del POS a 28px con letra de 10px,
+     los campos del cobro a 33px. Es el «achicado en extremo».
+
+     En un teléfono la densidad no tiene sentido: no hay pantalla que
+     ahorrar, hay dedo que acertar. Se anula aquí con la MISMA especificidad
+     más una clase, no tocando compact.css, que en escritorio hace su trabajo. */
+  .app-shell.ui-compact .btn {
+    min-height: 44px;
+    padding: 0 14px;
+    font-size: 14px;
+  }
+  .app-shell.ui-compact .btn.sm {
+    min-height: 40px;
+    padding: 0 12px;
+    font-size: 13px;
+  }
+  .app-shell.ui-compact .panel { border-radius: var(--mv-card-r); }
+  .app-shell.ui-compact .module-head h3 { font-size: 20px; }
+  .app-shell.ui-compact .module-head p { font-size: 13px; }
+  .app-shell.ui-compact .view-body { padding: 12px 12px 0; gap: 12px; }
+
+  /* El POS, que compact.css ajusta pieza por pieza. */
+  .app-shell.ui-compact .pos-sale-chip { min-height: 44px; padding: 0 14px; font-size: 13.5px; }
+  .app-shell.ui-compact .pos-v63-pay-label { font-size: 12px; }
+  .app-shell.ui-compact .pos-v63-totals-row.grand strong { font-size: 30px; }
+
+  /* ═════════════════════════════════════════════════════════════════════
+     14 · LA BARRA SUPERIOR — vive en styles.css, bloque «Barra superior»
+     ═════════════════════════════════════════════════════════════════════
+     Aquí la partían en dos filas y movil-pantallas.css la volvía a juntar en
+     una, cada cual con su !important. Ahora tiene una sola fuente. */
+
+  /* Los avisos flotantes suben por encima de la barra inferior. */
+  .toast-container { bottom: calc(var(--mobile-nav-h, 72px) + env(safe-area-inset-bottom, 0px) + 10px); left: 12px; right: 12px; }
+
+  /* ── Las demás tablas crudas: legibles y con desplazamiento propio ──
+     Hay ~40 vistas con <table> escrito a mano, casi todas de analítica.
+     Convertirlas una a una es trabajo por vista; mientras tanto no pueden
+     servirse con letra de 11px y filas de 26px. Se desplazan DENTRO de su
+     propio ancho, con tamaño de dedo, sin arrastrar la pantalla entera. */
+  .view-body table:not(.std-table):not(.cm-table):not(.bv-table):not(.cart-table) {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .view-body table:not(.std-table):not(.cm-table):not(.bv-table):not(.cart-table) th,
+  .view-body table:not(.std-table):not(.cm-table):not(.bv-table):not(.cart-table) td {
+    padding: 11px 10px !important;
+    font-size: 13.5px !important;
+    white-space: nowrap;
+  }
+  .view-body table:not(.std-table):not(.cm-table):not(.bv-table):not(.cart-table) button {
+    min-height: 40px;
+  }
+
+  /* ═════════════════════════════════════════════════════════════════════
+     16.bis · OTRAS PASTILLAS FLOTANTES SOBRE LA BARRA
+     ═════════════════════════════════════════════════════════════════════
+     Mismo defecto que la mascota (§16), en widgets sueltos que no pasaron
+     por esa revisión: bottom fijo de escritorio, ninguno resta la barra de
+     tabs ni el safe-area del iPhone. */
+  .floating-onboarding {
+    bottom: calc(var(--mobile-nav-h, 72px) + env(safe-area-inset-bottom, 0px) + 6px);
+  }
+  .floating-guide-choice {
+    bottom: calc(var(--mobile-nav-h, 72px) + env(safe-area-inset-bottom, 0px) + 52px);
+  }
+  .floating-tutorials {
+    bottom: calc(var(--mobile-nav-h, 72px) + env(safe-area-inset-bottom, 0px) + 50px);
+  }
+
+  /* ═════════════════════════════════════════════════════════════════════
+     17 · LAS REJILLAS ESCRITAS EN LÍNEA — style="grid-template-columns: …"
+     ═════════════════════════════════════════════════════════════════════
+     62 vistas maquetan con `gridTemplateColumns` dentro del JSX, casi todas
+     las de analítica y Encarte. Un estilo en línea gana a cualquier clase,
+     así que desde una hoja solo se alcanza con !important sobre el atributo.
+     Se apunta a los patrones que NO caben en 393px: tres o más columnas,
+     mínimos de 200px o más, y el `1fr 1fr` de dos campos de formulario. Las
+     rejillas `auto-fit` con mínimos chicos ya se acomodan solas y no se tocan.
+     React serializa `gridTemplateColumns: 'repeat(3, 1fr)'` exactamente como
+     `grid-template-columns: repeat(3, 1fr)`, con ese espacio. */
+  .view-body [style*="grid-template-columns: repeat(3"],
+.view-body [style*="grid-template-columns: repeat(4"],
+.view-body [style*="grid-template-columns: repeat(5"],
+.view-body [style*="grid-template-columns: repeat(6"],
+.view-body [style*="grid-template-columns: 1fr 1fr"],
+.view-body [style*="grid-template-columns: minmax(0, 1fr) minmax(2"],
+.view-body [style*="grid-template-columns: minmax(0, 1fr) minmax(3"],
+.view-body [style*="grid-template-columns: minmax(0, 1.2fr)"],
+.view-body [style*="minmax(200px"],
+.view-body [style*="minmax(220px"],
+.view-body [style*="minmax(240px"],
+.view-body [style*="minmax(250px"],
+.view-body [style*="minmax(260px"],
+.view-body [style*="minmax(280px"],
+.view-body [style*="minmax(300px"],
+.view-body [style*="minmax(320px"],
+.view-body [style*="minmax(360px"] {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  /* Una fila de botones escrita en línea sin `flex-wrap` se pisa en 393px:
+     «Actualizar» encima de «Exportar PDF». Si un flex en línea contiene
+     botones, que envuelva. `:has` está en iOS 15.4+ y Chrome 105+; donde no
+     esté, no pasa nada distinto de hoy. */
+  .view-body [style*="display: flex"]:has(> button),
+  .view-body [style*="display: flex"]:has(> .btn),
+  .view-body [style*="display: flex"]:has(> a.btn) {
+    flex-wrap: wrap !important;
+    row-gap: 8px;
+  }
+
+  /* ── La ficha de cifra compartida (.agenda-kpi) ───────────────────────
+     `<span>etiqueta</span><strong>cifra</strong><small>detalle</small>`:
+     strong y small son inline, así que en 393px salía «S/ 11,211.00736
+     tickets» pegado. Cada uno en su línea, y la cifra a tamaño de cifra. */
+  .agenda-kpi { padding: 12px 14px; border-radius: 14px; min-width: 0; }
+  .agenda-kpi span { font-size: 11px; letter-spacing: 0.06em; }
+  .agenda-kpi strong { display: block; font-size: 21px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; margin-top: 3px; }
+  .agenda-kpi small { display: block; font-size: 12px; line-height: 1.4; margin-top: 3px; }
+
+  /* ── Rejillas que en 390px no son rejillas ──────────────────────────── */
+  .mv-kpis {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--mv-gap);
+  }
+  .mv-kpis.mv-kpis-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* Por debajo de 380px (un iPhone SE en horizontal, un Android de entrada) tres
+   KPI en fila dejan cifras de dos caracteres. Bajan a dos. */
+@media (max-width: 380px) {
+  .mv-kpis.mv-kpis-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

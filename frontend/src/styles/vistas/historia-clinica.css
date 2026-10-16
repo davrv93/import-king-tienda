@@ -1,0 +1,86 @@
+/* ════════════════════════════════════════════════════════════════════════════
+ * historia-clinica.css — estilos propios de views/HistoriaClinicaView.jsx
+ *
+ * Reglas sacadas de la hoja global (styles.css y la capa móvil) sin cambiar un
+ * solo valor: solo las usa esta pantalla, así que viajan en su chunk y no en la
+ * entrada. Las importa views/HistoriaClinicaView.jsx; Vite las inyecta DESPUÉS de la hoja global.
+ *
+ * Por eso aquí solo vive lo que no empata en especificidad con una regla
+ * posterior del shell (capa móvil, densidad, composición, temas): eso se queda
+ * en styles.css para que la cascada no cambie.
+ * ════════════════════════════════════════════════════════════════════════════ */
+
+/* ── desde styles.css ── */
+.sales-advanced .table-wrap {
+  overflow-x: auto;
+}
+.catalog-top-stats {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  white-space: nowrap;
+  scrollbar-width: thin;
+}
+.catalog-top-stats b {
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1;
+}
+@media (max-width: 900px) {
+  .catalog-top-stats {
+    grid-column: 1 / -1;
+    order: 3;
+  }
+}
+/* Historia clínica · Mi día: citas de hoy a la izquierda, agenda a la derecha. */
+.hc-dia-grid {
+  display: grid;
+  grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+.hc-dia-grid > .panel { min-width: 0; }
+.hc-vacio {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 18px 12px;
+  margin-bottom: 10px;
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+  text-align: center;
+}
+.hc-vacio p { margin: 0; font-size: 12px; max-width: 260px; }
+@media (max-width: 1100px) {
+  .hc-dia-grid { grid-template-columns: 1fr; }
+}
+/* Mi día: citas de hoy agendadas sin doctor (mostrador) con asignación rápida. */
+.hc-sin-doctor {
+  margin: 10px 0 12px;
+  padding: 10px 12px;
+  border: 1px dashed rgba(180, 83, 9, .5);
+  border-radius: 12px;
+  background: rgba(180, 83, 9, .05);
+}
+.hc-sin-doctor > p { margin: 2px 0 8px; font-size: 11.5px; }
+.hc-sin-doctor-item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; margin-bottom: 6px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+.hc-ficha-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; margin-top: 14px; }
+/* Historia clínica · estructura NTS 139-MINSA */
+.hc-filiacion { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; }
+.hc-filiacion b { color: var(--text); font-weight: 700; }
+.hc-sistemas { margin-top: 8px; border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; background: var(--panel-2); }
+.hc-sistemas summary { cursor: pointer; font-size: 12px; font-weight: 700; }
+.hc-dx-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+.hc-dx-row { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto 32px; gap: 6px; align-items: center; }
+.hc-dx-row .remove-btn { justify-self: center; }
+@media (max-width: 900px) {
+  .hc-dx-row { grid-template-columns: 96px minmax(0, 1fr); }
+}
+.hc-rec-filtros { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding: 8px 16px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: var(--panel-2); }
+.hc-rec-filtros .search-input { flex: 1 1 260px; max-width: 360px; }
+.hc-rec-filtros select, .hc-rec-filtros input[type="date"] { width: auto; min-width: 130px; }
+.hc-rec-acciones { display: flex; gap: 5px; justify-content: flex-end; flex-wrap: wrap; }
+@media (max-width: 760px) {
+ .hc-rec-filtros .search-input { max-width: none; }
+}

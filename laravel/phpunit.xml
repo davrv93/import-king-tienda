@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Suite Feature del backend (UNIT-PHPUNIT de la matriz de pruebas).
+
+  POR QUÉ EXISTE: `composer.json` declara phpunit ^9.6 y `tests/Feature/` tenía
+  dos pruebas escritas (SemanticDispatcherTest y TenantIsolationTest) que NADIE
+  podía ejecutar: sin `phpunit.xml`, `php artisan test` moría con «Could not
+  load phpunit.xml». El marco de pruebas era decorativo.
+
+  BASE DE PRUEBAS, NO LA DE TRABAJO. Se apunta a `pjg_qa_test`, una base aparte
+  con el mismo esquema (migrada desde cero). Así una prueba no toca los datos de
+  la instancia local y, al revés, los datos de la instancia no hacen pasar una
+  prueba que debería fallar (TenantIsolationTest exige dos empresas creadas por
+  ella, no las que ya existan).
+
+  CÓMO CORRERLO (desde `laravel/`):
+      php artisan test
+  En el contenedor (PHP 8.1, donde el backend vive) el mismo comando funciona:
+  DB_HOST ya viene del entorno del contenedor (`postgres`) y PHPUnit no pisa una
+  variable ya definida salvo que lleve `force="true"` — que se usa solo en
+  DB_DATABASE, para que ni el contenedor toque la base de trabajo.
+
+  Crear y migrar la base de pruebas (una vez por máquina):
+      docker exec pjg_fact_local_postgres sh -c \
+        'psql -U $POSTGRES_USER -d postgres -c "CREATE DATABASE pjg_qa_test OWNER pjgfact;"'
+      docker exec -e DB_DATABASE=pjg_qa_test pjg_fact_local_backend php artisan migrate
+-->
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="./vendor/phpunit/phpunit/phpunit.xsd"
+         bootstrap="vendor/autoload.php"
+         colors="true"
+         cacheDirectory=".phpunit.cache">
+    <testsuites>
+        <testsuite name="Feature">
+            <directory suffix="Test.php">./tests/Feature</directory>
+        </testsuite>
+    </testsuites>
+
+    <php>
+        <!-- Los avisos de deprecación del framework ahogan la salida de la
+             prueba. No se silencian errores reales, solo E_DEPRECATED. -->
+        <ini name="error_reporting" value="E_ALL &amp; ~E_DEPRECATED &amp; ~E_USER_DEPRECATED"/>
+
+        <env name="APP_ENV" value="testing"/>
+        <env name="APP_DEBUG" value="true"/>
+        <env name="BROADCAST_DRIVER" value="log"/>
+        <!-- Este proyecto solo define los stores 'file' y 'redis' en
+             config/cache.php: 'array' no existe y CacheManager revienta. -->
+        <env name="CACHE_DRIVER" value="file"/>
+        <env name="SESSION_DRIVER" value="file"/>
+        <env name="QUEUE_CONNECTION" value="sync"/>
+        <env name="MAIL_MAILER" value="array"/>
+        <env name="BCRYPT_ROUNDS" value="4"/>
+
+        <!-- Base de pruebas local (docker `pjg_fact_local_postgres`, publicado
+             en 4030). En el contenedor, DB_HOST/DB_PORT los pone el entorno y
+             PHPUnit respeta lo ya definido. -->
+        <env name="DB_CONNECTION" value="pgsql"/>
+        <env name="DB_HOST" value="127.0.0.1"/>
+        <env name="DB_PORT" value="4030"/>
+        <env name="DB_USERNAME" value="pjgfact"/>
+        <env name="DB_PASSWORD" value="pjgfact_secret"/>
+        <env name="DB_DATABASE" value="pjg_qa_test" force="true"/>
+    </php>
+</phpunit>

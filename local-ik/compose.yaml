@@ -1,0 +1,71 @@
+# Entorno LOCAL de la perfumería Import King (solo Mac).
+#   docker compose -p ik-tienda -f local-ik/compose.yaml --env-file local-ik/.env up -d
+# Backend con bind-mount de ../laravel (el código del árbol, sin hornear).
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: ik_tienda_postgres
+    environment:
+      POSTGRES_DB: ik_tienda
+      POSTGRES_USER: pjgfact
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports: ["127.0.0.1:55481:5432"]
+    volumes: [ik_tienda_pg:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pjgfact -d ik_tienda"]
+      interval: 10s
+      retries: 10
+
+  # Almacén S3 local: Garage, como en el servidor. Sin almacén,
+  # Storage::disk('s3') devuelve false SIN lanzar y la foto se pierde.
+  garage:
+    image: dxflrs/garage:v1.1.0
+    container_name: ik_tienda_garage
+    environment:
+      GARAGE_RPC_SECRET: ${GARAGE_RPC_SECRET}
+    volumes:
+      - ./garage.toml:/etc/garage.toml:ro
+      - ik_tienda_garage_meta:/var/lib/garage/meta
+      - ik_tienda_garage_data:/var/lib/garage/data
+
+  backend:
+    build:
+      context: ../laravel
+      dockerfile: docker/Dockerfile
+    image: ik-tienda-backend:local
+    container_name: ik_tienda_backend
+    ports: ["127.0.0.1:18521:8000"]
+    environment:
+      APP_NAME: IMPORT KING
+      APP_ENV: local
+      APP_DEBUG: "true"
+      APP_KEY: ${APP_KEY}
+      APP_URL: http://127.0.0.1:18521
+      PUBLIC_APP_URL: http://127.0.0.1:5620/import-king
+      CACHE_DRIVER: file
+      DB_CONNECTION: pgsql
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_DATABASE: ik_tienda
+      DB_USERNAME: pjgfact
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      OAUTH_CLIENT_ID: ${OAUTH_CLIENT_ID}
+      OAUTH_CLIENT_SECRET: ${OAUTH_CLIENT_SECRET}
+      DEFAULT_TENANT_SLUG: import-king
+      SUNAT_MASTER_KEY: ik-local-aes-key-32-chars-xxxxxx
+      FILESYSTEM_DRIVER: s3
+      AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY:-}
+      AWS_SECRET_ACCESS_KEY: ${S3_SECRET_KEY:-}
+      AWS_BUCKET: ik-tienda
+      AWS_ENDPOINT: http://garage:3900
+      AWS_USE_PATH_STYLE_ENDPOINT: "true"
+      PHP_FPM_MAX_CHILDREN: "4"
+      GREENTER_INSTALL: "1"
+    volumes: ["../laravel:/var/www/html"]
+    depends_on:
+      postgres: {condition: service_healthy}
+
+volumes:
+  ik_tienda_pg:
+  ik_tienda_garage_meta:
+  ik_tienda_garage_data:

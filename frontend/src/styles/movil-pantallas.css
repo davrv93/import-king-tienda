@@ -1,0 +1,252 @@
+/* ══════════════════════════════════════════════════════════════════════════
+   movil-pantallas.css — lo ESPECÍFICO de cada pantalla en el celular.
+
+   `movil.css` es la capa genérica (un punto de quiebre, tablas a tarjetas,
+   filtros en hoja, medidas táctiles). Esta hoja es la otra mitad del diseño:
+   lo que cada pantalla decide hacer distinto en 390px. Van separadas para que
+   una no arrastre a la otra, y porque `movil.css` suele tener trabajo en
+   curso de otra sesión.
+
+   Mismo contrato: ningún color a mano —todo sale de los tokens—, un solo
+   punto de quiebre (640px, el de `core/movil.js`), y prefijo `mv-` que la
+   purga ya protege en purgecss.micro.js.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+@media (max-width: 640px) {
+
+  /* ── «Más»: un buscador, no una lista ─────────────────────────────────────
+     92 módulos en 12 grupos no se recorren con el pulgar. Se escriben. */
+  .mv-mas-buscar {
+    display: flex; align-items: center; gap: 10px;
+    height: 48px; margin: 4px 0 10px;
+    padding: 0 14px;
+    background: var(--panel);
+    border: 1.5px solid var(--line);
+    border-radius: var(--radius-sm, 9px);
+    color: var(--muted-2);
+  }
+  .mv-mas-buscar:focus-within { border-color: var(--primary); box-shadow: var(--focus); color: var(--primary); }
+  .mv-mas-buscar input {
+    flex: 1 1 auto; min-width: 0; height: 100%;
+    border: 0; background: transparent; outline: none;
+    font: inherit; font-size: 15px; color: var(--text);
+  }
+  .mv-mas-buscar input::placeholder { color: var(--muted-2); }
+  .mv-mas-buscar input::-webkit-search-cancel-button { -webkit-appearance: none; }
+
+  .mv-mas-recientes { margin-bottom: 6px; }
+  .mv-mas-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 0 8px; }
+  .mv-mas-chip {
+    min-height: 40px; padding: 0 12px;
+    border: 1.5px solid var(--line); border-radius: 999px;
+    background: var(--panel); color: var(--text-2);
+    font: inherit; font-size: 12.5px; font-weight: 600;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .mv-mas-chip:active { background: var(--primary-bg); border-color: var(--primary-border); color: var(--primary); }
+
+  .mv-mas-vacio {
+    padding: 14px 4px; font-size: 13px; line-height: 1.5; color: var(--muted);
+  }
+}
+
+@media (max-width: 640px) {
+  /* ── Flotantes que tapaban la barra ───────────────────────────────────────
+     La píldora «Datos listos para usar sin conexión» se ancla a bottom:14 con
+     estilo EN LÍNEA, y en 390px eso es encima de «Stock» y «Clientes». Un
+     estilo en línea solo se gana con !important: por eso está aquí, y por
+     eso el porqué va escrito al lado. Se sube por encima de la barra (72px)
+     más el borde seguro del teléfono. */
+  .mv-flotante { bottom: calc(84px + env(safe-area-inset-bottom, 0px)) !important; }
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   Estados (components/movil/Estados.jsx) — cargando, vacío, roto, sin señal.
+   Sin @media: los componentes sólo se montan en móvil. Tokens, nada a mano.
+   ══════════════════════════════════════════════════════════════════════════ */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes mv-latido { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
+}
+
+@media (max-width: 640px) {
+  /* La barra global «sin conexión» se ancla a bottom:0 con estilo EN LÍNEA y
+     tapaba la barra inferior. Arriba no estorba a nadie. Un estilo en línea
+     sólo se gana con !important; por eso está, y por eso el porqué al lado. */
+  .mv-sin-senal-barra { top: 0 !important; bottom: auto !important; }
+}
+/* Contra el `input { width:100% }` global y el `.pos-v63-aside input` de compact. */
+.mv-cobro-campo > input {
+  flex: 1 1 auto; min-width: 0; height: 100%; border: 0; background: transparent; outline: none; box-shadow: none;
+  padding: 0; font: inherit; font-size: 26px; font-weight: 800; letter-spacing: -0.02em; color: var(--text); font-variant-numeric: tabular-nums;
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   POS móvil (POSView con la clase raíz .mv-pos) — buscador + escáner arriba,
+   resultados y carrito como tarjetas, total fijo abajo.
+   Las reglas viejas de compact.css y de styles.css tienen selectores con
+   `.ui-compact` delante; por eso las de aquí llevan `.app-shell.ui-compact`
+   cuando hace falta ganarles por especificidad, no por !important.
+   ══════════════════════════════════════════════════════════════════════════ */
+@media (max-width: 640px) { /* sitio para el pie fijo */
+  .app-shell.ui-compact .mv-pos .pos-sale-searchbar input { font-size: 16px; font-weight: 500; padding-block: 12px; }
+
+  /* Resultados como tarjetas: nombre / detalle · precio. */
+  .mv-pos .pos-v63-suggestions {
+    max-height: none; overflow: visible;
+    background: var(--panel); border: 1.5px solid var(--line); border-radius: var(--radius);
+    margin-bottom: 12px; padding: 0;
+  }
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   Catálogo de productos (ProductCatalogView) — la ficha se deformaba.
+   Medido el 22-09-2026 a las 02:42 en producción: «Nombre comercial» en una
+   columna de 60px, «Código de barras» encima de «Ficha regulatoria», la foto
+   pisada por su ayuda. Causa: el bloque de ≤640px de styles.css deja UNA
+   columna pero conserva las `grid-template-areas` de cuatro nombres
+   («photo name name generic»); con áreas que nombran columnas que no existen
+   el navegador crea columnas implícitas fuera de pantalla. Aquí se quitan las
+   áreas y cada campo ocupa su fila. Los !important pelean contra el estilo en
+   línea de la tarjeta de presentación (`gridTemplateColumns: repeat(3…)`),
+   que sólo se gana así; por eso están y por eso el porqué al lado.
+   ══════════════════════════════════════════════════════════════════════════ */
+@media (max-width: 640px) {
+
+  /* La cabecera de la lista: los chips de conteo, «Activos / Bajas» y
+     «+ Nuevo producto» se salían por la derecha. En columna y a lo ancho. */
+  .table-card.mv-en-tarjetas > .table-toolbar { flex-direction: column; align-items: stretch; gap: 8px; }
+  .table-card.mv-en-tarjetas > .table-toolbar .table-actions { justify-content: flex-start; width: 100%; min-width: 0; }
+  .table-card.mv-en-tarjetas > .table-toolbar .table-actions > * { max-width: 100%; }
+  .table-card.mv-en-tarjetas > .table-toolbar .table-actions > .btn { flex: 1 1 auto; white-space: normal !important; min-height: 44px; }
+  .table-card.mv-en-tarjetas > .table-toolbar .table-actions > button { min-height: 40px; }
+}
+
+/* ── El pie del POS: compacto y plegable ─────────────────────────────────
+   Fotografiado el 22-09 a las 02:45: el pie tapaba el historial de ventas
+   que vive bajo el carrito. Ahora mide menos y se pliega a una línea con su
+   botón; otra lo vuelve a abrir. Y sin productos no dice «S/ 0.00». */
+
+/* ── Catálogo, segunda foto (22-09 02:51): la casilla «Activar» de cada
+   presentación medía 56px y salía de la tarjeta; el «Registro rápido» de la
+   lista, igual; y los chips de la cabecera seguían en una fila. Las casillas
+   heredan el mínimo táctil pensado para botones: una casilla de 22px con su
+   etiqueta al lado ya es un objetivo de 44px. El !important gana al mínimo
+   táctil genérico, que también lo lleva. */
+@media (max-width: 640px) {
+  .table-card.mv-en-tarjetas input[type="checkbox"] {
+    width: 22px !important; height: 22px !important;
+    min-width: 0 !important; min-height: 0 !important;
+    flex: none; margin: 0;
+  }
+  .table-card.mv-en-tarjetas > .table-toolbar .table-actions { flex-wrap: wrap !important; gap: 8px; }
+  .table-card.mv-en-tarjetas > .table-toolbar .search-wrap { flex: 1 1 100%; }
+  .table-card.mv-en-tarjetas > .table-toolbar > div:first-child { min-width: 0; }
+  .table-card.mv-en-tarjetas > .table-toolbar > div:first-child > span { flex-wrap: wrap; }
+}
+
+/* La barra superior del teléfono vive en styles.css, bloque «Barra superior». */
+@media (max-width: 640px) {
+  /* ── Chips de conteo del catálogo: más pequeños, y envuelven ── */
+  .table-card.mv-en-tarjetas > .table-toolbar .table-actions > button,
+  .table-card.mv-en-tarjetas > .table-toolbar .table-actions > div > button {
+    font-size: 11px !important; padding: 3px 9px !important;   /* contra el estilo en línea */
+    min-height: 32px; min-width: 0; flex: 0 0 auto !important; line-height: 1.2;
+  }
+  .table-card.mv-en-tarjetas > .table-toolbar .table-actions > div { flex: 0 0 auto; }
+
+  /* ── Las tarjetas de la lista, un poco más cuidadas ──
+     Borde fino con sombra suave en vez de 1,5px; el filo de color pasa a ser
+     una pestaña corta que no toca las esquinas; letra un punto más pequeña;
+     campos separados por una línea punteada. Mismos tokens, otra medida. */
+  .table-card.mv-en-tarjetas .mv-tarjeta {
+    position: relative; overflow: hidden;
+    padding: 12px 14px; gap: 8px;
+    border: 1px solid var(--line); border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+  }
+  .table-card.mv-en-tarjetas .mv-tarjeta.mv-borde-danger,
+  .table-card.mv-en-tarjetas .mv-tarjeta.mv-borde-warning,
+  .table-card.mv-en-tarjetas .mv-tarjeta.mv-borde-success,
+  .table-card.mv-en-tarjetas .mv-tarjeta.mv-borde-info,
+  .table-card.mv-en-tarjetas .mv-tarjeta.mv-borde-primary { border-left: 1px solid var(--line); padding-left: 16px; }
+  .table-card.mv-en-tarjetas .mv-tarjeta[class*="mv-borde-"]::before {
+    content: ''; position: absolute; left: 0; top: 14px; bottom: 14px; width: 4px;
+    border-radius: 0 4px 4px 0; background: var(--muted-2);
+  }
+  .table-card.mv-en-tarjetas .mv-tarjeta.mv-borde-danger::before  { background: var(--danger); }
+  .table-card.mv-en-tarjetas .mv-tarjeta.mv-borde-warning::before { background: var(--warning); }
+  .table-card.mv-en-tarjetas .mv-tarjeta.mv-borde-success::before { background: var(--success); }
+  .table-card.mv-en-tarjetas .mv-tarjeta.mv-borde-info::before    { background: var(--info); }
+  .table-card.mv-en-tarjetas .mv-tarjeta.mv-borde-primary::before { background: var(--primary); }
+  .table-card.mv-en-tarjetas .mv-tarjeta:active { background: var(--panel-2); }
+  .table-card.mv-en-tarjetas .mv-titulo { font-size: 14px; line-height: 1.3; }
+  .table-card.mv-en-tarjetas .mv-sub { font-size: 12px; margin-top: 3px; }
+  .table-card.mv-en-tarjetas .mv-valor { font-size: 16px; font-weight: 700; }
+  .table-card.mv-en-tarjetas .mv-valor-sub { font-size: 11px; }
+  .table-card.mv-en-tarjetas .mv-campos { gap: 5px; padding-top: 8px; border-top: 1px dashed var(--line); }
+  .table-card.mv-en-tarjetas .mv-campo > dt { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.04em; font-weight: 600; color: var(--muted-2); }
+  .table-card.mv-en-tarjetas .mv-campo > dd { font-size: 12.5px; }
+  .table-card.mv-en-tarjetas .mv-campo > dd .badge { font-size: 10.5px; padding: 2px 8px; }
+  .table-card.mv-en-tarjetas .mv-ver-mas { min-height: 36px; font-size: 12px; }
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   POS móvil, segunda pasada: que se parezca a la mesa «Punto de venta».
+   Cabecera propia (volver · Venta · caja como píldora · ⋯), sin la barra
+   superior genérica ni la fila de atajos; el panel pierde su marco; «Vaciar»
+   es texto rojo; el tacho del carrito es sólo el icono.
+   ══════════════════════════════════════════════════════════════════════════ */
+@media (max-width: 640px) {
+  body:has(.mv-pos) .app-shell .topbar { display: none; }
+  .mv-pos .mv-carrito .mv-valor { font-size: 16px; font-weight: 700; }
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   Los buscadores (POS y catálogo): ágiles, ligeros, compactos.
+   · El input conserva 16px: por debajo, iOS hace zoom al enfocar. Lo compacto
+     va en alto (46px), relleno y radio, no en la letra del campo.
+   · Los resultados a 13.5/12px, filas de 52px, y entran con un deslizamiento
+     de 140ms escalonado: se ve que la lista respondió, sin esperar a nadie.
+   · Las tarjetas fuera de pantalla no se pintan (content-visibility): con
+     2 500 productos el desplazamiento deja de tartamudear.
+   ══════════════════════════════════════════════════════════════════════════ */
+@media (max-width: 640px) {
+  @keyframes mv-aparece { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+  /* ── POS ── */
+  .mv-pos .pos-v63-suggestions { border-radius: 12px; box-shadow: var(--shadow-sm); animation: mv-aparece 140ms ease-out both; }
+  .mv-pos .mv-carrito .mv-tarjeta { animation: mv-aparece 160ms ease-out both; }
+  .mv-pos .mv-carrito .mv-titulo { font-size: 14px; }
+  .mv-pos .mv-carrito .mv-sub { font-size: 12px; }
+
+  /* ── Catálogo y cualquier lista con buscador ── */
+  .table-card.mv-en-tarjetas .search-wrap { position: relative; }
+  .table-card.mv-en-tarjetas .search-input {
+    min-height: 46px; padding: 0 40px 0 14px; border-radius: 12px;
+    font-size: 16px; border: 1.5px solid var(--line); background: var(--panel);
+  }
+  .table-card.mv-en-tarjetas .search-input:focus { border-color: var(--primary); box-shadow: var(--focus); }
+  .table-card.mv-en-tarjetas .search-clear { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 32px; height: 32px; border-radius: 999px; border: 0; background: var(--panel-2); color: var(--muted); font-size: 18px; }
+  .table-card.mv-en-tarjetas .mv-lista { gap: 8px; }
+  .table-card.mv-en-tarjetas .mv-tarjeta {
+    animation: mv-aparece 160ms ease-out both;
+    content-visibility: auto; contain-intrinsic-size: auto 132px;
+  }
+  .table-card.mv-en-tarjetas .mv-tarjeta:nth-child(2) { animation-delay: 25ms; }
+  .table-card.mv-en-tarjetas .mv-tarjeta:nth-child(3) { animation-delay: 50ms; }
+  .table-card.mv-en-tarjetas .mv-tarjeta:nth-child(4) { animation-delay: 75ms; }
+  .table-card.mv-en-tarjetas .mv-tarjeta:nth-child(n+5) { animation-delay: 100ms; }
+  .table-card.mv-en-tarjetas .mv-titulo { font-size: 13.5px; }
+  .table-card.mv-en-tarjetas .mv-sub { font-size: 11.5px; }
+  .table-card.mv-en-tarjetas .mv-valor { font-size: 15px; }
+  .table-card.mv-en-tarjetas .mv-campo > dt { font-size: 11px; }
+  .table-card.mv-en-tarjetas .mv-campo > dd { font-size: 12px; }
+  .table-card.mv-en-tarjetas > .pagination-bar { font-size: 12px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .mv-pos .pos-v63-suggestions,
+.mv-pos .pos-v63-sug-item,
+.mv-pos .mv-carrito .mv-tarjeta,
+.table-card.mv-en-tarjetas .mv-tarjeta { animation: none; }
+  }
+}

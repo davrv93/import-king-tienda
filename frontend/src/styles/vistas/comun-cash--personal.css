@@ -1,0 +1,46 @@
+/* ════════════════════════════════════════════════════════════════════════════
+ * comun-cash--personal.css — estilos propios de views/CashView.jsx, views/personal/PersonalView.jsx
+ *
+ * Reglas sacadas de la hoja global (styles.css y la capa móvil) sin cambiar un
+ * solo valor: solo las usa esta pantalla, así que viajan en su chunk y no en la
+ * entrada. Las importa views/CashView.jsx, views/personal/PersonalView.jsx; Vite las inyecta DESPUÉS de la hoja global.
+ *
+ * Por eso aquí solo vive lo que no empata en especificidad con una regla
+ * posterior del shell (capa móvil, densidad, composición, temas): eso se queda
+ * en styles.css para que la cascada no cambie.
+ * ════════════════════════════════════════════════════════════════════════════ */
+
+/* ── desde styles.css ── */
+/* ── Tabs principales de Cajas: "Caja" vs "Caja chica" ──────────────────
+   Separan dos procesos distintos (turno/arqueo vs pase de dinero de
+   Recargas Yape y Recarga Celular), así que van más grandes y explícitos
+   que los sub-tabs de abajo, con su propio subtítulo. */
+.cash-main-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 16px;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.cash-main-tabs .cmt-ico {
+  flex: 0 0 auto;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  font-size: 18px;
+  background: var(--panel);
+}
+.cash-main-tabs button.active .cmt-ico { background: var(--panel-2); }
+.cash-main-tabs .cmt-txt { display: flex; flex-direction: column; min-width: 0; }
+.cash-main-tabs button.active .cmt-txt strong { color: var(--primary); }
+@media (max-width: 700px) {
+  .cash-main-tabs { grid-template-columns: minmax(0, 1fr); }
+}
+/* Selector de módulo: dos tarjetas de 80 px de alto para elegir entre dos
+   cosas. Pasa a segmentado, que es lo que siempre fue. */
+.cash-main-tabs { gap: 4px; }
+.cash-main-tabs .cmt-txt small { display: none; }
+.cash-main-tabs .cmt-ico { width: auto; height: auto; font-size: 14px; background: transparent; }

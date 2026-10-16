@@ -1,0 +1,266 @@
+/* ────────────────────────────────────────────────────────────────────────
+   Módulo Delivery (.delivery-compact .dc-*) — extraído de src/styles.css.
+   Lo carga views/OperationalViews.jsx, que es donde vive la vista.
+   ──────────────────────────────────────────────────────────────────────── */
+
+/* ══════════════════════════════════════════════════════════════
+   DELIVERY — vista compacta (#delivery, "Despacho y entrega")
+   Sigue el lenguaje visual "curriculum-design": denso, premium,
+   un solo panel superior, scroll solo dentro de la tabla, acciones
+   como iconos con tooltip.
+══════════════════════════════════════════════════════════════ */
+.delivery-compact {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: 100%;
+  min-height: 0;
+}
+
+.delivery-compact .dc-topbar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.delivery-compact .dc-topbar-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: nowrap;
+}
+
+.delivery-compact .dc-title-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-width: 0;
+}
+
+.delivery-compact .dc-title-block h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.delivery-compact .dc-desc {
+  font-size: 10px;
+  color: #64748b;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.delivery-compact .dc-chips {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+  justify-content: flex-end;
+}
+
+.delivery-compact .dc-chip {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #475569;
+  white-space: nowrap;
+}
+
+.delivery-compact .dc-chip-warn {
+  background: #fff7ed;
+  color: #9a3412;
+}
+
+.delivery-compact .dc-chip-ok {
+  background: #ecfdf5;
+  color: #047857;
+}
+
+.delivery-compact .dc-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.delivery-compact .dc-icon-btn {
+  width: 26px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  line-height: 1;
+  transition: filter 0.12s ease;
+}
+
+.delivery-compact .dc-icon-btn:hover {
+  filter: brightness(0.95);
+}
+
+.delivery-compact .dc-icon-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* Color por intención: azul=exportar/refrescar, verde=guardar/confirmar,
+   morado=IA, índigo=accesos, gris=limpiar/cancelar, rojo=eliminar. */
+.delivery-compact .dc-icon-blue {
+  background: #eff6ff;
+  color: #1d4ed8;
+  border-color: #bfdbfe;
+}
+
+.delivery-compact .dc-icon-green {
+  background: #ecfdf5;
+  color: #047857;
+  border-color: #a7f3d0;
+}
+
+.delivery-compact .dc-filter-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: nowrap;
+}
+
+.delivery-compact .dc-input {
+  height: 28px;
+  min-width: 0;
+  flex: 1;
+  padding: 0 8px;
+  font-size: 11px;
+  border: 1px solid #dbe4ee;
+  border-radius: 7px;
+  background: #fff;
+  color: #1e293b;
+}
+
+.delivery-compact .dc-input::placeholder {
+  color: #94a3b8;
+}
+
+.delivery-compact .dc-input-search {
+  flex: 2;
+}
+
+.delivery-compact .dc-input-narrow {
+  flex: 0.6;
+  max-width: 140px;
+}
+
+.delivery-compact .dc-tabs {
+  display: flex;
+  gap: 2px;
+  background: #f1f5f9;
+  border-radius: 7px;
+  padding: 2px;
+  flex-shrink: 0;
+}
+
+.delivery-compact .dc-tabs button {
+  height: 24px;
+  padding: 0 10px;
+  font-size: 10px;
+  font-weight: 700;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: #64748b;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.delivery-compact .dc-tabs button.active {
+  background: #fff;
+  color: #0f172a;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12);
+}
+
+/* Panel único de tabla: ocupa el resto del alto, scroll solo interno */
+.delivery-compact .dc-panel {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #fff;
+  overflow: hidden;
+}
+
+.delivery-compact .dc-panel .table-card {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+}
+
+.delivery-compact .dc-panel .table-toolbar {
+  display: none;
+}
+
+.delivery-compact .dc-panel .table-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.delivery-compact .dc-panel .std-table th {
+  position: sticky;
+  top: 0;
+  font-size: 10px;
+  padding: 6px 8px;
+  background: #f8fafc;
+}
+
+.delivery-compact .dc-panel .std-table td {
+  font-size: 11px;
+  padding: 6px 8px;
+}
+
+.delivery-compact .dc-panel .std-table td:last-child,
+.delivery-compact .dc-panel .std-table th:last-child {
+  text-align: right;
+}
+
+.delivery-compact .dc-panel .pagination-bar {
+  padding: 6px 8px;
+  font-size: 10px;
+  border-top: 1px solid #eef2f7;
+}
+
+@media (max-width: 900px) {
+  .delivery-compact .dc-topbar-row {
+    flex-wrap: wrap;
+  }
+  .delivery-compact .dc-chips {
+    justify-content: flex-start;
+    order: 3;
+    flex-basis: 100%;
+  }
+  .delivery-compact .dc-filter-row {
+    flex-wrap: wrap;
+  }
+  .delivery-compact .dc-input,
+  .delivery-compact .dc-input-narrow {
+    flex: 1 1 140px;
+    max-width: none;
+  }
+}

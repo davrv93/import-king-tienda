@@ -1,0 +1,886 @@
+/* ════════════════════════════════════════════════════════════════════════════
+ * operational-views.css — estilos propios de views/OperationalViews.jsx
+ *
+ * Reglas sacadas de la hoja global (styles.css y la capa móvil) sin cambiar un
+ * solo valor: solo las usa esta pantalla, así que viajan en su chunk y no en la
+ * entrada. Las importa views/OperationalViews.jsx; Vite las inyecta DESPUÉS de la hoja global.
+ *
+ * Por eso aquí solo vive lo que no empata en especificidad con una regla
+ * posterior del shell (capa móvil, densidad, composición, temas): eso se queda
+ * en styles.css para que la cascada no cambie.
+ * ════════════════════════════════════════════════════════════════════════════ */
+
+/* ── desde styles.css ── */
+/* SUNAT report */
+.sunat-report-shell {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 14px;
+}
+.sunat-filters-grid {
+  display: grid;
+  grid-template-columns: minmax(220px, 2fr) repeat(4, minmax(170px, 1fr)) auto;
+  gap: 10px;
+  align-items: end;
+}
+.sunat-filter-actions {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  height: 100%;
+}
+.sunat-check {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.sunat-preview-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+  max-height: 62vh;
+  overflow: auto;
+  padding-right: 4px;
+}
+.sunat-preview-card {
+  border: 1px solid var(--line, #dbe3ef);
+  border-radius: 14px;
+  background: #fff;
+  padding: 12px;
+}
+.sunat-preview-card.is-blocked {
+  border-color: #fca5a5;
+  background: #fff7f7;
+}
+.sunat-preview-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+  align-items: flex-start;
+}
+.sunat-payload-box {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11px;
+  line-height: 1.45;
+  background: #0f172a;
+  color: #e2e8f0;
+  border-radius: 10px;
+  padding: 10px;
+  overflow: auto;
+  max-height: 240px;
+}
+.sunat-missing {
+  margin: 8px 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #fff1f2;
+  border: 1px solid #fecdd3;
+  color: #9f1239;
+  font-size: 12px;
+}
+.sunat-status-hero {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: flex-start;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line, #dbe3ef);
+}
+.sunat-status-grid {
+  display: grid;
+  grid-template-columns: 1.2fr 0.8fr;
+  gap: 12px;
+}
+.sunat-status-card {
+  border: 1px solid var(--line, #dbe3ef);
+  border-radius: 14px;
+  background: #fff;
+  padding: 12px;
+}
+.sunat-status-card h4 {
+  margin: 0 0 10px;
+  font-size: 14px;
+}
+.sunat-check-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+@media (max-width: 1200px) {
+  .sunat-filters-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .sunat-filter-actions {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+}
+@media (max-width: 900px) {
+  .sunat-status-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .sunat-actions-row {
+    justify-content: flex-start;
+  }
+}
+@media (max-width: 640px) {
+  .sunat-status-grid,
+.sunat-filters-grid {
+    grid-template-columns: 1fr;
+  }
+  .sunat-filter-actions {
+    justify-content: stretch;
+  }
+  .sunat-actions-row {
+    width: 100%;
+  }
+}
+/* SUNAT external existence verification */
+.sunat-external-card {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: flex-start;
+  border: 1px solid var(--line, #dbe3ef);
+  border-radius: 14px;
+  background: #fff;
+  padding: 12px 14px;
+}
+.sunat-external-card h4 {
+  margin: 0 0 4px;
+  font-size: 14px;
+}
+.sunat-external-card.exists {
+  border-color: #86efac;
+  background: #f0fdf4;
+}
+.sunat-external-card.not-exists {
+  border-color: #fecaca;
+  background: #fef2f2;
+}
+.sunat-external-card.unknown {
+  border-color: #fde68a;
+  background: #fffbeb;
+}
+@media (max-width: 640px) {
+  .sunat-external-card {
+    flex-direction: column;
+  }
+}
+/* SUNAT downloadable electronic files */
+.sunat-files-card {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  border: 1px solid var(--line, #dbe3ef);
+  background: #f8fafc;
+  border-radius: 14px;
+  padding: 12px 14px;
+  margin: 12px 0;
+}
+.sunat-files-card h4 {
+  margin: 0 0 4px;
+  font-size: 14px;
+}
+@media (max-width: 720px) {
+  .sunat-files-card {
+    flex-direction: column;
+  }
+}
+/* SUNAT v5.6 compact actions, deadlines and modal cron */
+.icon-actions {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}
+.icon-action {
+  width: 32px;
+  min-width: 32px;
+  height: 32px;
+  border: 1px solid var(--line, #dbe3ef);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--text, #0f172a);
+  font-weight: 800;
+  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+}
+.icon-action:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 14px rgba(15, 23, 42, 0.12);
+}
+.icon-action:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+.icon-action.danger {
+  border-color: #fecaca;
+  background: #fff7f7;
+  color: #991b1b;
+}
+.sunat-deadline-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  line-height: 1.1;
+}
+.sunat-deadline-card {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: flex-start;
+  border: 1px solid #bfdbfe;
+  border-radius: 14px;
+  background: #eff6ff;
+  padding: 12px 14px;
+}
+.sunat-deadline-card h4 {
+  margin: 0 0 4px;
+}
+@media (max-width: 720px) {
+  .icon-actions {
+    max-width: 180px;
+  }
+  .sunat-deadline-card {
+    flex-direction: column;
+  }
+}
+.sunat-report-shell > .kpi > span {
+  font-size: 8.5px !important;
+  letter-spacing: 0.06em !important;
+  line-height: 1 !important;
+}
+.sunat-public-url-card {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  border: 1px dashed #94a3b8;
+  border-radius: 14px;
+  background: #f8fafc;
+  padding: 12px 14px;
+}
+.sunat-public-url-card h4 {
+  margin: 0 0 4px;
+  font-size: 14px;
+  color: var(--text, #0f172a);
+}
+@media (max-width: 700px) {
+  .sunat-public-url-card {
+    flex-direction: column;
+  }
+}
+.sunat-panel .std-table tbody tr {
+  min-height: 52px;
+}
+.sunat-panel .std-table .badge {
+  padding: 3px 8px;
+  font-size: 10px;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.sunat-panel .sunat-deadline-cell {
+  gap: 3px;
+  max-width: 150px;
+}
+.sunat-panel .icon-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 3px;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+  min-width: 0;
+}
+.sunat-panel .icon-action {
+  width: 22px;
+  min-width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  font-size: 10px;
+  padding: 0;
+  box-shadow: none;
+}
+.sunat-panel .icon-action:hover:not(:disabled) {
+  transform: none;
+  box-shadow: 0 3px 8px rgba(15, 23, 42, 0.1);
+}
+.sunat-panel .icon-actions .icon-action:nth-last-child(2),
+.sunat-panel .icon-actions .icon-action:nth-last-child(3) {
+  font-size: 8px;
+  font-weight: 900;
+}
+.sunat-panel .pagination-bar {
+  padding: 8px 12px;
+}
+.sunat-panel .table-actions select {
+  height: 34px;
+}
+.cpe-preview-modal {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  gap: 14px;
+  min-height: 72vh;
+}
+.cpe-preview-options {
+  border: 1px solid var(--line, #dbe3ef);
+  border-radius: 16px;
+  background: #f8fafc;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.cpe-preview-doc-head {
+  padding: 8px 8px 12px;
+  border-bottom: 1px solid var(--line, #dbe3ef);
+}
+.cpe-preview-options > button span {
+  display: block;
+  font-weight: 900;
+}
+.cpe-preview-options > button small {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted, #64748b);
+}
+.cpe-preview-downloads {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-top: auto;
+}
+.cpe-preview-downloads .btn {
+  width: 100%;
+  justify-content: center;
+}
+.cpe-preview-pane {
+  border: 1px solid var(--line, #dbe3ef);
+  border-radius: 16px;
+  background: #dbe7f2;
+  padding: 12px;
+  overflow: auto;
+  display: flex;
+  justify-content: center;
+}
+.cpe-preview-pane iframe {
+  width: 100%;
+  height: 72vh;
+  border: 0;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 15px 34px rgba(15, 23, 42, 0.14);
+}
+.cpe-preview-pane.ticket iframe {
+  max-width: 420px;
+}
+.cpe-preview-pane.a4 iframe {
+  max-width: 794px;
+}
+.cpe-preview-pane.a3 iframe {
+  max-width: 1123px;
+}
+@media (max-width: 980px) {
+  .cpe-preview-modal {
+    grid-template-columns: 1fr;
+  }
+  .cpe-preview-options {
+    position: static;
+  }
+  .cpe-preview-downloads {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cpe-preview-pane iframe {
+    height: 68vh;
+  }
+  .sunat-panel .icon-actions {
+    flex-wrap: wrap;
+  }
+}
+/* v6.4 mobile hardening: SUNAT-only label + mobile-safe layouts */
+.sunat-mobile-details,
+.sunat-mobile-badges {
+  display: none;
+}
+@media (max-width: 720px) {
+  .sunat-report-shell {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .sunat-report-shell > .kpi > span {
+    font-size: 8px !important;
+    letter-spacing: 0.04em !important;
+  }
+  .sunat-panel {
+    gap: 10px;
+  }
+  .sunat-header-block {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .sunat-actions-row {
+    display: flex;
+    width: 100%;
+    gap: 6px;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    padding-bottom: 3px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .sunat-filters-grid {
+    grid-template-columns: 1fr !important;
+    gap: 8px;
+  }
+  .sunat-filter-actions .btn {
+    width: 100%;
+    justify-content: center;
+  }
+  .sunat-panel .std-table th:nth-child(1),
+  .sunat-panel .std-table td:nth-child(1) {
+    width: 34px;
+  }
+  .sunat-panel .std-table th:nth-child(2),
+  .sunat-panel .std-table td:nth-child(2) {
+    width: auto;
+  }
+  .sunat-panel .std-table th:nth-child(6),
+  .sunat-panel .std-table td:nth-child(6) {
+    width: 92px;
+  }
+  .sunat-panel .std-table th:nth-child(9),
+  .sunat-panel .std-table td:nth-child(9) {
+    width: 112px;
+  }
+  .sunat-mobile-details {
+    display: block !important;
+    margin-top: 3px !important;
+    font-size: 10px !important;
+    line-height: 1.2 !important;
+    white-space: normal !important;
+    color: #64748b !important;
+  }
+  .sunat-mobile-badges {
+    display: flex !important;
+    gap: 4px;
+    flex-wrap: wrap;
+    margin-top: 5px;
+  }
+  .sunat-mobile-badges .badge {
+    font-size: 8px !important;
+    padding: 2px 5px !important;
+  }
+  .sunat-panel .icon-actions {
+    display: grid;
+    grid-template-columns: repeat(3, 24px);
+    gap: 3px;
+    justify-content: end;
+    max-width: 84px;
+    margin-left: auto;
+  }
+  .sunat-panel .icon-action {
+    width: 24px;
+    min-width: 24px;
+    height: 24px;
+    border-radius: 8px;
+    font-size: 10px;
+  }
+  .sunat-panel .icon-actions .icon-action:nth-last-child(2),
+  .sunat-panel .icon-actions .icon-action:nth-last-child(3) {
+    font-size: 7px;
+  }
+}
+@media (max-width: 420px) {
+  .sunat-report-shell {
+    grid-template-columns: 1fr 1fr !important;
+  }
+  .sunat-report-shell > .kpi {
+    min-height: 50px !important;
+  }
+  .sunat-panel .std-table th:nth-child(9),
+  .sunat-panel .std-table td:nth-child(9) {
+    width: 96px;
+  }
+  .sunat-panel .icon-actions {
+    grid-template-columns: repeat(3, 22px);
+    max-width: 76px;
+  }
+  .sunat-panel .icon-action {
+    width: 22px;
+    min-width: 22px;
+    height: 22px;
+    font-size: 9px;
+  }
+}
+/* HOTFIX SUNAT MODE SELECTOR 2026-06-29 */
+.sunat-mode-panel {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 18px;
+  margin: 12px 0 16px;
+  border: 1px solid #dbe3ee;
+  border-radius: 20px;
+  background: linear-gradient(135deg, #ffffff 0%, #f8fbff 100%);
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.055);
+}
+.sunat-mode-buttons {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+@media (max-width: 760px) {
+  .sunat-mode-panel {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+/* HOTFIX SUNAT SEND CONFIG 2026-06-29 */
+.sunat-send-config-panel {
+  display: grid;
+  grid-template-columns: minmax(260px, 1fr) 1.5fr;
+  gap: 16px;
+  align-items: end;
+  margin: 14px 0 18px;
+  padding: 16px 18px;
+  border: 1px solid #dbe3ee;
+  border-radius: 20px;
+  background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.045);
+}
+.sunat-send-config-grid {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) minmax(180px, 1fr) auto;
+  gap: 12px;
+  align-items: end;
+}
+.sunat-send-config-grid label {
+  display: grid;
+  gap: 6px;
+}
+.sunat-send-config-grid label span {
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.sunat-save-send-config {
+  min-height: 42px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 12px;
+  background: #0f766e;
+  color: #fff;
+  font-weight: 900;
+  cursor: pointer;
+}
+@media (max-width: 980px) {
+  .sunat-send-config-panel,
+  .sunat-send-config-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.digemid-sync-stage {
+  font-size: 13px;
+  font-weight: 700;
+  color: #0f172a;
+  min-height: 18px;
+  animation: digemidFadeIn 0.35s ease;
+}
+.digemid-sync-bar {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  overflow: hidden;
+}
+.digemid-sync-hint {
+  font-size: 11px;
+  color: #64748b;
+  margin: 0;
+}
+.digemid-sync-result {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 6px;
+  text-align: center;
+  animation: digemidFadeIn 0.3s ease;
+}
+.digemid-sync-badge {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 20px;
+  font-weight: 900;
+}
+.digemid-sync-badge.ok {
+  background: #ecfdf5;
+  color: #047857;
+  border: 2px solid #86efac;
+}
+.digemid-sync-badge.warn {
+  background: #fff7ed;
+  color: #9a3412;
+  border: 2px solid #fdba74;
+}
+.digemid-sync-message {
+  font-size: 13px;
+  color: #334155;
+  margin: 0;
+}
+.digemid-sync-stats {
+  display: flex;
+  gap: 20px;
+}
+.digemid-sync-stats div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.digemid-sync-errors {
+  margin: 0;
+  padding: 0 0 0 16px;
+  font-size: 11px;
+  color: #9a3412;
+  text-align: left;
+  width: 100%;
+}
+/* ── Modal de sincronización con avance real (DigemidSyncModal.jsx) ─────────
+   El bloque .digemid-sync-loading de arriba anima una barra que se mueve
+   sola. Estas reglas son para la otra: la que recibe el avance por trozos y
+   sabe cuántas alertas lleva revisadas de cuántas.
+   Prefijo digemid-sync-, ya protegido en purgecss.micro.js (FAMILIES). */
+.digemid-sync-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.digemid-sync-origen {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.digemid-sync-progreso {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.digemid-sync-progreso-cifra {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.digemid-sync-barra {
+  position: relative;
+  height: 8px;
+  border-radius: var(--radius-xs);
+  background: var(--panel-3);
+  overflow: hidden;
+}
+/* Mientras no se sabe cuántas alertas hay, una barra al 0 % parece colgada.
+   Se recorre en bucle hasta que llega el primer recuento real. */
+.digemid-sync-barra.indeterminada > span {
+  width: 35%;
+  animation: digemid-sync-vaiven 1.1s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .digemid-sync-barra.indeterminada > span { animation: none; width: 100%; opacity: .45; }
+}
+.digemid-sync-detalle {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.digemid-sync-cifras {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  gap: 8px;
+}
+.digemid-sync-cifras > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--panel-2);
+}
+.digemid-sync-cifras .digemid-sync-cifra-warn {
+  border-color: var(--warning-border);
+  background: var(--warning-bg);
+}
+.digemid-sync-vacio {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--panel-2);
+  font-size: 12px;
+  color: var(--text-2);
+}
+.digemid-sync-previas h4 {
+  margin: 0 0 6px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: var(--muted);
+}
+.digemid-sync-previas ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 208px;
+  overflow-y: auto;
+}
+.digemid-sync-previas li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+}
+.digemid-sync-previa-num {
+  flex: none;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.digemid-sync-previa-txt {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.digemid-sync-pie {
+  margin: 0;
+  font-size: 11px;
+  color: var(--muted-2);
+}
+.digemid-sync-aviso {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px;
+  border: 1.5px solid var(--warning-border);
+  border-radius: var(--radius-sm);
+  background: var(--warning-bg);
+}
+.digemid-sync-aviso-icono {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  color: var(--warning);
+  border: 1.5px solid var(--warning-border);
+}
+/* ── Pastilla flotante: el modal minimizado ─────────────────────────────────
+   Minimizar no desmonta el modal (eso cortaría la sincronización), solo cambia
+   lo que se pinta. Esta pastilla vive sobre el contenido, no dentro de él. */
+.digemid-sync-pastilla {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(78vw, 300px);
+  padding: 9px 13px;
+  border: 1.5px solid var(--primary-border);
+  border-radius: var(--radius);
+  background: var(--panel);
+  box-shadow: var(--shadow-lg);
+  color: var(--text);
+  font: 600 12px/1.3 var(--font);
+  cursor: pointer;
+}
+.digemid-sync-pastilla:hover { border-color: var(--primary); }
+.digemid-sync-pastilla:focus-visible { outline: none; box-shadow: var(--focus); }
+.digemid-sync-pastilla-icono {
+  flex: none;
+  font-size: 14px;
+  color: var(--primary);
+  display: inline-block;
+  animation: digemid-sync-gira 1.4s linear infinite;
+}
+.digemid-sync-pastilla.lista .digemid-sync-pastilla-icono {
+  animation: none;
+  color: var(--success);
+}
+@media (prefers-reduced-motion: reduce) {
+  .digemid-sync-pastilla-icono { animation: none; }
+}
+.digemid-sync-pastilla-txt {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.digemid-sync-pastilla-barra {
+  position: absolute;
+  left: 13px;
+  right: 13px;
+  bottom: 5px;
+  height: 3px;
+  border-radius: var(--radius-xs);
+  background: var(--panel-3);
+  overflow: hidden;
+}
+@media (max-width: 640px) {
+  .digemid-sync-pastilla { right: 12px; bottom: 76px; }
+}
+@media (max-width: 480px) {
+  .digemid-sync-previas li { flex-wrap: wrap; }
+  .digemid-sync-previa-txt { flex-basis: 100%; white-space: normal; }
+  .digemid-sync-progreso-cifra { flex-direction: column; gap: 2px; }
+}
+
+/* ── desde styles/movil.css (capa móvil de esta pantalla) ── */
+@media (max-width: 640px) {
+  .sunat-filters-grid {
+    grid-template-columns: 1fr !important;
+    gap: 10px;
+  }
+  /* ═════════════════════════════════════════════════════════════════════
+     16.bis · OTRAS PASTILLAS FLOTANTES SOBRE LA BARRA
+     ═════════════════════════════════════════════════════════════════════
+     Mismo defecto que la mascota (§16), en widgets sueltos que no pasaron
+     por esa revisión: bottom fijo de escritorio, ninguno resta la barra de
+     tabs ni el safe-area del iPhone. */
+  .digemid-sync-pastilla {
+    right: 8px;
+    bottom: calc(var(--mobile-nav-h, 72px) + env(safe-area-inset-bottom, 0px) + 6px);
+  }
+}

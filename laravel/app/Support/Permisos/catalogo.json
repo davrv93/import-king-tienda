@@ -1,0 +1,1373 @@
+{
+  "$comentario": "CONTRATO DE ACCESOS (Fase 0) — única fuente de verdad para PHP y frontend. Los ids son datos persistidos: NO renombrar; agregar es barato. estado: 'vigente' = ya lo aplica el código hoy; 'planeada' = entra con las fases 2-6 del plan.",
+  "version": 1,
+  "superficies": [
+    "pantalla",
+    "modal",
+    "menu",
+    "panel"
+  ],
+  "alcances": {
+    "own": {
+      "etiqueta": "Solo lo mío",
+      "icono": "👤",
+      "detalle": "el backend filtra por user_id"
+    },
+    "all": {
+      "etiqueta": "De todos",
+      "icono": "🏢",
+      "detalle": "todo el negocio"
+    },
+    "camara": {
+      "etiqueta": "Solo mi cámara",
+      "icono": "🧊",
+      "detalle": "vertical frío: filtra por cámara asignada",
+      "verticales": [
+        "frigorifico"
+      ]
+    }
+  },
+  "defaults": {
+    "roles_activos": [
+      "admin",
+      "vendedor",
+      "farmaceutico",
+      "dr"
+    ],
+    "vistas": {
+      "admin": [
+        "*"
+      ],
+      "farmaceutico": [
+        "dashboard",
+        "pos",
+        "cash",
+        "agent_services_farmacia",
+        "agent_services_celular",
+        "catalog",
+        "inventory",
+        "digemid",
+        "digemid_retiros",
+        "compliance",
+        "pharma_search",
+        "digemid_import",
+        "receipts_report",
+        "expiring_products",
+        "renipress_locales",
+        "diagnostics",
+        "customers",
+        "principios_activos",
+        "patologias",
+        "reclamaciones",
+        "tutorials",
+        "manuales",
+        "lavanderia",
+        "market_orders",
+        "market_credit",
+        "creditos_hub",
+        "credito_cliente_detalle",
+        "market_purchases",
+        "market_insights",
+        "market_guardian",
+        "market_ask",
+        "hc_recetas"
+      ],
+      "dr": [
+        "dashboard",
+        "agenda_servicios",
+        "hc_dia",
+        "hc_recetas",
+        "hc_reporte",
+        "hc_perfil",
+        "historia_clinica",
+        "customers",
+        "tutorials",
+        "manuales"
+      ],
+      "supervisor": [
+        "dashboard",
+        "pos",
+        "cash",
+        "agent_services_farmacia",
+        "agent_services_celular",
+        "catalog",
+        "customers",
+        "cotizaciones",
+        "diagnostics",
+        "tutorials",
+        "manuales",
+        "lavanderia",
+        "sales",
+        "sales_goals",
+        "reports",
+        "inventory",
+        "market_orders",
+        "market_credit",
+        "creditos_hub",
+        "credito_cliente_detalle",
+        "market_purchases",
+        "market_insights",
+        "market_guardian",
+        "market_ask",
+        "innomax_dashboard",
+        "innomax_incidencias",
+        "innomax_clientes",
+        "innomax_sedes",
+        "innomax_equipos",
+        "innomax_mantenimientos",
+        "hc_recetas",
+        "sales_forecast"
+      ],
+      "vendedor": [
+        "dashboard",
+        "pos",
+        "cash",
+        "agent_services_farmacia",
+        "agent_services_celular",
+        "catalog",
+        "customers",
+        "reclamaciones",
+        "digemid_retiros",
+        "digemid",
+        "cotizaciones",
+        "diagnostics",
+        "tutorials",
+        "manuales",
+        "lavanderia",
+        "market_orders",
+        "market_credit",
+        "creditos_hub",
+        "credito_cliente_detalle",
+        "market_purchases",
+        "market_insights",
+        "market_guardian",
+        "market_ask",
+        "innomax_dashboard",
+        "innomax_incidencias",
+        "innomax_clientes",
+        "innomax_sedes",
+        "innomax_equipos",
+        "innomax_mantenimientos",
+        "hc_recetas"
+      ],
+      "compras": [
+        "dashboard",
+        "purchases",
+        "purchase_providers",
+        "purchase_orders",
+        "purchase_receipts",
+        "purchase_reorder",
+        "catalog",
+        "inventory",
+        "reports",
+        "purchases_report",
+        "expiring_products",
+        "tutorials",
+        "manuales",
+        "market_purchases"
+      ],
+      "contador": [
+        "dashboard",
+        "billing",
+        "sales_invoicing",
+        "sales_credit_notes",
+        "sales_debit_notes",
+        "guias_remision",
+        "expenses",
+        "payables",
+        "reports",
+        "profitability",
+        "estado_resultados",
+        "management_copilot",
+        "tutorials",
+        "manuales",
+        "sales_forecast"
+      ],
+      "visualizador": [
+        "dashboard",
+        "reports",
+        "analytics_360",
+        "nl_analytics",
+        "pharma_search",
+        "cross_sell",
+        "customers_repurchase",
+        "perfiles_cartera",
+        "pricing_lab",
+        "demand_forecast",
+        "store_optimization",
+        "market_prices",
+        "digemid_import",
+        "sales",
+        "sales_daily",
+        "purchases_report",
+        "expiring_products",
+        "receipts_report",
+        "renipress_locales",
+        "diagnostics",
+        "tutorials",
+        "manuales",
+        "innomax_dashboard",
+        "innomax_incidencias",
+        "innomax_clientes",
+        "innomax_sedes",
+        "innomax_equipos",
+        "innomax_mantenimientos",
+        "innomax_reportes",
+        "sales_forecast"
+      ]
+    },
+    "acciones": {
+      "admin": [
+        "*"
+      ],
+      "farmaceutico": [
+        "customers:read",
+        "customers:write",
+        "pos:sell",
+        "catalog:write",
+        "hc:cobrar",
+        "catalog:lotes",
+        "sales:read",
+        "sales:reprint",
+        "sales:resend",
+        "catalog:price",
+        "catalog:baja",
+        "stock:adjust",
+        "agenda:citas",
+        "agenda:eliminar",
+        "wa:validar",
+        "wa:cobrar",
+        "wa:despachar",
+        "wa:rechazar",
+        "wa:repartidores",
+        "lav:recepcion",
+        "lav:estado",
+        "lav:entregar",
+        "lav:escanear",
+        "lav:avisar"
+      ],
+      "dr": [
+        "agenda:citas",
+        "hc:leer",
+        "hc:consultar",
+        "hc:recetar",
+        "hc:anular_receta",
+        "hc:perfil",
+        "customers:read"
+      ],
+      "supervisor": [
+        "customers:read",
+        "customers:write",
+        "pos:sell",
+        "sales:anular",
+        "sales:descuento",
+        "cash:close_any",
+        "cash:view_any",
+        "reports:read",
+        "hc:cobrar",
+        "catalog:lotes",
+        "sales:read",
+        "sales:reprint",
+        "sales:resend",
+        "catalog:price",
+        "catalog:baja",
+        "stock:adjust",
+        "agenda:citas",
+        "agenda:eliminar",
+        "wa:validar",
+        "wa:cobrar",
+        "wa:despachar",
+        "wa:rechazar",
+        "wa:repartidores",
+        "lav:recepcion",
+        "lav:estado",
+        "lav:entregar",
+        "lav:escanear",
+        "lav:avisar",
+        "sales:export"
+      ],
+      "vendedor": [
+        "customers:read",
+        "customers:write",
+        "pos:sell",
+        "catalog:read",
+        "catalog:write",
+        "reclamaciones:read",
+        "reclamaciones:write",
+        "sales:anular",
+        "hc:cobrar",
+        "catalog:lotes",
+        "sales:read",
+        "sales:reprint",
+        "sales:resend",
+        "catalog:price",
+        "catalog:baja",
+        "stock:adjust",
+        "agenda:citas",
+        "agenda:eliminar",
+        "wa:validar",
+        "wa:cobrar",
+        "wa:despachar",
+        "wa:rechazar",
+        "wa:repartidores",
+        "lav:recepcion",
+        "lav:estado",
+        "lav:entregar",
+        "lav:escanear",
+        "lav:avisar"
+      ],
+      "compras": [
+        "catalog:read",
+        "purchases:write",
+        "catalog:price",
+        "catalog:baja",
+        "stock:adjust"
+      ],
+      "contador": [
+        "reports:read",
+        "cash:view_any",
+        "costs:read",
+        "sunat:read",
+        "sunat:write",
+        "expenses:read",
+        "expenses:write",
+        "costs:write",
+        "sales:read",
+        "sales:resend",
+        "sales:export"
+      ],
+      "visualizador": [
+        "reports:read",
+        "catalog:read",
+        "sales:read",
+        "sales:export"
+      ]
+    },
+    "alcances": {
+      "vendedor": {
+        "sales": "own"
+      }
+    },
+    "condiciones": {
+      "vendedor": {
+        "sales:anular": "solo_dia"
+      },
+      "dr": {
+        "hc:anular_receta": "no_dispensada"
+      }
+    }
+  },
+  "modulos": {
+    "sales": {
+      "icono": "🧾",
+      "etiqueta": "Reporte de ventas",
+      "acciones": [
+        {
+          "id": "sales:anular",
+          "icono": "🚫",
+          "etiqueta": "Anular ticket",
+          "superficies": [
+            "pantalla",
+            "modal"
+          ],
+          "alcances": [
+            "own",
+            "all"
+          ],
+          "condiciones": [
+            "solo_dia"
+          ],
+          "estado": "vigente",
+          "ubicacion": "POS → Mis ventas · Reporte de ventas → Anular"
+        },
+        {
+          "id": "sales:descuento",
+          "icono": "％",
+          "etiqueta": "Descuento manual",
+          "superficies": [
+            "pantalla"
+          ],
+          "alcances": [],
+          "estado": "vigente",
+          "ubicacion": "POS → descuento manual en el carrito",
+          "condiciones": [
+            "umbral_descuento"
+          ]
+        },
+        {
+          "id": "sales:read",
+          "icono": "👁️",
+          "etiqueta": "Ver detalle",
+          "superficies": [
+            "pantalla",
+            "modal"
+          ],
+          "alcances": [
+            "own",
+            "all"
+          ],
+          "estado": "vigente"
+        },
+        {
+          "id": "sales:reprint",
+          "icono": "🖨️",
+          "etiqueta": "Reimprimir ticket",
+          "superficies": [
+            "pantalla",
+            "modal"
+          ],
+          "alcances": [
+            "own",
+            "all"
+          ],
+          "estado": "vigente"
+        },
+        {
+          "id": "sales:resend",
+          "icono": "✉️",
+          "etiqueta": "Reenviar comprobante",
+          "superficies": [
+            "pantalla",
+            "modal"
+          ],
+          "alcances": [
+            "own",
+            "all"
+          ],
+          "estado": "vigente"
+        },
+        {
+          "id": "sales:export",
+          "icono": "⬇️",
+          "etiqueta": "Exportar Excel",
+          "superficies": [
+            "pantalla"
+          ],
+          "alcances": [
+            "all"
+          ],
+          "estado": "vigente"
+        }
+      ]
+    },
+    "finanzas": {
+      "icono": "💲",
+      "etiqueta": "Costos y márgenes",
+      "acciones": [
+        {
+          "id": "costs:read",
+          "icono": "💲",
+          "etiqueta": "Ver costo y margen",
+          "superficies": [
+            "pantalla",
+            "modal"
+          ],
+          "alcances": [],
+          "estado": "vigente",
+          "ubicacion": "Ficha de producto → bloque Costos · modal Administrar lotes · detalle de venta · KPIs",
+          "grupo": "costos"
+        },
+        {
+          "id": "costs:write",
+          "icono": "💰",
+          "etiqueta": "Editar costo y % utilidad",
+          "superficies": [
+            "pantalla",
+            "modal"
+          ],
+          "ubicacion": "Ficha de producto → inputs de costo por caja/blíster/unidad y % utilidad deseada",
+          "grupo": "costos",
+          "alcances": [],
+          "estado": "vigente"
+        }
+      ]
+    },
+    "cash": {
+      "icono": "💵",
+      "etiqueta": "Caja",
+      "acciones": [
+        {
+          "id": "cash:close_any",
+          "icono": "🔓",
+          "etiqueta": "Cerrar caja ajena",
+          "superficies": [
+            "pantalla"
+          ],
+          "alcances": [],
+          "estado": "vigente"
+        },
+        {
+          "id": "cash:view_any",
+          "icono": "👀",
+          "etiqueta": "Ver cajas de todos",
+          "descripcion": "Sin esta acción, Caja solo muestra las sesiones abiertas por el propio usuario. Con ella puede alternar entre «Solo mis cajas» y «Todas».",
+          "superficies": [
+            "pantalla"
+          ],
+          "alcances": [],
+          "estado": "vigente"
+        }
+      ]
+    },
+    "pos": {
+      "icono": "🛒",
+      "etiqueta": "Punto de venta",
+      "acciones": [
+        {
+          "id": "pos:sell",
+          "icono": "🛒",
+          "etiqueta": "Vender",
+          "superficies": [
+            "pantalla"
+          ],
+          "alcances": [],
+          "estado": "vigente"
+        }
+      ]
+    },
+    "catalog": {
+      "icono": "📦",
+      "etiqueta": "Productos",
+      "acciones": [
+        {
+          "id": "catalog:read",
+          "icono": "👁️",
+          "etiqueta": "Ver catálogo",
+          "superficies": [
+            "pantalla"
+          ],
+          "alcances": [],
+          "estado": "vigente"
+        },
+        {
+          "id": "catalog:write",
+          "icono": "✏️",
+          "etiqueta": "Editar producto",
+          "superficies": [
+            "pantalla",
+            "modal",
+            "menu"
+          ],
+          "alcances": [],
+          "estado": "vigente",
+          "ubicacion": "Ficha de producto (crear/editar) y guardado"
+        },
+        {
+          "id": "catalog:price",
+          "icono": "🏷️",
+          "etiqueta": "Cambiar precio",
+          "superficies": [
+            "menu",
+            "modal"
+          ],
+          "alcances": [],
+          "estado": "vigente",
+          "ubicacion": "Ficha de producto → Precio de venta",
+          "grupo": "precios"
+        },
+        {
+          "id": "catalog:baja",
+          "icono": "🗂️",
+          "etiqueta": "Dar de baja",
+          "superficies": [
+            "menu"
+          ],
+          "alcances": [],
+          "estado": "vigente"
+        },
+        {
+          "id": "stock:adjust",
+          "icono": "📦",
+          "etiqueta": "Ajustar stock",
+          "superficies": [
+            "menu",
+            "modal"
+          ],
+          "alcances": [],
+          "estado": "vigente"
+        },
+        {
+          "id": "catalog:lotes",
+          "icono": "🧮",
+          "etiqueta": "Administrar lotes",
+          "superficies": [
+            "modal"
+          ],
+          "ubicacion": "Ficha de producto → botón «Administrar lotes» (modal): crear/editar lote, vencimiento, costo del lote",
+          "grupo": "lotes",
+          "alcances": [],
+          "estado": "vigente"
+        }
+      ],
+      "grupos": {
+        "identificacion": {
+          "icono": "🆔",
+          "etiqueta": "Identificación",
+          "ubicacion": "Ficha → cabecera",
+          "campos": [
+            "Nombre",
+            "Código de barras",
+            "Registro sanitario",
+            "Laboratorio",
+            "Principio activo",
+            "Patología"
+          ],
+          "editar": "catalog:write"
+        },
+        "costos": {
+          "icono": "💰",
+          "etiqueta": "Costos y margen",
+          "ubicacion": "Ficha → bloque Caja/Blíster/Unidad + modal Administrar lotes",
+          "campos": [
+            "Costo por caja",
+            "Costo por blíster",
+            "Costo unitario",
+            "Margen calculado",
+            "% utilidad deseada",
+            "Costo del lote"
+          ],
+          "ver": "costs:read",
+          "editar": "costs:write"
+        },
+        "precios": {
+          "icono": "🏷️",
+          "etiqueta": "Precios de venta",
+          "ubicacion": "Ficha → precio por presentación",
+          "campos": [
+            "Precio por caja",
+            "Precio por blíster",
+            "Precio unitario"
+          ],
+          "editar": "catalog:price"
+        },
+        "inventario": {
+          "icono": "📦",
+          "etiqueta": "Inventario",
+          "ubicacion": "Ficha → stock mínimo y ubicación",
+          "campos": [
+            "Stock mínimo",
+            "Ubicación física"
+          ],
+          "editar": "catalog:write"
+        },
+        "condicion_venta": {
+          "icono": "⚕️",
+          "etiqueta": "Condición de venta",
+          "ubicacion": "Ficha → condición y afectación",
+          "campos": [
+            "Condición de venta (receta)",
+            "Afectación IGV"
+          ],
+          "editar": "catalog:write"
+        },
+        "lotes": {
+          "icono": "🧮",
+          "etiqueta": "Lotes",
+          "ubicacion": "SOLO en el modal «Administrar lotes»",
+          "campos": [
+            "Lote",
+            "Cantidad",
+            "Vencimiento",
+            "Costo del lote",
+            "Precio del lote"
+          ],
+          "editar": "catalog:lotes"
+        }
+      }
+    },
+    "customers": {
+      "icono": "🧑‍🤝‍🧑",
+      "etiqueta": "Clientes",
+      "acciones": [
+        {
+          "id": "customers:read",
+          "icono": "👁️",
+          "etiqueta": "Ver clientes",
+          "superficies": [
+            "pantalla"
+          ],
+          "alcances": [],
+          "estado": "vigente"
+        },
+        {
+          "id": "customers:write",
+          "icono": "✏️",
+          "etiqueta": "Crear y editar",
+          "superficies": [
+            "pantalla",
+            "modal"
+          ],
+          "alcances": [],
+          "estado": "vigente"
+        }
+      ]
+    },
+    "purchases": {
+      "icono": "🛍️",
+      "etiqueta": "Compras",
+      "acciones": [
+        {
+          "id": "purchases:write",
+          "icono": "✏️",
+          "etiqueta": "Registrar compras",
+          "superficies": [
+            "pantalla"
+          ],
+          "alcances": [],
+          "estado": "vigente"
+        }
+      ]
+    },
+    "reports": {
+      "icono": "📊",
+      "etiqueta": "Reportes",
+      "acciones": [
+        {
+          "id": "reports:read",
+          "icono": "👁️",
+          "etiqueta": "Ver reportes",
+          "superficies": [
+            "pantalla"
+          ],
+          "alcances": [],
+          "estado": "vigente"
+        }
+      ]
+    },
+    "sunat": {
+      "icono": "🧾",
+      "etiqueta": "SUNAT",
+      "acciones": [
+        {
+          "id": "sunat:read",
+          "icono": "👁️",
+          "etiqueta": "Ver comprobantes",
+          "superficies": [
+            "pantalla"
+          ],
+          "alcances": [],
+          "estado": "vigente"
+        },
+        {
+          "id": "sunat:write",
+          "icono": "✏️",
+          "etiqueta": "Emitir y anular",
+          "superficies": [
+            "pantalla",
+            "modal"
+          ],
+          "alcances": [],
+          "estado": "vigente"
+        }
+      ]
+    },
+    "expenses": {
+      "icono": "📉",
+      "etiqueta": "Gastos",
+      "acciones": [
+        {
+          "id": "expenses:read",
+          "icono": "👁️",
+          "etiqueta": "Ver gastos",
+          "superficies": [
+            "pantalla"
+          ],
+          "alcances": [],
+          "estado": "vigente"
+        },
+        {
+          "id": "expenses:write",
+          "icono": "✏️",
+          "etiqueta": "Registrar gastos",
+          "superficies": [
+            "pantalla",
+            "modal"
+          ],
+          "alcances": [],
+          "estado": "vigente"
+        }
+      ]
+    },
+    "reclamaciones": {
+      "icono": "📕",
+      "etiqueta": "Reclamaciones",
+      "acciones": [
+        {
+          "id": "reclamaciones:read",
+          "icono": "👁️",
+          "etiqueta": "Ver libro",
+          "superficies": [
+            "pantalla"
+          ],
+          "alcances": [],
+          "estado": "vigente"
+        },
+        {
+          "id": "reclamaciones:write",
+          "icono": "✏️",
+          "etiqueta": "Atender reclamos",
+          "superficies": [
+            "pantalla",
+            "modal"
+          ],
+          "alcances": [],
+          "estado": "vigente"
+        }
+      ]
+    }
+  },
+  "apps": {
+    "venta-whatsapp": {
+      "icono": "🛵",
+      "etiqueta": "Pedidos WhatsApp",
+      "acciones": [
+        {
+          "id": "wa:validar",
+          "icono": "✅",
+          "etiqueta": "Aceptar: el dinero llegó",
+          "superficies": [
+            "pantalla",
+            "panel"
+          ],
+          "alcances": [
+            "own",
+            "all"
+          ],
+          "condiciones": [
+            "caja_abierta"
+          ],
+          "estado": "vigente"
+        },
+        {
+          "id": "wa:cobrar",
+          "icono": "💵",
+          "etiqueta": "Cobrar y entregar",
+          "superficies": [
+            "pantalla",
+            "modal"
+          ],
+          "alcances": [
+            "own",
+            "all"
+          ],
+          "estado": "vigente"
+        },
+        {
+          "id": "wa:despachar",
+          "icono": "🛵",
+          "etiqueta": "Enviar delivery",
+          "superficies": [
+            "pantalla"
+          ],
+          "alcances": [
+            "own",
+            "all"
+          ],
+          "estado": "vigente"
+        },
+        {
+          "id": "wa:rechazar",
+          "icono": "🚫",
+          "etiqueta": "Rechazar pedido",
+          "superficies": [
+            "panel"
+          ],
+          "alcances": [
+            "own",
+            "all"
+          ],
+          "estado": "vigente"
+        },
+        {
+          "id": "wa:repartidores",
+          "icono": "🧑‍🦱",
+          "etiqueta": "Repartidores (crear/editar)",
+          "superficies": [
+            "pantalla"
+          ],
+          "alcances": [],
+          "estado": "vigente"
+        },
+        {
+          "id": "wa:config",
+          "icono": "⚙️",
+          "etiqueta": "Configuración del canal",
+          "superficies": [
+            "pantalla"
+          ],
+          "alcances": [],
+          "delegable": false,
+          "estado": "vigente"
+        }
+      ],
+      "defaults": {
+        "vendedor": [
+          "wa:validar",
+          "wa:cobrar",
+          "wa:despachar"
+        ],
+        "supervisor": [
+          "wa:validar",
+          "wa:cobrar",
+          "wa:despachar",
+          "wa:rechazar",
+          "wa:repartidores"
+        ]
+      }
+    },
+    "vitrina-web": {
+      "icono": "🏪",
+      "etiqueta": "Vitrina Web",
+      "acciones": [
+        {
+          "id": "vitrina:config",
+          "icono": "⚙️",
+          "etiqueta": "Editar la tienda",
+          "superficies": [
+            "pantalla"
+          ],
+          "alcances": [],
+          "estado": "vigente"
+        }
+      ],
+      "defaults": {
+        "supervisor": [
+          "vitrina:config"
+        ]
+      }
+    },
+    "encarte-digital": {
+      "icono": "🖼️",
+      "etiqueta": "Encarte Digital",
+      "acciones": [
+        {
+          "id": "encarte:editar",
+          "icono": "✏️",
+          "etiqueta": "Armar y exportar",
+          "superficies": [
+            "pantalla"
+          ],
+          "alcances": [],
+          "estado": "vigente"
+        },
+        {
+          "id": "encarte:enviar",
+          "icono": "📤",
+          "etiqueta": "Enviar por WhatsApp",
+          "superficies": [
+            "pantalla"
+          ],
+          "alcances": [],
+          "estado": "vigente"
+        }
+      ],
+      "defaults": {
+        "supervisor": [
+          "encarte:editar",
+          "encarte:enviar"
+        ]
+      }
+    },
+    "agenda-servicios": {
+      "icono": "📅",
+      "etiqueta": "Agenda de servicios",
+      "acciones": [
+        {
+          "id": "agenda:citas",
+          "icono": "📅",
+          "etiqueta": "Crear y editar citas",
+          "superficies": [
+            "pantalla",
+            "modal"
+          ],
+          "alcances": [
+            "own",
+            "all"
+          ],
+          "estado": "vigente"
+        },
+        {
+          "id": "agenda:eliminar",
+          "icono": "🗑️",
+          "etiqueta": "Eliminar cita",
+          "superficies": [
+            "modal"
+          ],
+          "alcances": [
+            "own",
+            "all"
+          ],
+          "estado": "vigente"
+        }
+      ],
+      "defaults": {
+        "vendedor": [
+          "agenda:citas"
+        ],
+        "farmaceutico": [
+          "agenda:citas",
+          "agenda:eliminar"
+        ]
+      }
+    },
+    "personalizar-roles": {
+      "icono": "🔐",
+      "etiqueta": "Personalizar Roles",
+      "acciones": [
+        {
+          "id": "permisos:editar",
+          "icono": "🔐",
+          "etiqueta": "Editar accesos por rol",
+          "superficies": [
+            "pantalla"
+          ],
+          "alcances": [],
+          "delegable": false,
+          "estado": "vigente"
+        },
+        {
+          "id": "permisos:bitacora",
+          "icono": "📜",
+          "etiqueta": "Ver bitácora de acciones",
+          "superficies": [
+            "pantalla"
+          ],
+          "alcances": [],
+          "delegable": false,
+          "estado": "vigente"
+        }
+      ],
+      "defaults": {}
+    },
+    "lavanderia": {
+      "icono": "🧺",
+      "etiqueta": "Lavandería",
+      "acciones": [
+        {
+          "id": "lav:recepcion",
+          "icono": "📥",
+          "etiqueta": "Recibir lote",
+          "superficies": [
+            "pantalla"
+          ],
+          "alcances": [],
+          "estado": "vigente"
+        },
+        {
+          "id": "lav:estado",
+          "icono": "🫧",
+          "etiqueta": "Cambiar estado",
+          "superficies": [
+            "pantalla",
+            "modal"
+          ],
+          "alcances": [],
+          "estado": "vigente"
+        },
+        {
+          "id": "lav:entregar",
+          "icono": "📦",
+          "etiqueta": "Entregar y cobrar",
+          "superficies": [
+            "pantalla",
+            "modal"
+          ],
+          "alcances": [],
+          "estado": "vigente"
+        },
+        {
+          "id": "lav:escanear",
+          "icono": "📷",
+          "etiqueta": "Escanear etiqueta",
+          "superficies": [
+            "pantalla",
+            "modal"
+          ],
+          "alcances": [],
+          "estado": "vigente"
+        },
+        {
+          "id": "lav:avisar",
+          "icono": "💬",
+          "etiqueta": "Avisar al cliente",
+          "superficies": [
+            "menu",
+            "modal"
+          ],
+          "alcances": [],
+          "estado": "vigente"
+        }
+      ],
+      "defaults": {
+        "vendedor": [
+          "lav:recepcion",
+          "lav:estado",
+          "lav:entregar",
+          "lav:escanear",
+          "lav:avisar"
+        ]
+      }
+    },
+    "historia-clinica": {
+      "icono": "🩺",
+      "etiqueta": "Historia Clínica",
+      "acciones": [
+        {
+          "id": "hc:leer",
+          "icono": "📖",
+          "etiqueta": "Ver historia clínica",
+          "superficies": [
+            "pantalla"
+          ],
+          "alcances": [
+            "own",
+            "all"
+          ],
+          "estado": "vigente"
+        },
+        {
+          "id": "hc:consultar",
+          "icono": "🩺",
+          "etiqueta": "Atender consulta (nota SOAP)",
+          "superficies": [
+            "pantalla"
+          ],
+          "alcances": [],
+          "estado": "vigente"
+        },
+        {
+          "id": "hc:recetar",
+          "icono": "📝",
+          "etiqueta": "Emitir receta firmada",
+          "superficies": [
+            "pantalla",
+            "modal"
+          ],
+          "alcances": [],
+          "estado": "vigente"
+        },
+        {
+          "id": "hc:anular_receta",
+          "icono": "🚫",
+          "etiqueta": "Anular receta",
+          "superficies": [
+            "pantalla",
+            "modal"
+          ],
+          "alcances": [
+            "own"
+          ],
+          "condiciones": [
+            "no_dispensada"
+          ],
+          "estado": "vigente"
+        },
+        {
+          "id": "hc:perfil",
+          "icono": "✍️",
+          "etiqueta": "Editar perfil médico (CMP y firma)",
+          "superficies": [
+            "pantalla"
+          ],
+          "alcances": [],
+          "estado": "vigente"
+        },
+        {
+          "id": "hc:cobrar",
+          "icono": "🛒",
+          "etiqueta": "Enviar receta al POS",
+          "superficies": [
+            "pantalla",
+            "panel"
+          ],
+          "alcances": [],
+          "estado": "vigente"
+        }
+      ]
+    }
+  },
+  "verticales": {
+    "frigorifico": {
+      "$comentario": "Defaults de VISTAS por rol del vertical frigorífico: sustituyen a los del catálogo general cuando la empresa es de ese giro (antes vivían hardcodeados en una copia aparte del RolePermissionController que el deploy preservaba).",
+      "vistas": {
+              "admin": [
+                      "*"
+              ],
+              "vendedor": [
+                      "frigo_dashboard",
+                      "pos",
+                      "cash",
+                      "catalog",
+                      "customers",
+                      "creditos_hub",
+                      "credito_cliente_detalle",
+                      "tutorials",
+                      "manuales"
+              ],
+              "camara": [
+                      "frigo_dashboard",
+                      "catalog",
+                      "inventory",
+                      "expiring_products",
+                      "market_purchases",
+                      "frigo_recepcion",
+                      "purchase_providers",
+                      "frigo_valorizacion",
+                      "tutorials",
+                      "manuales"
+              ],
+              "contador": [
+                      "frigo_dashboard",
+                      "billing",
+                      "sales_credit_notes",
+                      "expenses",
+                      "payables",
+                      "estado_resultados",
+                      "reports",
+                      "creditos_hub",
+                      "tutorials",
+                      "manuales"
+              ]
+      },
+      "roles_activos": ["admin", "vendedor"],
+      "modulos": {
+        "pos": {
+          "icono": "⚖️",
+          "etiqueta": "Venta por kilo",
+          "acciones": [
+            {
+              "id": "frigo:pesar",
+              "icono": "⚖️",
+              "etiqueta": "Registrar pesada",
+              "superficies": [
+                "pantalla"
+              ],
+              "alcances": [
+                "own",
+                "all",
+                "camara"
+              ],
+              "estado": "planeada"
+            },
+            {
+              "id": "frigo:credito",
+              "icono": "📒",
+              "etiqueta": "Vender a crédito",
+              "superficies": [
+                "pantalla"
+              ],
+              "alcances": [],
+              "condiciones": [
+                "tope_por_cliente"
+              ],
+              "estado": "planeada"
+            },
+            {
+              "id": "frigo:facturar-a",
+              "icono": "🧾",
+              "etiqueta": "Elegir a quién se factura",
+              "superficies": [
+                "pantalla",
+                "modal"
+              ],
+              "alcances": [],
+              "estado": "planeada"
+            },
+            {
+              "id": "frigo:corregir-kg",
+              "icono": "✏️",
+              "etiqueta": "Corregir peso registrado",
+              "superficies": [
+                "modal"
+              ],
+              "alcances": [],
+              "condiciones": [
+                "solo_dia"
+              ],
+              "siempre_en_bitacora": true,
+              "estado": "planeada"
+            }
+          ]
+        },
+        "inventory": {
+          "icono": "📦",
+          "etiqueta": "Stock por cámara",
+          "acciones": [
+            {
+              "id": "frigo:stock-camara",
+              "icono": "🧊",
+              "etiqueta": "Ver stock",
+              "superficies": [
+                "pantalla"
+              ],
+              "alcances": [
+                "camara",
+                "all"
+              ],
+              "estado": "planeada"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "no_delegables": [
+    "wa:config",
+    "avisos:toggle",
+    "permisos:editar"
+  ],
+  "condiciones_tipos": {
+    "solo_dia": {
+      "icono": "📅",
+      "etiqueta": "Solo del día",
+      "detalle": "La acción solo aplica sobre registros creados HOY (ej: la cajera anula únicamente sus tickets del día).",
+      "estado": "vigente"
+    },
+    "no_dispensada": {
+      "icono": "🧾",
+      "etiqueta": "Solo si no fue dispensada",
+      "detalle": "El doctor anula recetas solo mientras nadie las cobró.",
+      "estado": "vigente"
+    },
+    "umbral_descuento": {
+      "icono": "⚠️",
+      "etiqueta": "Umbral de descuento",
+      "detalle": "Descuentos por encima del % configurado quedan marcados como ALERTA en la bitácora.",
+      "estado": "vigente",
+      "configurable": true
+    },
+    "umbral_precio": {
+      "icono": "⚠️",
+      "etiqueta": "Umbral de cambio de precio/costo",
+      "detalle": "Cambios de precio o costo mayores al % configurado quedan como ALERTA en la bitácora.",
+      "estado": "vigente",
+      "configurable": true
+    },
+    "horario": {
+      "icono": "🕐",
+      "etiqueta": "Solo en horario",
+      "detalle": "La acción solo dentro de una franja horaria del negocio.",
+      "estado": "planeada"
+    },
+    "monto_max": {
+      "icono": "💵",
+      "etiqueta": "Hasta un monto máximo",
+      "detalle": "La acción solo hasta cierto monto en soles.",
+      "estado": "planeada"
+    }
+  },
+  "umbrales": {
+    "descuento_pct": {
+      "icono": "％",
+      "etiqueta": "Descuento máximo sin alerta (%)",
+      "accion": "sales:descuento",
+      "detalle": "Una venta con descuento manual mayor a este % se registra como ⚠ ALERTA en la bitácora."
+    },
+    "cambio_precio_pct": {
+      "icono": "🏷️",
+      "etiqueta": "Cambio de precio/costo sin alerta (%)",
+      "accion": "catalog:price",
+      "detalle": "Editar el precio o el costo de un producto con una variación mayor a este % se registra como ⚠ ALERTA."
+    }
+  }
+}

@@ -1,0 +1,168 @@
+/* Asistente de tamizaje — pantalla de mostrador.
+   Todo el camino (consulta → lista → cobro) debe caber sin desplazarse.
+   Usa exclusivamente los tokens del sistema (styles.css): var(--panel),
+   var(--line), var(--primary), var(--warning), var(--danger)… */
+
+.screening-workspace{display:grid;gap:12px;color:var(--text);min-width:0}
+.screening-heading{display:flex;justify-content:space-between;gap:16px;align-items:center}
+.screening-heading h2{font-size:22px;font-weight:650;letter-spacing:-.035em;margin:3px 0 2px}
+.screening-heading p{font-size:12px;color:var(--muted);margin:0}
+.screening-eyebrow{font-size:9px;font-weight:700;letter-spacing:.15em;color:var(--primary)}
+.screening-quota{font-size:11px;padding:6px 10px;background:var(--panel);border:1px solid var(--line);border-radius:7px;white-space:nowrap}
+.screening-layout{display:grid;grid-template-columns:300px minmax(0,1fr);gap:12px;align-items:start}
+.screening-input,.screening-results{padding:16px!important;border:1px solid var(--line);box-shadow:none!important;min-width:0}
+
+/* ── Columna izquierda: la consulta ─────────────────────────────────────── */
+.screening-input{display:grid;gap:12px}
+.screening-section-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.screening-section-head h3{margin:0;font-size:14px}
+.screening-link{color:var(--primary);background:none;border:0;font:inherit;font-size:11px;cursor:pointer;padding:0;text-align:left}
+.screening-link:hover{text-decoration:underline}
+.screening-link.warn{color:var(--warning);font-weight:600}
+.screening-label{font-size:11px;font-weight:600;margin-bottom:-7px}
+.screening-input textarea{min-height:96px;resize:vertical;width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--panel-2);color:var(--text);font-family:inherit;font-size:12px;line-height:1.65}
+.screening-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.screening-fields label{display:grid;gap:5px;min-width:0;font-size:11px}
+.screening-fields small{font-size:9px;color:var(--muted)}
+.screening-fields input{min-width:0;width:100%;padding:7px 8px;border:1px solid var(--line);border-radius:7px;font-size:11px;background:var(--panel);color:var(--text)}
+.screening-flags{border:0;padding:0;margin:0;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.screening-flags legend{font-size:11px;font-weight:600;margin-bottom:8px}
+.screening-flags label{position:relative;cursor:pointer}
+.screening-flags input{position:absolute;opacity:0;width:1px;height:1px}
+.screening-flags span{display:block;font-size:10px;padding:7px 9px;background:var(--panel-2);border:1px solid var(--line);border-radius:7px}
+.screening-flags input:checked+span{background:var(--primary-bg);border-color:var(--primary);color:var(--primary);font-weight:600}
+.screening-flags input:focus-visible+span{outline:2px solid var(--primary);outline-offset:2px}
+.screening-input>.btn{width:100%;min-height:38px}
+.screening-note{font-size:10px;line-height:1.6;color:var(--muted);margin:0}
+
+/* ── Columna derecha: el resultado ──────────────────────────────────────── */
+.screening-results{display:flex;flex-direction:column;gap:10px;min-height:520px}
+.screening-empty{display:flex;flex-direction:column;justify-content:center;align-items:center;flex:1;min-height:470px;text-align:center;padding:24px}
+.screening-empty-icon{display:grid;place-items:center;background:var(--primary-bg);color:var(--primary);width:54px;height:54px;border-radius:17px;font-size:24px;margin-bottom:14px}
+.screening-empty h3{font-size:19px;letter-spacing:-.025em;margin:0 0 8px}
+.screening-empty>p{font-size:12px;color:var(--muted);max-width:340px;line-height:1.75;margin:0}
+.screening-steps{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px;font-size:10px;color:var(--muted)}
+.screening-empty .screening-disclaimer{margin-top:20px;max-width:360px;text-align:center}
+
+.screening-summary{display:flex;gap:14px;justify-content:space-between;align-items:flex-start}
+.screening-summary h3{font-size:15px;line-height:1.35;margin:3px 0 0;letter-spacing:-.015em;font-weight:650}
+.screening-pill{font-size:10px;font-weight:700;color:var(--primary);padding:4px 8px;background:var(--primary-bg);border:1px solid var(--primary-border);border-radius:6px;white-space:nowrap}
+.screening-pill.warning{color:var(--warning);background:var(--warning-bg);border-color:var(--warning-border)}
+.screening-disclaimer{font-size:10.5px;color:var(--muted);line-height:1.55;margin:0}
+.screening-disclaimer.tight{margin:-4px 0 0;padding-bottom:8px;border-bottom:1px solid var(--line)}
+
+.screening-alert{padding:10px 12px;background:var(--warning-bg);border:1px solid var(--warning-border);border-radius:8px;font-size:11px;line-height:1.55;text-align:left}
+.screening-alert strong{font-size:11px}
+.screening-alert ul{padding-left:16px;margin:4px 0 0;display:grid;gap:3px}
+.screening-alert.danger{background:var(--danger-bg);border-color:var(--danger-border)}
+.screening-empty .screening-alert{margin-top:16px;width:100%}
+
+/* Las preguntas de tamizaje son lo más útil en mostrador: abiertas por
+   defecto, pero plegables cuando hace falta sitio para la lista. */
+.screening-ask{border:1px solid var(--line);border-radius:8px;background:var(--panel-2);padding:8px 11px}
+.screening-ask summary{cursor:pointer;font-size:11px;font-weight:650;color:var(--text-2);list-style:none}
+.screening-ask summary::-webkit-details-marker{display:none}
+.screening-ask summary::before{content:"▸";display:inline-block;width:12px;color:var(--muted);transition:transform .12s}
+.screening-ask[open] summary::before{transform:rotate(90deg)}
+.screening-ask ul{margin:7px 0 2px;padding-left:26px;display:grid;gap:4px;font-size:11px;line-height:1.55;color:var(--text-2)}
+
+/* ── Herramientas de la lista ───────────────────────────────────────────── */
+.screening-product-tools{display:flex;align-items:center;gap:8px}
+.screening-product-tools>input{flex:1;min-width:0;font-size:11px;padding:8px 10px;background:var(--panel-2);border:1px solid var(--line);border-radius:7px;color:var(--text)}
+.screening-product-tools>input:focus-visible{outline:none;border-color:var(--primary);box-shadow:var(--focus)}
+/* Antes era una casilla rotulada solo «Disponibles» que marcaba TODA la
+   lista. Ahora es un botón que dice cuántos toca y opera solo sobre lo
+   que está a la vista. */
+.screening-mark{font:inherit;font-size:10.5px;font-weight:600;white-space:nowrap;cursor:pointer;padding:8px 11px;border:1px solid var(--line);border-radius:7px;background:var(--panel);color:var(--text-2);transition:.14s ease}
+.screening-mark:hover:not(:disabled){border-color:var(--primary);color:var(--primary);background:var(--primary-bg)}
+.screening-mark:disabled{opacity:.45;cursor:default}
+
+/* ── Filas de producto ──────────────────────────────────────────────────── */
+.screening-workspace input[type="checkbox"]{accent-color:var(--primary)}
+.screening-product-list{display:grid;gap:5px;max-height:340px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.screening-product{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:8px;padding:9px 11px;cursor:pointer;transition:background .15s,border-color .15s}
+.screening-product:hover:not(.unavailable){border-color:var(--line-strong)}
+.screening-product.selected{background:var(--primary-bg);border-color:var(--primary-border)}
+.screening-product.unavailable{cursor:default;background:var(--panel-2);opacity:.9}
+.screening-product>input{width:16px;height:16px;flex:none}
+.screening-product>input:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.screening-product-name{flex:1;min-width:0}
+.screening-product-title{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.screening-product strong{font-size:12px;line-height:1.45}
+.screening-why{display:block;color:var(--muted);font-size:10px;line-height:1.5;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.screening-why.danger{color:var(--danger)}
+.screening-why.warning{color:var(--warning)}
+/* Cada motivo de bloqueo con su tono: «sin stock» no es «alerta DIGEMID». */
+.screening-tag{font-size:9px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;padding:2px 6px;border-radius:999px;border:1px solid transparent;white-space:nowrap;background:var(--panel-2);color:var(--muted)}
+.screening-tag.danger{color:var(--danger);background:var(--danger-bg);border-color:var(--danger-border)}
+.screening-tag.warning{color:var(--warning);background:var(--warning-bg);border-color:var(--warning-border)}
+.screening-tag.rx{color:var(--info);background:var(--info-bg);border-color:var(--info-border)}
+.screening-product-stock{text-align:right;flex:none}
+.screening-product-stock strong{font-size:11px;color:var(--primary);display:block}
+.screening-product-stock small{display:block;color:var(--muted);font-size:10px;line-height:1.5}
+.screening-product.unavailable .screening-product-stock strong{color:var(--muted-2)}
+.screening-no-items{padding:32px 15px;font-size:12px;color:var(--muted);text-align:center}
+
+/* ── Secundario: referencias y orientación ampliada ─────────────────────── */
+.screening-more{display:grid;gap:2px}
+.screening-more details{border-top:1px solid var(--line)}
+.screening-more summary{cursor:pointer;font-weight:600;font-size:10.5px;color:var(--muted);padding:8px 0;list-style:none}
+.screening-more summary::-webkit-details-marker{display:none}
+.screening-more summary::before{content:"▸";display:inline-block;width:12px;transition:transform .12s}
+.screening-more details[open] summary{color:var(--text-2)}
+.screening-more details[open] summary::before{transform:rotate(90deg)}
+.screening-more details>*:last-child{padding-bottom:10px}
+.screening-reference{display:flex;justify-content:space-between;gap:12px;align-items:center;border-bottom:1px solid var(--line);padding:8px 0}
+.screening-reference:last-of-type{border-bottom:0}
+.screening-reference strong{font-size:12px}
+.screening-reference small{display:block;font-size:10px;color:var(--muted);margin-top:3px}
+.screening-guidance{font-size:11.5px;line-height:1.7;color:var(--text-2)}
+.screening-guidance>p{white-space:pre-line;margin:0 0 10px}
+.screening-guidance h4{font-size:11px;margin:10px 0 4px}
+.screening-guidance ul{padding-left:18px;margin:0 0 10px}
+
+/* ── Barra de cobro ─────────────────────────────────────────────────────── */
+.screening-transfer{display:flex;gap:16px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding-top:11px;margin-top:auto;background:var(--panel)}
+.screening-transfer strong{font-size:12px;display:block}
+.screening-transfer small{font-size:10px;display:block;color:var(--muted);max-width:280px;line-height:1.5;margin-top:2px}
+.screening-transfer small.warn{color:var(--warning)}
+.screening-transfer .screening-link{margin-top:2px}
+.screening-transfer .btn{white-space:nowrap;min-height:38px}
+
+@media(min-width:1500px){.screening-layout{grid-template-columns:330px minmax(0,1fr)}.screening-product-list{max-height:430px}}
+@media(max-width:1150px){
+  .screening-layout{grid-template-columns:265px minmax(0,1fr)}
+  .screening-input,.screening-results{padding:13px!important}
+  .screening-transfer{gap:8px;flex-wrap:wrap}
+  .screening-transfer .btn{flex:1}
+  .screening-product-tools{flex-wrap:wrap}
+}
+@media(max-width:850px){
+  .screening-layout{grid-template-columns:1fr}
+  .screening-input{grid-template-columns:1fr 1fr;gap:11px}
+  .screening-section-head,.screening-label,.screening-input textarea,.screening-note{grid-column:1/-1}
+  .screening-input textarea{min-height:84px}
+  .screening-flags{grid-column:1/-1;grid-template-columns:repeat(3,1fr)}
+  .screening-fields{grid-column:1/-1}
+  .screening-input>.btn{grid-column:1/-1}
+  .screening-empty{min-height:240px;padding:16px}
+  .screening-results{min-height:320px}
+  .screening-heading h2{font-size:20px}
+}
+@media(max-width:480px){
+  .screening-heading{align-items:flex-start}
+  .screening-quota{font-size:9px;white-space:normal;max-width:100px}
+  .screening-heading p{font-size:11px}
+  .screening-heading h2{font-size:19px}
+  .screening-product-tools>input{flex-basis:100%}
+  .screening-mark{width:100%}
+  .screening-product{padding:9px;gap:8px}
+  .screening-why{white-space:normal}
+  .screening-summary{gap:8px;flex-wrap:wrap}
+  .screening-transfer{position:sticky;bottom:60px;box-shadow:0 -8px 16px var(--panel);padding-bottom:4px}
+  .screening-transfer>div{width:100%}
+  .screening-transfer small{max-width:none}
+  .screening-transfer .btn{width:100%}
+  .screening-flags{grid-template-columns:1fr 1fr}
+}
+@media(prefers-reduced-motion:reduce){.screening-product,.screening-mark,.screening-ask summary::before,.screening-more summary::before{transition:none}}

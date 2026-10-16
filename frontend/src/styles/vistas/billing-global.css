@@ -1,0 +1,52 @@
+/* ════════════════════════════════════════════════════════════════════════════
+ * billing-global.css — estilos propios de views/BillingView.jsx
+ *
+ * Reglas sacadas de la hoja global (styles.css y la capa móvil) sin cambiar un
+ * solo valor: solo las usa esta pantalla, así que viajan en su chunk y no en la
+ * entrada. Las importa views/BillingView.jsx; Vite las inyecta DESPUÉS de la hoja global.
+ *
+ * Por eso aquí solo vive lo que no empata en especificidad con una regla
+ * posterior del shell (capa móvil, densidad, composición, temas): eso se queda
+ * en styles.css para que la cascada no cambie.
+ * ════════════════════════════════════════════════════════════════════════════ */
+
+/* ── desde styles/movil.css (capa móvil de esta pantalla) ── */
+@media (max-width: 640px) {
+  /* ── SUNAT (.bv-table) ────────────────────────────────────────────── */
+  .bv-table-wrap { overflow: visible !important; }
+  /* La tabla trae min-width y anchos por columna para el escritorio: como
+     tarjeta, cada celda es un bloque y esos anchos la sacaban a 938px. */
+  .bv-table, .bv-table tbody { display: block; width: 100% !important; min-width: 0 !important; max-width: 100% !important; }
+  .bv-table td, .bv-table th { width: auto !important; min-width: 0 !important; max-width: none !important; }
+  .bv-table thead { display: none; }
+  .bv-table tbody tr {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr) auto;
+    grid-template-areas:
+      "chk doc  total"
+      "chk cust status"
+      "chk date src"
+      "chk mode mode"
+      "act act  act";
+    gap: 2px 10px;
+    padding: 13px 14px;
+    margin-bottom: var(--mv-gap);
+    background: var(--panel);
+    border: 1.5px solid var(--line);
+    border-radius: var(--mv-card-r);
+  }
+  .bv-table td { display: block; padding: 0 !important; border: 0 !important; white-space: normal !important; }
+  .bv-table td.bv-col-chk    { grid-area: chk; }
+  .bv-table td.bv-col-chk input { width: 20px; height: 20px; }
+  .bv-table td.bv-col-doc    { grid-area: doc;   font-size: 15px !important; font-weight: 600; line-height: 1.35; }
+  .bv-table td.bv-col-cust   { grid-area: cust;  font-size: 12.5px !important; color: var(--muted); }
+  .bv-table td.bv-col-date   { grid-area: date;  font-size: 12.5px !important; color: var(--muted); }
+  .bv-table td.bv-col-total  { grid-area: total; text-align: right; font-size: 17px !important; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .bv-table td.bv-col-status { grid-area: status; justify-self: end; }
+  .bv-table td.bv-col-src    { grid-area: src; justify-self: end; font-size: 12px !important; }
+  .bv-table td.bv-col-mode   { grid-area: mode; font-size: 12px !important; }
+  .bv-table td.bv-col-act    { grid-area: act; margin-top: 8px; padding-top: 10px !important; border-top: 1px solid var(--line) !important; }
+  .bv-table .bv-row-actions  { display: flex; flex-wrap: wrap; gap: 8px; }
+  .bv-table .bv-btn-row      { min-height: 44px !important; padding: 0 14px !important; font-size: 13.5px !important; border-radius: 12px !important; }
+  .bv-table td.bv-empty      { grid-column: 1 / -1; text-align: center; padding: 20px 0 !important; }
+}

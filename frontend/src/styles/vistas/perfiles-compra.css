@@ -1,0 +1,66 @@
+/* ════════════════════════════════════════════════════════════════════════════
+ * perfiles-compra.css — estilos propios de views/PerfilesCompraView.jsx
+ *
+ * Reglas sacadas de la hoja global (styles.css y la capa móvil) sin cambiar un
+ * solo valor: solo las usa esta pantalla, así que viajan en su chunk y no en la
+ * entrada. Las importa views/PerfilesCompraView.jsx; Vite las inyecta DESPUÉS de la hoja global.
+ *
+ * Por eso aquí solo vive lo que no empata en especificidad con una regla
+ * posterior del shell (capa móvil, densidad, composición, temas): eso se queda
+ * en styles.css para que la cascada no cambie.
+ * ════════════════════════════════════════════════════════════════════════════ */
+
+/* ── desde styles.css ── */
+.pc-tab-riesgo.on { color: var(--danger); border-bottom-color: var(--danger); }
+.pc-chip-cond { color: var(--text); }
+.pc-chip-cron { color: var(--viz-1); border-color: color-mix(in srgb, var(--viz-1) 45%, transparent); }
+/* Perfil · franja del día (sol y luna) */
+.pc-franjas-barra { display: flex; height: 10px; border-radius: 5px; overflow: hidden; background: var(--panel-2); gap: 1px; margin: 8px 0 10px; }
+.pc-franja-seg { display: block; height: 100%; }
+.pc-franja-seg.madrugada { background: #5b5fc7; }
+.pc-franja-seg.manana { background: var(--viz-3); }
+.pc-franja-seg.tarde { background: var(--viz-2); }
+.pc-franja-seg.noche { background: var(--viz-1); }
+.pc-franjas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.pc-franja { display: flex; gap: 10px; align-items: center; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; background: var(--panel-2); }
+.pc-franja.on { border-color: color-mix(in srgb, var(--primary) 55%, transparent); background: color-mix(in srgb, var(--primary) 8%, var(--panel)); }
+.pc-franja-icon { font-size: 24px; line-height: 1; width: 32px; text-align: center; }
+/* Perfil · detalle en 5 preguntas */
+.pc-5 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+@media (max-width: 1100px) {
+ .pc-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.pc-5-c { border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; background: var(--panel); min-width: 0; }
+.pc-5-c.danger { border-color: var(--danger); }
+ .pc-5-c.danger span { color: var(--danger); }
+.pc-preg { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; background: var(--panel); display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.pc-preg-danger { border-color: var(--danger-border); }
+.pc-preg-primary { border-color: var(--primary-border); }
+.pc-preg-head { display: flex; align-items: center; gap: 10px; }
+.pc-preg-num { display: inline-flex; width: 22px; height: 22px; border-radius: 999px; background: var(--primary); color: #fff; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; flex: none; }
+.pc-preg-danger .pc-preg-num { background: var(--danger); }
+.pc-grid-id { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; }
+.pc-idbox { text-align: center; border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; background: var(--panel-2); min-width: 120px; }
+.pc-idbox b { display: block; font-size: 30px; font-weight: 800; color: var(--primary); line-height: 1; }
+.pc-dots i { display: inline-block; width: 8px; height: 8px; border-radius: 999px; background: var(--line); margin-left: 2px; }
+.pc-dots i.on { background: var(--primary); }
+.pc-atipicas { margin: 0; padding-left: 18px; font-size: 12px; color: var(--text-2); }
+.pc-var { border: 1px solid var(--danger-border); background: var(--danger-bg); border-radius: 12px; padding: 12px 14px; }
+.pc-var b { display: block; font-size: 28px; font-weight: 800; color: var(--danger); line-height: 1.1; font-variant-numeric: tabular-nums; }
+.pc-uplift { display: grid; grid-template-columns: 74px repeat(2, minmax(0, 1fr)); gap: 6px; font-size: 11.5px; align-items: stretch; }
+.pc-uplift-h { display: flex; align-items: center; justify-content: center; text-align: center; color: var(--muted); font-weight: 700; }
+.pc-uplift-c { border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; min-height: 44px; }
+.pc-uplift-c b { display: block; font-weight: 800; }
+ .pc-uplift-c span { color: var(--muted); }
+.pc-uplift-c.on { border: 2px solid var(--primary); background: var(--primary-bg); }
+.pc-mejor td { background: var(--primary-bg); font-weight: 700; }
+/* Perfil · detalle: tarjetas internas más suaves, como en el diseño */
+.pc-preg .agenda-kpi { background: var(--panel-2); }
+.pc-preg .pc-card { background: var(--panel-2); }
+.pc-preg .state-card { border-radius: 10px; }
+.pc-5-c b { font-size: 13px; }
+/* Las tablas dentro de cada pregunta no imponen el ancho mínimo global (720px). */
+.pc-preg .std-table { min-width: 0; width: 100%; }
+.pc-preg .std-table td { max-width: none; white-space: normal; overflow-wrap: anywhere; }
+.pc-preg .std-table td.r { white-space: nowrap; }
+.pc-preg .badge { white-space: nowrap; }

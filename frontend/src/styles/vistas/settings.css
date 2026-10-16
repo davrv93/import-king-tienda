@@ -1,0 +1,815 @@
+/* ════════════════════════════════════════════════════════════════════════════
+ * settings.css — estilos propios de views/SettingsView.jsx
+ *
+ * Reglas sacadas de la hoja global (styles.css y la capa móvil) sin cambiar un
+ * solo valor: solo las usa esta pantalla, así que viajan en su chunk y no en la
+ * entrada. Las importa views/SettingsView.jsx; Vite las inyecta DESPUÉS de la hoja global.
+ *
+ * Por eso aquí solo vive lo que no empata en especificidad con una regla
+ * posterior del shell (capa móvil, densidad, composición, temas): eso se queda
+ * en styles.css para que la cascada no cambie.
+ * ════════════════════════════════════════════════════════════════════════════ */
+
+/* ── desde styles.css ── */
+.shortcut-pills {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.shortcut-pills span {
+  border: 1.5px solid var(--line);
+  background: var(--panel-2);
+  color: var(--muted);
+  border-radius: 999px;
+  padding: 3px 8px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+/* ════════════════════════════════════════
+   SETTINGS
+════════════════════════════════════════ */
+.design-tokens {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+.theme-card {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  border: 1.5px solid var(--line);
+  background: var(--panel-2);
+  border-radius: 12px;
+  padding: 11px 13px;
+  cursor: pointer;
+  text-align: left;
+  transition: 0.14s;
+  color: var(--text);
+  width: 100%;
+}
+.theme-card:hover,
+.theme-card.active {
+  border-color: var(--primary-border);
+  background: var(--primary-bg);
+}
+.theme-card.active {
+  border-width: 2px;
+}
+.theme-check {
+  margin-left: auto;
+  color: var(--primary);
+  font-weight: 900;
+  font-size: 16px;
+}
+.theme-dot {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  flex-shrink: 0;
+}
+.theme-dot.theme-clinical {
+  background: linear-gradient(135deg, #067a6f, #0e9384);
+}
+.theme-dot.theme-glass {
+  background: linear-gradient(135deg, #4c1d95, #7c3aed);
+}
+.theme-dot.theme-elegant {
+  background: linear-gradient(135deg, #080d14, #d4aa60);
+}
+.shortcuts-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 7px;
+  margin-top: 10px;
+}
+.shortcut-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border: 1.5px solid var(--line);
+  border-radius: 9px;
+  padding: 7px 10px;
+  background: var(--panel-2);
+}
+@media (max-width: 768px) {
+  .shortcuts-grid {
+    grid-template-columns: 1fr;
+  }
+}
+/* Fila de módulo/preferencia con switch (Visibilidad de módulos, POS
+   offline). Mismo bug que .settings-cron-status-option: sin ancho fijo el
+   checkbox hereda width:100% del input global y aplasta el texto a una
+   letra por línea — aquí el switch reemplaza al checkbox crudo, así que no
+   aplica, pero .pjg-toggle-body mantiene el mismo overflow-wrap:normal por
+   si el texto es largo. */
+.pjg-toggle-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 13px;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  cursor: pointer;
+  background: var(--panel);
+  transition: background .15s, opacity .15s;
+}
+.pjg-toggle-row.is-off {
+  background: var(--panel-2);
+  opacity: .72;
+}
+.pjg-toggle-icon {
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  background: var(--panel-2);
+}
+.pjg-toggle-row.is-off .pjg-toggle-icon {
+  background: var(--panel);
+}
+.pjg-toggle-status {
+  flex: 0 0 auto;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.pjg-toggle-row:not(.is-off) .pjg-toggle-status {
+  color: var(--primary);
+}
+.pjg-switch {
+  flex: 0 0 auto;
+  position: relative;
+  width: 38px;
+  height: 22px;
+}
+.pjg-switch-track {
+  position: absolute;
+  inset: 0;
+  background: var(--line);
+  border-radius: 999px;
+  transition: background .15s;
+  pointer-events: none;
+}
+.pjg-switch-track::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .25);
+  transition: transform .15s;
+}
+.pjg-switch input:checked + .pjg-switch-track {
+  background: var(--primary);
+}
+.pjg-switch input:checked + .pjg-switch-track::after {
+  transform: translateX(16px);
+}
+.pjg-switch input:focus-visible + .pjg-switch-track {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.pjg-switch input:disabled {
+  cursor: not-allowed;
+}
+/* ══════════════════════════════════════════════
+   SETTINGS — Ticketera + SUNAT Perú
+══════════════════════════════════════════════ */
+.settings-root {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.settings-tabs {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  background: var(--panel, #fff);
+  border-radius: 12px;
+  padding: 6px 8px;
+  border: 1.5px solid var(--line, #d8dee9);
+}
+.series-compact-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.series-compact-item {
+  min-width: 0;
+}
+.series-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(92px, 0.8fr);
+  gap: 8px;
+}
+/* Referencia normativa */
+.settings-ref-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.settings-ref-card {
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--panel-2, #f8fafc);
+  border: 1.5px solid var(--line, #d8dee9);
+}
+.settings-ref-code {
+  display: inline-block;
+  background: var(--primary, #378add);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+  margin-bottom: 4px;
+}
+/* Tipos de comprobante */
+.settings-doc-table {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.settings-doc-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 10px;
+  background: var(--panel-2, #f8fafc);
+  border: 1.5px solid var(--line, #d8dee9);
+}
+.settings-doc-tipo {
+  font-size: 15px;
+  font-weight: 900;
+  min-width: 24px;
+  color: var(--primary, #378add);
+  padding-top: 2px;
+}
+.settings-doc-row > div {
+  flex: 1;
+}
+.settings-doc-row > div strong {
+  display: block;
+  font-size: 13px;
+}
+.settings-cron-statuses {
+  display: grid;
+  gap: 8px;
+}
+.settings-cron-status-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1.5px solid var(--line, #d8dee9);
+  border-radius: 12px;
+  background: var(--panel, #fff);
+  font-size: 12px;
+  font-weight: 750;
+  color: var(--text, #0f172a);
+}
+.company-status-card {
+  margin-top: 14px;
+  padding: 14px;
+  border-radius: 18px;
+  background: linear-gradient(
+    180deg,
+    var(--panel-2, #f8fafc),
+    rgba(255, 255, 255, 0.92)
+  );
+  border: 1.5px solid var(--line, #d8dee9);
+  min-width: 0;
+}
+.csc-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.csc-logo {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  background: var(--primary, #378add);
+  color: #fff;
+  font-size: 24px;
+  font-weight: 900;
+  flex: 0 0 auto;
+}
+.csc-rows {
+  display: grid;
+  gap: 8px;
+}
+.csc-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line, #d8dee9);
+  min-width: 0;
+}
+.sunat-head-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+.sunat-summary-card {
+  display: grid;
+  gap: 10px;
+}
+@media (max-width: 1180px) {
+  .series-compact-grid {
+    grid-template-columns: 1fr;
+  }
+  .series-pair {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 860px) {
+  .company-status-card {
+    padding: 12px;
+  }
+  .csc-header {
+    align-items: flex-start;
+  }
+  .csc-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .settings-tabs {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+.sunat-action-row {
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+.sunat-data-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.sunat-shell .ux-tab-groups {
+  margin: 10px 0 0;
+  position: relative;
+  top: auto;
+}
+@media (max-width: 720px) {
+  .sunat-data-grid {
+    grid-template-columns: 1fr;
+  }
+  .sunat-head-meta {
+    justify-content: flex-start;
+  }
+}
+/* ══ TICKET PREVIEW WIDGET ══ */
+.ticket-preview-wrap {
+  background: #e5e7eb;
+  border-radius: 14px;
+  padding: 20px;
+  display: flex;
+  justify-content: center;
+  min-height: 300px;
+}
+.ticket-preview-frame {
+  background: #fff;
+  border: 1px solid #ccc;
+  padding: 10px 8px;
+  font-family: "Courier New", Courier, monospace;
+  font-size: 11px;
+  line-height: 1.4;
+  box-shadow: 2px 4px 12px rgba(0, 0, 0, 0.18);
+  transition: width 0.3s ease;
+}
+.tp-center {
+  text-align: center;
+}
+.tp-big {
+  font-size: 14px;
+  font-weight: 900;
+}
+.tp-medium {
+  font-size: 12px;
+  font-weight: 700;
+}
+.tp-small {
+  font-size: 9px;
+  color: #555;
+}
+.tp-line {
+  border: none;
+  border-top: 1px dashed #333;
+  margin: 5px 0;
+}
+.tp-badge {
+  display: inline-block;
+  border: 1px solid #111;
+  padding: 1px 6px;
+  font-weight: 800;
+  font-size: 9px;
+  letter-spacing: 0.5px;
+}
+.tp-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.tp-total {
+  font-weight: 900;
+  font-size: 13px;
+  border-top: 2px solid #111;
+  padding-top: 2px;
+  margin-top: 2px;
+}
+.tp-item {
+  margin: 3px 0;
+}
+.tp-th-row {
+  display: flex;
+  justify-content: space-between;
+  font-weight: 700;
+  font-size: 9px;
+  border-bottom: 1px solid #ccc;
+  padding-bottom: 2px;
+  margin-bottom: 3px;
+}
+/* ══════════════════════════════════════════════
+   MULTI-EMPRESA — Company switcher + management
+══════════════════════════════════════════════ */
+/* El selector de empresa (y el de sucursal) de la barra superior usa las
+   clases `tb-*` del bloque «Barra superior». `.company-pill`,
+   `.company-pill-ruc` y `.company-dropdown-item` siguen en el JSX solo como
+   ganchos de las pruebas E2E: no llevan estilo propio. */
+/* ── Company Status Card (settings panel) ── */
+.company-status-card {
+  border: 2px solid var(--line, #d8dee9);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.csc-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  background: var(--primary, #378add);
+  color: #fff;
+}
+.csc-logo {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  font-weight: 900;
+  color: #fff;
+  flex-shrink: 0;
+}
+.csc-rows {
+  padding: 8px 0;
+}
+.csc-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 16px;
+  gap: 8px;
+  border-bottom: 1px solid var(--line, #d8dee9);
+}
+.csc-row:last-child {
+  border: none;
+}
+/* ── Company Management Cards ── */
+.company-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+.company-mgmt-card {
+  border: 2px solid var(--line, #d8dee9);
+  border-radius: 14px;
+  overflow: hidden;
+  transition:
+    border-color 0.14s,
+    box-shadow 0.14s;
+}
+.company-mgmt-card.active {
+  border-color: var(--primary, #378add);
+  box-shadow: 0 0 0 3px rgba(55, 138, 221, 0.15);
+}
+.cmc-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  background: var(--panel-2, #f8fafc);
+  border-bottom: 1px solid var(--line, #d8dee9);
+}
+.cmc-logo {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: var(--primary, #378add);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  font-weight: 900;
+  flex-shrink: 0;
+}
+.cmc-info {
+  flex: 1;
+}
+.cmc-body {
+  padding: 8px 14px;
+}
+.cmc-actions {
+  display: flex;
+  gap: 6px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--line, #d8dee9);
+  background: var(--panel, #fff);
+}
+/* ── Certificado digital ── */
+.cert-loaded-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #eff6ff;
+  border: 2px solid #bfdbfe;
+}
+.cert-icon {
+  font-size: 28px;
+}
+.cert-upload-zone {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: 2.5px dashed var(--line, #d8dee9);
+  border-radius: 14px;
+  padding: 28px;
+  text-align: center;
+  cursor: pointer;
+  transition:
+    border-color 0.14s,
+    background 0.14s;
+  background: var(--panel-2, #f8fafc);
+}
+.cert-upload-zone:hover,
+.cert-upload-zone.dragging {
+  border-color: var(--primary, #378add);
+  background: #eff6ff;
+}
+.cert-upload-icon {
+  font-size: 36px;
+  margin-bottom: 8px;
+}
+.settings-ref-card.recom {
+  border-color: #86efac;
+  background: #f0fdf4;
+}
+/* ══════════════════════════════════════════════
+   TICKETERA ESC/POS v63 — Configuración hardware
+══════════════════════════════════════════════ */
+.escpos-cfg-root {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.escpos-status-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-radius: var(--radius-sm);
+  border: 1.5px solid var(--line);
+  background: var(--panel-2);
+}
+.escpos-status-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  transition: background 0.2s;
+}
+.escpos-status-dot.connected {
+  background: var(--success);
+  box-shadow: 0 0 0 3px rgba(4, 120, 87, 0.2);
+}
+.escpos-status-dot.disconnected {
+  background: var(--muted-2);
+}
+.escpos-status-dot.error {
+  background: var(--danger);
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.2);
+}
+.escpos-status-label {
+  font-size: 13px;
+  font-weight: 700;
+}
+.escpos-status-sub {
+  font-size: 11px;
+  color: var(--muted);
+}
+.escpos-methods-tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.escpos-method-tab {
+  padding: 8px 14px;
+  border: 2px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  font-family: var(--font);
+  transition:
+    border-color 0.13s,
+    color 0.13s,
+    background 0.13s;
+}
+.escpos-info-box {
+  padding: 12px 14px;
+  border: 1.5px solid var(--info-border);
+  border-radius: var(--radius-sm);
+  background: var(--info-bg);
+  font-size: 12px;
+  color: var(--text-2);
+  line-height: 1.6;
+}
+.escpos-test-result {
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  border: 1.5px solid;
+  font-size: 12px;
+  font-weight: 700;
+}
+/* ── Acciones ticketera inline ── */
+.escpos-action-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+/* ── Config ticketera avanzada (dentro del panel) ── */
+.escpos-advanced-section {
+  margin-top: 4px;
+}
+.escpos-advanced-section summary {
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  padding: 6px 0;
+}
+/* Modo operativo simple/detallado de inventario */
+.settings-mode-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.operation-mode-card {
+  text-align: left;
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  border-radius: 18px;
+  padding: 16px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  transition: 0.18s ease;
+  min-height: 165px;
+}
+.operation-mode-card:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-sm);
+}
+.operation-mode-card.active {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 14%, transparent);
+}
+.operation-mode-card .mode-icon {
+  font-size: 26px;
+  line-height: 1;
+}
+.operation-mode-card em {
+  color: var(--primary);
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 700;
+}
+.operation-flow-card {
+  margin-top: 12px;
+  border: 1.5px dashed #ffd591;
+  background: #fffaf0;
+  border-radius: 16px;
+  padding: 14px;
+}
+@media (max-width: 760px) {
+  .settings-mode-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.settings-ref-card,
+.company-status-card,
+.operation-flow-card {
+  border-radius: var(--ux-card-radius) !important;
+  box-shadow: 0 3px 12px rgba(15, 23, 42, 0.045) !important;
+}
+.settings-ref-card,
+.company-status-card,
+.operation-flow-card {
+  padding: 10px 12px !important;
+}
+.shortcut-pills span {
+  font-size: 9.5px !important;
+  letter-spacing: 0.045em !important;
+}
+.settings-tabs {
+  padding: 5px !important;
+  margin: 7px 0 9px !important;
+  border-radius: 13px !important;
+  gap: 5px !important;
+}
+.shortcut-row {
+  padding: 7px 8px !important;
+  border-radius: 10px !important;
+}
+/* Guías de flujo: visibles pero no dominantes. */
+.operation-flow-card {
+  padding: 9px 11px !important;
+  margin: 7px 0 9px !important;
+  border-radius: 13px !important;
+  gap: 8px !important;
+}
+/* Configuración: opciones grandes convertidas en tarjetas compactas. */
+.settings-mode-grid {
+  gap: 8px !important;
+}
+.operation-mode-card {
+  min-height: 104px !important;
+  padding: 10px 11px !important;
+  border-radius: 13px !important;
+  gap: 4px !important;
+}
+.operation-mode-card .mode-icon {
+  font-size: 20px !important;
+}
+.operation-mode-card small,
+.operation-mode-card em {
+  font-size: 11px !important;
+  line-height: 1.3 !important;
+}
+.settings-ref-cards {
+  gap: 8px !important;
+}
+.settings-ref-card p {
+  font-size: 11px !important;
+}
+.company-status-card .csc-row {
+  padding: 5px 0 !important;
+}
+.settings-cron-statuses {
+  grid-template-columns: minmax(0, 1fr);
+}
+.settings-cron-status-option {
+  min-width: 0;
+}
+.settings-cron-status-option span {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: normal;
+  word-break: normal;
+  white-space: normal;
+}

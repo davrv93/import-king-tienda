@@ -1,0 +1,709 @@
+import './styles.css';
+import { api, BASE, img, soles, slugify, esc } from './api.js';
+import { revelar, partir, alScroll, rodarCodigo, transicion, QUIETO } from './anim.js';
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Tienda web de Import King. Sin framework: cada vista es una función que
+// devuelve HTML y, si hace falta, engancha su comportamiento después de
+// pintarse. El estado que sobrevive a la recarga (bolsa y «mis pedidos») vive
+// en localStorage del propio navegador del cliente.
+// ═══════════════════════════════════════════════════════════════════════════
+
+const app = document.getElementById('app');
+let tienda = null;            // GET /public/tienda
+const GENEROS = { mujer: 'Para ella', hombre: 'Para él', unisex: 'Unisex' };
+
+// ── Almacenamiento local (nunca rompe si el navegador lo bloquea) ───────────
+const leer = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+const guardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* modo privado */ } };
+
+// ── Bolsa ───────────────────────────────────────────────────────────────────
+const bolsa = {
+  items: leer('ik_bolsa_v1', []),
+  cuenta() { return this.items.reduce((a, i) => a + i.q, 0); },
+  total() { return this.items.reduce((a, i) => a + i.q * i.precio, 0); },
+  poner(p, q = 1) {
+    const ya = this.items.find((i) => i.id === p.id);
+    if (ya) ya.q = Math.min(20, ya.q + q);
+    else this.items.push({ id: p.id, nombre: p.nombre, marca: p.marca, precio: p.oferta ?? p.precio, img: p.img, q });
+    this.cambio();
+  },
+  fijar(id, q) {
+    this.items = q <= 0 ? this.items.filter((i) => i.id !== id) : this.items.map((i) => (i.id === id ? { ...i, q: Math.min(20, q) } : i));
+    this.cambio();
+  },
+  vaciar() { this.items = []; this.cambio(); },
+  cambio() {
+    guardar('ik_bolsa_v1', this.items);
+    const n = this.cuenta();
+    document.querySelectorAll('[data-cuenta]').forEach((e) => {
+      e.textContent = n || '';
+      e.classList.toggle('on', n > 0);
+      e.classList.remove('salto'); void e.offsetWidth; e.classList.add('salto');
+    });
+    pintarBolsa();
+  },
+};
+
+// ── Router (History API bajo BASE) ──────────────────────────────────────────
+const ruta = () => {
+  const p = location.pathname.startsWith(BASE) ? location.pathname.slice(BASE.length - 1) : location.pathname;
+  return { path: p.replace(/\/+$/, '') || '/', q: new URLSearchParams(location.search) };
+};
+export function ir(href, { reemplazar = false } = {}) {
+  const url = href.startsWith(BASE) ? href : BASE + href.replace(/^\//, '');
+  if (reemplazar) history.replaceState({}, '', url); else history.pushState({}, '', url);
+  return render(true);
+}
+addEventListener('popstate', () => render(true));
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('a[href]');
+  if (!a || a.target || e.metaKey || e.ctrlKey || e.shiftKey || a.hasAttribute('download')) return;
+  const href = a.getAttribute('href');
+  if (!href.startsWith(BASE) || href.startsWith(`${BASE}api/`)) return;
+  e.preventDefault();
+  cerrarBolsa();
+  ir(href);
+});
+const L = (p) => BASE + String(p).replace(/^\//, '');
+
+// ── Armazón ─────────────────────────────────────────────────────────────────
+function armazon() {
+  app.innerHTML = `
+    <header class="top" id="top">
+      <nav class="top-izq" aria-label="Principal">
+        <a href="${L('coleccion')}">Colección</a>
+        <a href="${L('coleccion?genero=mujer')}" class="sm-oculto">Ella</a>
+        <a href="${L('coleccion?genero=hombre')}" class="sm-oculto">Él</a>
+      </nav>
+      <a class="marca" href="${BASE}" aria-label="Inicio">${esc(nombreMarca())}</a>
+      <div class="top-der">
+        <a href="${L('pedidos')}" class="sm-oculto">Mis pedidos</a>
+        <button class="icono" type="button" data-buscar aria-label="Buscar">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="1.4"/></svg>
+        </button>
+        <button class="icono bolsa-btn" type="button" data-abrir-bolsa aria-label="Bolsa">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 8h14l-1.2 12H6.2L5 8Z" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
+          <span class="cuenta" data-cuenta></span>
+        </button>
+      </div>
+    </header>
+    <main id="main" tabindex="-1"></main>
+    <footer class="pie" id="pie"></footer>
+    <div class="velo" data-cerrar-bolsa hidden></div>
+    <aside class="bolsa" aria-label="Tu bolsa" aria-hidden="true"></aside>
+    <div class="buscador" hidden>
+      <form class="buscador-caja" role="search">
+        <input name="f" type="search" placeholder="Busca un perfume o una marca" autocomplete="off" aria-label="Buscar" />
+        <button type="button" class="icono" data-cerrar-buscar aria-label="Cerrar">✕</button>
+      </form>
+      <div class="buscador-res"></div>
+    </div>`;
+  bolsa.cambio();
+  pintarPie();
+
+  const top = app.querySelector('.top');
+  let ultimo = 0;
+  addEventListener('scroll', () => {
+    const y = scrollY;
+    top.classList.toggle('solido', y > 40);
+    top.classList.toggle('oculto', y > 240 && y > ultimo + 4);
+    if (y < ultimo - 4) top.classList.remove('oculto');
+    ultimo = y;
+  }, { passive: true });
+
+  app.addEventListener('click', (e) => {
+    if (e.target.closest('[data-abrir-bolsa]')) abrirBolsa();
+    if (e.target.closest('[data-cerrar-bolsa]')) cerrarBolsa();
+    if (e.target.closest('[data-buscar]')) abrirBuscador();
+    if (e.target.closest('[data-cerrar-buscar]')) cerrarBuscador();
+  });
+  addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { cerrarBolsa(); cerrarBuscador(); }
+    if (e.key === '/' && !/input|textarea|select/i.test(document.activeElement?.tagName)) { e.preventDefault(); abrirBuscador(); }
+  });
+}
+
+const nombreMarca = () => (tienda?.nombre || 'Import King').toUpperCase();
+
+function pintarPie() {
+  const t = tienda || {};
+  const wa = t.whatsapp ? `https://wa.me/${t.whatsapp}` : null;
+  app.querySelector('#pie').innerHTML = `
+    <div class="pie-marca">${esc(nombreMarca())}</div>
+    <div class="pie-cols">
+      <div><h4>Tienda</h4>
+        <a href="${L('coleccion')}">Colección completa</a>
+        <a href="${L('pedidos')}">Mis pedidos</a>
+        <a href="${L('locales')}">Nuestro local</a>
+      </div>
+      <div><h4>Ayuda</h4>
+        ${wa ? `<a href="${wa}" target="_blank" rel="noopener">WhatsApp</a>` : ''}
+        <a href="${L('legal/devoluciones')}">Cambios y devoluciones</a>
+        <a href="${L('legal/terminos')}">Términos y condiciones</a>
+        <a href="${L('legal/privacidad')}">Privacidad</a>
+      </div>
+      <div><h4>Libro de Reclamaciones</h4>
+        <a class="lr" href="${BASE}api/public/reclamaciones" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 4h11l3 3v13H5z" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8 10h8M8 13h8M8 16h5" stroke="currentColor" stroke-width="1.3"/></svg>
+          Registra tu reclamo
+        </a>
+        <small>Respondemos en un plazo máximo de 15 días hábiles.</small>
+      </div>
+    </div>
+    <div class="pie-legal">
+      ${t.razon ? `<span>${esc(t.razon)}</span>` : ''}
+      ${t.ruc && /^\d{11}$/.test(t.ruc) ? `<span>RUC ${esc(t.ruc)}</span>` : ''}
+      ${t.direccion ? `<span>${esc(t.direccion)}</span>` : ''}
+      <span>© ${new Date().getFullYear()}</span>
+    </div>`;
+}
+
+// ── Tarjeta de producto ─────────────────────────────────────────────────────
+function tarjeta(p, i = 0) {
+  const href = L(`p/${p.id}-${slugify(p.nombre)}`);
+  const agotado = p.stock <= 0;
+  const detalle = [p.conc, p.ml ? `${p.ml} ml` : ''].filter(Boolean).join(' · ');
+  return `
+    <article class="card${agotado ? ' agotado' : ''}" data-rv style="--i:${i % 8}">
+      <a href="${href}" class="card-foto" aria-label="${esc(p.nombre)}">
+        ${p.img ? `<img src="${img(p.img)}" alt="" loading="lazy" decoding="async" style="view-transition-name:pf-${p.id}" />` : `<span class="sin-foto">${esc((p.marca || p.nombre).slice(0, 1))}</span>`}
+        ${p.oferta ? '<span class="sello">Oferta</span>' : agotado ? '<span class="sello gris">Agotado</span>' : ''}
+      </a>
+      <div class="card-txt">
+        ${p.marca ? `<span class="eyebrow">${esc(p.marca)}</span>` : ''}
+        <a href="${href}" class="card-nombre">${esc(p.nombre)}</a>
+        ${detalle ? `<span class="card-det">${esc(detalle)}</span>` : ''}
+        <span class="card-precio">${p.oferta ? `<s>${soles(p.precio)}</s> ${soles(p.oferta)}` : soles(p.precio)}</span>
+      </div>
+      ${agotado ? '' : `<button class="card-mas" type="button" data-poner="${p.id}" aria-label="Añadir ${esc(p.nombre)} a la bolsa">+</button>`}
+    </article>`;
+}
+const catalogoVisto = new Map();  // id → producto, para «añadir» desde una tarjeta
+const recordar = (lista) => lista.forEach((p) => catalogoVisto.set(p.id, p));
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-poner]');
+  if (!b) return;
+  const p = catalogoVisto.get(Number(b.dataset.poner));
+  if (!p) return;
+  bolsa.poner(p);
+  volarABolsa(b.closest('.card')?.querySelector('img'));
+  avisar(`${p.nombre} está en tu bolsa`, { accion: 'Ver bolsa', fn: abrirBolsa });
+});
+
+function volarABolsa(origen) {
+  const destino = document.querySelector('.bolsa-btn');
+  if (QUIETO || !origen || !destino) return;
+  const a = origen.getBoundingClientRect(); const b = destino.getBoundingClientRect();
+  const c = origen.cloneNode();
+  c.className = 'vuelo';
+  Object.assign(c.style, { left: `${a.left}px`, top: `${a.top}px`, width: `${a.width}px`, height: `${a.height}px`, viewTransitionName: 'none' });
+  document.body.appendChild(c);
+  c.animate([
+    { transform: 'translate(0,0) scale(1)', opacity: 1 },
+    { transform: `translate(${b.left + b.width / 2 - a.left - a.width / 2}px, ${b.top + b.height / 2 - a.top - a.height / 2}px) scale(.08)`, opacity: 0.4 },
+  ], { duration: 720, easing: 'cubic-bezier(.6,0,.2,1)' }).finished.then(() => c.remove());
+}
+
+// ── Aviso breve ─────────────────────────────────────────────────────────────
+function avisar(texto, { accion, fn } = {}) {
+  document.querySelector('.aviso')?.remove();
+  const el = document.createElement('div');
+  el.className = 'aviso'; el.setAttribute('role', 'status');
+  el.innerHTML = `<span>${esc(texto)}</span>${accion ? `<button type="button">${esc(accion)}</button>` : ''}`;
+  if (accion) el.querySelector('button').onclick = () => { el.remove(); fn(); };
+  document.body.appendChild(el);
+  requestAnimationFrame(() => el.classList.add('in'));
+  setTimeout(() => { el.classList.remove('in'); setTimeout(() => el.remove(), 400); }, 3200);
+}
+
+// ── Panel de la bolsa ───────────────────────────────────────────────────────
+function pintarBolsa() {
+  const el = app.querySelector('.bolsa');
+  if (!el) return;
+  const items = bolsa.items;
+  el.innerHTML = `
+    <div class="bolsa-cab"><h2>Tu bolsa</h2><button class="icono" type="button" data-cerrar-bolsa aria-label="Cerrar">✕</button></div>
+    ${items.length ? `
+      <ul class="bolsa-lista">
+        ${items.map((i) => `
+          <li>
+            ${i.img ? `<img src="${img(i.img)}" alt="" />` : '<span class="sin-foto"></span>'}
+            <div><span class="eyebrow">${esc(i.marca || '')}</span><b>${esc(i.nombre)}</b><span>${soles(i.precio)}</span></div>
+            <div class="paso" role="group" aria-label="Cantidad">
+              <button type="button" data-q="${i.id}" data-d="-1" aria-label="Quitar uno">−</button><span>${i.q}</span><button type="button" data-q="${i.id}" data-d="1" aria-label="Añadir uno">+</button>
+            </div>
+          </li>`).join('')}
+      </ul>
+      <div class="bolsa-pie">
+        <div class="fila-total"><span>Total</span><b>${soles(bolsa.total())}</b></div>
+        <a class="btn negro ancho" href="${L('pedido')}">Finalizar pedido</a>
+        <small>Recibirás tu número de orden al confirmar.</small>
+      </div>` : `
+      <div class="bolsa-vacia"><p>Tu bolsa está vacía.</p><a class="btn" href="${L('coleccion')}">Ver la colección</a></div>`}`;
+  el.querySelectorAll('[data-q]').forEach((b) => (b.onclick = () => {
+    const it = bolsa.items.find((x) => x.id === Number(b.dataset.q));
+    if (it) bolsa.fijar(it.id, it.q + Number(b.dataset.d));
+  }));
+}
+function abrirBolsa() {
+  pintarBolsa();
+  app.querySelector('.velo').hidden = false;
+  requestAnimationFrame(() => { document.body.classList.add('bolsa-abierta'); app.querySelector('.bolsa').setAttribute('aria-hidden', 'false'); });
+}
+function cerrarBolsa() {
+  if (!document.body.classList.contains('bolsa-abierta')) return;
+  document.body.classList.remove('bolsa-abierta');
+  app.querySelector('.bolsa')?.setAttribute('aria-hidden', 'true');
+  setTimeout(() => { const v = app.querySelector('.velo'); if (v) v.hidden = true; }, 450);
+}
+
+// ── Buscador ────────────────────────────────────────────────────────────────
+let tBusca = null;
+function abrirBuscador() {
+  const b = app.querySelector('.buscador'); b.hidden = false;
+  requestAnimationFrame(() => b.classList.add('in'));
+  const inp = b.querySelector('input'); inp.value = ''; inp.focus();
+  b.querySelector('.buscador-res').innerHTML = '';
+  inp.oninput = () => { clearTimeout(tBusca); tBusca = setTimeout(() => buscar(inp.value), 220); };
+  b.querySelector('form').onsubmit = (e) => { e.preventDefault(); cerrarBuscador(); ir(`coleccion?f=${encodeURIComponent(inp.value)}`); };
+}
+function cerrarBuscador() {
+  const b = app.querySelector('.buscador'); if (!b || b.hidden) return;
+  b.classList.remove('in'); setTimeout(() => (b.hidden = true), 300);
+}
+async function buscar(f) {
+  const res = app.querySelector('.buscador-res');
+  if (f.trim().length < 2) { res.innerHTML = ''; return; }
+  try {
+    const r = await api.productos({ f });
+    recordar(r.items);
+    res.innerHTML = r.items.length
+      ? r.items.slice(0, 6).map((p) => `<a href="${L(`p/${p.id}-${slugify(p.nombre)}`)}" data-cerrar-buscar>${p.img ? `<img src="${img(p.img)}" alt="" />` : ''}<span><small>${esc(p.marca)}</small>${esc(p.nombre)}</span><b>${soles(p.oferta ?? p.precio)}</b></a>`).join('')
+      : `<p class="nada">Nada con «${esc(f)}». Prueba con la marca o una sola palabra.</p>`;
+  } catch { res.innerHTML = '<p class="nada">No pudimos buscar ahora.</p>'; }
+}
+
+// ═══════════════════════════ VISTAS ═════════════════════════════════════════
+
+async function vInicio(main) {
+  const [dest, nuevos] = await Promise.all([
+    api.productos({ destacados: 1 }).catch(() => ({ items: [] })),
+    api.productos({ orden: 'nuevos' }),
+  ]);
+  const todos = nuevos.items;
+  recordar(todos); recordar(dest.items);
+  // Estrella de la portada: el primer destacado; si no hay, el más caro con foto.
+  const conFoto = todos.filter((p) => p.img && p.stock > 0);
+  const estrellas = (dest.items.filter((p) => p.img).length ? dest.items.filter((p) => p.img) : [...conFoto].sort((a, b) => b.precio - a.precio)).slice(0, 3);
+  const heroe = estrellas[0];
+  const lineas = [...new Set(todos.map((p) => (p.nombre.match(/^(Club de Nuit|Odyssey|[A-Z][a-z]+)/) || [])[0]).filter(Boolean))];
+  const generos = await Promise.all(Object.keys(GENEROS).map((g) => api.productos({ genero: g }).then((r) => ({ g, r })).catch(() => null)));
+  const conGenero = generos.filter((x) => x && x.r.total > 0);
+  const titulo = tienda.titulo || 'El arte de la fragancia';
+  const bajada = tienda.bajada || 'Perfumes originales. Elige, pide y recibe tu número de orden al instante.';
+
+  main.innerHTML = `
+    <section class="heroe" data-heroe>
+      <div class="heroe-txt">
+        <span class="eyebrow" data-rv>${esc(tienda.total)} fragancias · ${esc((tienda.marcas || []).join(' · ') || 'Originales')}</span>
+        <h1 class="titular gigante">${partir(titulo)}</h1>
+        <p class="bajada" data-rv>${esc(bajada)}</p>
+        <div class="heroe-cta" data-rv><a class="btn negro" href="${L('coleccion')}">Descubrir la colección</a>${heroe ? `<a class="btn linea" href="${L(`p/${heroe.id}-${slugify(heroe.nombre)}`)}" aria-label="Ver ${esc(heroe.nombre)}">Ver el destacado</a>` : ''}</div>
+      </div>
+      ${heroe ? `<div class="heroe-frasco"><div class="halo"></div><img src="${img(heroe.img)}" alt="${esc(heroe.nombre)}" fetchpriority="high" /></div>` : ''}
+      <div class="heroe-baja" aria-hidden="true"><span></span></div>
+    </section>
+
+    ${lineas.length ? `<div class="cinta" aria-hidden="true"><div>${Array(4).fill(lineas.map((l) => `<span>${esc(l)}</span>`).join('<i>✦</i>')).join('<i>✦</i>')}</div></div>` : ''}
+
+    ${conGenero.length ? `
+    <section class="sec">
+      <div class="sec-cab"><span class="eyebrow" data-rv>Elige por estilo</span><h2 class="titular">${partir('Para cada piel, una firma')}</h2></div>
+      <div class="generos" data-rv-grupo>
+        ${conGenero.map(({ g, r }) => {
+          const p = r.items.find((x) => x.img) || r.items[0]; recordar(r.items);
+          return `<a class="genero" data-rv href="${L(`coleccion?genero=${g}`)}">
+            ${p?.img ? `<img src="${img(p.img)}" alt="" loading="lazy" />` : ''}
+            <span class="genero-txt"><b>${GENEROS[g]}</b><small>${r.total} perfume${r.total === 1 ? '' : 's'}</small></span>
+          </a>`;
+        }).join('')}
+      </div>
+    </section>` : ''}
+
+    ${estrellas.length > 1 ? `
+    <section class="relato" style="--n:${estrellas.length}" data-relato>
+      <div class="relato-pega">
+        <div class="relato-num"><span data-relato-i>01</span> / ${String(estrellas.length).padStart(2, '0')}</div>
+        ${estrellas.map((p, i) => `
+          <article class="relato-item${i === 0 ? ' on' : ''}" data-relato-item>
+            <div class="relato-foto"><div class="relato-disco"><img src="${img(p.img)}" alt="" loading="lazy" /></div></div>
+            <div class="relato-txt">
+              <span class="eyebrow">${esc(p.marca || 'Selección')}</span>
+              <h3>${esc(p.nombre)}</h3>
+              <p>${esc([p.conc, p.ml ? `${p.ml} ml` : '', p.familia].filter(Boolean).join(' · '))}</p>
+              <div class="relato-cta"><b>${soles(p.oferta ?? p.precio)}</b><a class="btn linea claro" href="${L(`p/${p.id}-${slugify(p.nombre)}`)}">Ver perfume</a></div>
+            </div>
+          </article>`).join('')}
+      </div>
+    </section>` : ''}
+
+    <section class="sec">
+      <div class="sec-cab fila"><div><span class="eyebrow" data-rv>Recién llegados</span><h2 class="titular">${partir('Novedades')}</h2></div><a class="enlace" href="${L('coleccion?orden=nuevos')}" data-rv>Ver todo →</a></div>
+      <div class="grilla" data-rv-grupo>${todos.slice(0, 8).map(tarjeta).join('')}</div>
+    </section>
+
+    <section class="cita" data-cita>
+      <p class="titular">${partir('Un perfume no se elige. Te elige a ti.')}</p>
+    </section>
+
+    <section class="sec info-local">
+      ${bloqueLocal()}
+    </section>`;
+
+  // Portada: el frasco sube, gira apenas y crece; el titular se aleja.
+  const h = main.querySelector('[data-heroe]');
+  alScroll(h, (p) => h.style.setProperty('--p', p.toFixed(4)), { pegado: true });
+  // Relato pegado: el scroll elige qué perfume se ve.
+  const rel = main.querySelector('[data-relato]');
+  if (rel) {
+    const items = [...rel.querySelectorAll('[data-relato-item]')];
+    const num = rel.querySelector('[data-relato-i]');
+    alScroll(rel, (p) => {
+      const i = Math.min(items.length - 1, Math.floor(p * items.length));
+      rel.style.setProperty('--p', p.toFixed(4));
+      items.forEach((el, j) => el.classList.toggle('on', j === i));
+      num.textContent = String(i + 1).padStart(2, '0');
+    }, { pegado: true });
+  }
+  const cita = main.querySelector('[data-cita]');
+  alScroll(cita, (p) => cita.style.setProperty('--p', p.toFixed(4)));
+}
+
+function bloqueLocal() {
+  const t = tienda;
+  const wa = t.whatsapp ? `https://wa.me/${t.whatsapp}` : null;
+  const datos = [
+    t.direccion && ['Dirección', esc([t.direccion, t.distrito].filter(Boolean).join(', '))],
+    t.horario && ['Horario', esc(t.horario)],
+    t.delivery && ['Delivery', esc(t.delivery)],
+    wa && ['WhatsApp', `<a href="${wa}" target="_blank" rel="noopener">+${esc(t.whatsapp)}</a>`],
+  ].filter(Boolean);
+  if (!datos.length) return '';
+  return `
+    <div class="sec-cab"><span class="eyebrow" data-rv>Visítanos</span><h2 class="titular">${partir('Nuestro local')}</h2></div>
+    <dl class="datos" data-rv-grupo>${datos.map(([k, v]) => `<div data-rv><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
+}
+
+async function vColeccion(main, q) {
+  const filtros = { f: q.get('f') || '', genero: q.get('genero') || '', familia: q.get('familia') || '', marca: q.get('marca') || '', orden: q.get('orden') || '' };
+  const pagina = Number(q.get('page') || 1);
+  const r = await api.productos({ ...filtros, page: pagina });
+  recordar(r.items);
+  const titulo = filtros.genero ? GENEROS[filtros.genero] : filtros.f ? `«${filtros.f}»` : 'La colección';
+  const chip = (k, v, label) => {
+    const on = filtros[k] === v;
+    const nq = new URLSearchParams({ ...filtros, [k]: on ? '' : v });
+    [...nq.keys()].forEach((x) => !nq.get(x) && nq.delete(x));
+    return `<a class="chip${on ? ' on' : ''}" href="${L(`coleccion${nq.toString() ? `?${nq}` : ''}`)}">${esc(label)}</a>`;
+  };
+  const paginas = Math.ceil(r.total / r.por_pagina);
+  const urlPag = (n) => { const nq = new URLSearchParams(location.search); nq.set('page', n); return L(`coleccion?${nq}`); };
+
+  main.innerHTML = `
+    <section class="sec coleccion">
+      <div class="sec-cab"><span class="eyebrow" data-rv>${r.total} perfume${r.total === 1 ? '' : 's'}</span><h1 class="titular grande">${partir(titulo)}</h1></div>
+      <div class="filtros" data-rv>
+        <div class="chips">${Object.entries(GENEROS).map(([g, l]) => chip('genero', g, l)).join('')}</div>
+        ${(tienda.familias || []).length ? `<div class="chips">${tienda.familias.map((f) => chip('familia', f, f)).join('')}</div>` : ''}
+        ${(tienda.marcas || []).length > 1 ? `<div class="chips">${tienda.marcas.map((m) => chip('marca', m, m)).join('')}</div>` : ''}
+        <label class="ordenar">Ordenar
+          <select data-orden>
+            <option value="">Nombre</option>
+            <option value="nuevos"${filtros.orden === 'nuevos' ? ' selected' : ''}>Novedades</option>
+            <option value="precio_asc"${filtros.orden === 'precio_asc' ? ' selected' : ''}>Precio: menor a mayor</option>
+            <option value="precio_desc"${filtros.orden === 'precio_desc' ? ' selected' : ''}>Precio: mayor a menor</option>
+          </select>
+        </label>
+      </div>
+      ${r.items.length ? `<div class="grilla" data-rv-grupo>${r.items.map(tarjeta).join('')}</div>` : `
+        <div class="vacio"><p>No hay perfumes con esos filtros.</p><a class="btn" href="${L('coleccion')}">Quitar filtros</a></div>`}
+      ${paginas > 1 ? `<nav class="paginas" aria-label="Páginas">${Array.from({ length: paginas }, (_, i) => `<a href="${urlPag(i + 1)}" class="${i + 1 === pagina ? 'on' : ''}">${i + 1}</a>`).join('')}</nav>` : ''}
+    </section>`;
+  main.querySelector('[data-orden]').onchange = (e) => {
+    const nq = new URLSearchParams({ ...filtros, orden: e.target.value });
+    [...nq.keys()].forEach((x) => !nq.get(x) && nq.delete(x));
+    ir(`coleccion${nq.toString() ? `?${nq}` : ''}`, { reemplazar: true });
+  };
+}
+
+async function vProducto(main, id) {
+  const p = await api.producto(id);
+  recordar([p, ...(p.relacionados || [])]);
+  document.title = `${p.nombre} · ${tienda.nombre || 'Import King'}`;
+  const notas = Object.entries({ Salida: p.notas.salida, Corazón: p.notas.corazon, Fondo: p.notas.fondo }).filter(([, v]) => v);
+  const detalle = [p.conc, p.ml ? `${p.ml} ml` : '', GENEROS[p.genero] || '', p.familia].filter(Boolean);
+  let q = 1;
+  main.innerHTML = `
+    <section class="ficha">
+      <div class="ficha-foto">
+        ${p.img ? `<img src="${img(p.img)}" alt="${esc(p.nombre)}" style="view-transition-name:pf-${p.id}" />` : `<span class="sin-foto grande">${esc((p.marca || p.nombre).slice(0, 1))}</span>`}
+      </div>
+      <div class="ficha-txt">
+        <a class="volver" href="${L('coleccion')}">← Colección</a>
+        ${p.marca ? `<span class="eyebrow" data-rv>${esc(p.marca)}</span>` : ''}
+        <h1 class="titular grande">${partir(p.nombre)}</h1>
+        ${detalle.length ? `<p class="ficha-det" data-rv>${detalle.map(esc).join(' <i>·</i> ')}</p>` : ''}
+        <div class="ficha-precio" data-rv>${p.oferta ? `<s>${soles(p.precio)}</s> ` : ''}<b>${soles(p.oferta ?? p.precio)}</b></div>
+        ${p.descripcion ? `<p class="ficha-desc" data-rv>${esc(p.descripcion)}</p>` : ''}
+        ${p.stock > 0 ? `
+          <div class="ficha-compra" data-rv>
+            <div class="paso grande" role="group" aria-label="Cantidad"><button type="button" data-d="-1" aria-label="Menos">−</button><span data-q>1</span><button type="button" data-d="1" aria-label="Más">+</button></div>
+            <button class="btn negro ancho" type="button" data-anadir>Añadir a la bolsa</button>
+          </div>
+          <small class="stock-txt" data-rv>${p.stock <= 3 ? `Quedan ${p.stock}` : 'Disponible'} · Recojo en tienda o delivery</small>`
+        : '<div class="agotado-txt" data-rv>Agotado por ahora. Escríbenos y te avisamos cuando vuelva.</div>'}
+        ${notas.length ? `
+          <div class="piramide" data-rv-grupo>
+            <h2 class="eyebrow">Pirámide olfativa</h2>
+            ${notas.map(([k, v]) => `<div class="nota" data-rv><span>${k}</span><b>${esc(v)}</b></div>`).join('')}
+          </div>` : ''}
+      </div>
+    </section>
+    ${p.relacionados?.length ? `
+    <section class="sec">
+      <div class="sec-cab"><span class="eyebrow" data-rv>También te puede gustar</span></div>
+      <div class="grilla" data-rv-grupo>${p.relacionados.map(tarjeta).join('')}</div>
+    </section>` : ''}`;
+  const span = main.querySelector('[data-q]');
+  main.querySelectorAll('.ficha-compra [data-d]').forEach((b) => (b.onclick = () => {
+    q = Math.max(1, Math.min(Math.min(20, p.stock), q + Number(b.dataset.d)));
+    span.textContent = q;
+  }));
+  main.querySelector('[data-anadir]')?.addEventListener('click', () => {
+    bolsa.poner(p, q);
+    volarABolsa(main.querySelector('.ficha-foto img'));
+    avisar(`${p.nombre} está en tu bolsa`, { accion: 'Ver bolsa', fn: abrirBolsa });
+  });
+}
+
+function vPedido(main) {
+  if (!bolsa.items.length) {
+    main.innerHTML = `<section class="sec angosta"><h1 class="titular grande">${partir('Tu bolsa está vacía')}</h1><a class="btn negro" href="${L('coleccion')}">Ver la colección</a></section>`;
+    return;
+  }
+  const previo = leer('ik_cliente_v1', {});
+  main.innerHTML = `
+    <section class="sec checkout">
+      <div class="sec-cab"><span class="eyebrow" data-rv>Último paso</span><h1 class="titular grande">${partir('Tu pedido')}</h1></div>
+      <form class="co" novalidate>
+        <input type="text" name="web" tabindex="-1" autocomplete="off" class="trampa" aria-hidden="true" />
+        <div class="co-form">
+          <fieldset data-rv><legend>Tus datos</legend>
+            <label>Nombre y apellido<input name="nombre" autocomplete="name" required value="${esc(previo.nombre || '')}" /></label>
+            <label>Celular<input name="telefono" inputmode="tel" autocomplete="tel" placeholder="9XX XXX XXX" required value="${esc(previo.telefono || '')}" /></label>
+            <label>Correo <small>opcional</small><input name="email" type="email" autocomplete="email" value="${esc(previo.email || '')}" /></label>
+          </fieldset>
+          <fieldset data-rv><legend>Entrega</legend>
+            <div class="seg" role="radiogroup">
+              <label><input type="radio" name="modalidad" value="recojo" checked /><span>Recojo en tienda</span></label>
+              <label><input type="radio" name="modalidad" value="delivery" /><span>Delivery</span></label>
+            </div>
+            <label class="solo-delivery">Dirección de entrega<input name="direccion" autocomplete="street-address" placeholder="Calle, número, distrito y referencia" value="${esc(previo.direccion || '')}" /></label>
+            ${tienda.delivery ? `<small class="solo-delivery">${esc(tienda.delivery)}</small>` : ''}
+          </fieldset>
+          <fieldset data-rv><legend>Comprobante</legend>
+            <div class="seg" role="radiogroup">
+              <label><input type="radio" name="comprobante" value="boleta" checked /><span>Boleta</span></label>
+              <label><input type="radio" name="comprobante" value="factura" /><span>Factura</span></label>
+              <label><input type="radio" name="comprobante" value="nota" /><span>Nota de venta</span></label>
+            </div>
+            <label class="doc-campo"><span data-doc-label>DNI <small>opcional</small></span><input name="doc" inputmode="numeric" maxlength="11" /></label>
+          </fieldset>
+          <fieldset data-rv><legend>Pago</legend>
+            <div class="seg cuatro" role="radiogroup">
+              ${['yape', 'plin', 'transferencia', 'efectivo'].map((m, i) => `<label><input type="radio" name="pago" value="${m}"${i === 0 ? ' checked' : ''} /><span>${m[0].toUpperCase() + m.slice(1)}</span></label>`).join('')}
+            </div>
+            <small>Al confirmar recibes tu número de orden. Pagas por ${tienda.whatsapp ? 'WhatsApp' : 'el medio elegido'} y validamos tu pago para emitir tu comprobante.</small>
+          </fieldset>
+          <label data-rv>Nota para la tienda <small>opcional</small><textarea name="nota" rows="2" maxlength="300"></textarea></label>
+        </div>
+        <aside class="co-resumen" data-rv>
+          <h2>Resumen</h2>
+          <ul>${bolsa.items.map((i) => `<li>${i.img ? `<img src="${img(i.img)}" alt="" />` : ''}<span>${i.q} × ${esc(i.nombre)}</span><b>${soles(i.q * i.precio)}</b></li>`).join('')}</ul>
+          <div class="fila-total"><span>Total</span><b>${soles(bolsa.total())}</b></div>
+          <button class="btn negro ancho" type="submit">Confirmar pedido</button>
+          <p class="co-error" role="alert" hidden></p>
+        </aside>
+      </form>
+    </section>`;
+  const form = main.querySelector('form');
+  const sync = () => {
+    const del = form.modalidad.value === 'delivery';
+    form.querySelectorAll('.solo-delivery').forEach((e) => (e.hidden = !del));
+    const tipo = form.comprobante.value;
+    form.querySelector('.doc-campo').hidden = tipo === 'nota';
+    form.querySelector('[data-doc-label]').innerHTML = tipo === 'factura' ? 'RUC' : 'DNI <small>opcional</small>';
+  };
+  form.addEventListener('change', sync); sync();
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    const fd = new FormData(form);
+    const err = form.querySelector('.co-error'); err.hidden = true;
+    form.querySelectorAll('.mal').forEach((x) => x.classList.remove('mal'));
+    const btn = form.querySelector('[type=submit]'); btn.disabled = true; btn.textContent = 'Confirmando…';
+    const cliente = { nombre: fd.get('nombre'), telefono: fd.get('telefono'), email: fd.get('email'), doc: fd.get('doc') };
+    try {
+      const r = await api.pedido({
+        web: fd.get('web'), cliente, items: bolsa.items.map((i) => ({ id: i.id, q: i.q })),
+        modalidad: fd.get('modalidad'), direccion: fd.get('direccion'), comprobante: fd.get('comprobante'),
+        pago: fd.get('pago'), nota: fd.get('nota'),
+      });
+      guardar('ik_cliente_v1', { nombre: cliente.nombre, telefono: cliente.telefono, email: cliente.email, direccion: fd.get('direccion') });
+      const mios = leer('ik_pedidos_v1', []);
+      mios.unshift({ codigo: r.codigo, firma: r.firma, total: r.total, fecha: new Date().toISOString() });
+      guardar('ik_pedidos_v1', mios.slice(0, 30));
+      sessionStorage.setItem('ik_recien', JSON.stringify(r));
+      bolsa.vaciar();
+      ir(`orden/${r.codigo}?k=${r.firma}`);
+    } catch (ex) {
+      btn.disabled = false; btn.textContent = 'Confirmar pedido';
+      err.hidden = false; err.textContent = ex.message;
+      Object.keys(ex.data?.errores || {}).forEach((k) => form.querySelector(`[name=${k}]`)?.closest('label')?.classList.add('mal'));
+      form.querySelector('.mal input')?.focus();
+    }
+  };
+}
+
+const ETAPAS = ['Recibido', 'Pago por confirmar', 'Pagado', 'En camino', 'Entregado'];
+async function vOrden(main, codigo, firma) {
+  const o = await api.orden(codigo, firma);
+  let recien = null;
+  try { recien = JSON.parse(sessionStorage.getItem('ik_recien') || 'null'); } catch { /* nada */ }
+  if (recien?.codigo !== o.codigo) recien = null;
+  sessionStorage.removeItem('ik_recien');
+  const etapas = ETAPAS.map((e, i) => (i === 3 && o.modalidad === 'recojo' ? 'Listo para recoger' : e));
+  const fecha = new Date(o.fecha.replace(' ', 'T'));
+  const wa = tienda.whatsapp ? `https://wa.me/${tienda.whatsapp}?text=${encodeURIComponent(recien?.mensaje || `Hola, consulto por mi pedido ${o.codigo}.`)}` : null;
+  const cerrado = { rechazado: 'Pedido rechazado', cancelado: 'Pedido cancelado', vencido: 'Pedido vencido: no se registró el pago a tiempo' }[o.cerrado];
+
+  main.innerHTML = `
+    <section class="sec orden">
+      ${recien ? `
+        <div class="confirmado">
+          <span class="eyebrow">Pedido confirmado</span>
+          <div class="codigo-grande" data-codigo aria-label="${esc(o.codigo)}">${esc(o.codigo)}</div>
+          <p>Guarda este número: es tu orden. ${wa ? 'Envíanos tu pago por WhatsApp y lo validamos al momento.' : ''}</p>
+          <div class="heroe-cta">${wa ? `<a class="btn negro" href="${wa}" target="_blank" rel="noopener">Enviar por WhatsApp</a>` : ''}<button class="btn linea" type="button" data-imprimir>Descargar orden</button></div>
+        </div>` : ''}
+      <article class="reporte" data-rv>
+        <header class="rep-cab">
+          <div><div class="rep-marca">${esc(nombreMarca())}</div><small>${esc([tienda.razon, tienda.ruc && /^\d{11}$/.test(tienda.ruc) ? `RUC ${tienda.ruc}` : ''].filter(Boolean).join(' · '))}</small></div>
+          <div class="rep-num"><small>Orden</small><b>${esc(o.codigo)}</b><small>${fecha.toLocaleString('es-PE', { dateStyle: 'long', timeStyle: 'short' })}</small></div>
+        </header>
+        ${cerrado ? `<div class="rep-cerrado">${esc(cerrado)}${o.motivo ? ` · ${esc(o.motivo)}` : ''}</div>` : `
+        <ol class="linea-tiempo" style="--etapa:${o.etapa ?? 0}">
+          ${etapas.map((e, i) => `<li class="${i <= (o.etapa ?? 0) ? 'hecho' : ''}"><span></span>${esc(e)}</li>`).join('')}
+        </ol>`}
+        <table class="rep-items">
+          <thead><tr><th>Producto</th><th>Cant.</th><th>Precio</th><th>Importe</th></tr></thead>
+          <tbody>${o.items.map((i) => `<tr><td><div class="rep-prod">${i.img ? `<img src="${img(i.img)}" alt="" />` : ''}<span><small>${esc(i.marca)}</small>${esc(i.nombre)}</span></div></td><td>${i.qty}</td><td>${soles(i.precio)}</td><td>${soles(i.subtotal)}</td></tr>`).join('')}</tbody>
+          <tfoot><tr><td colspan="3">Total</td><td>${soles(o.total)}</td></tr></tfoot>
+        </table>
+        <dl class="rep-datos">
+          <div><dt>Cliente</dt><dd>${esc(o.cliente)}</dd></div>
+          <div><dt>Entrega</dt><dd>${o.modalidad === 'delivery' ? `Delivery · ${esc(o.direccion)}` : 'Recojo en tienda'}</dd></div>
+          <div><dt>Pago</dt><dd>${esc(o.pago ? o.pago[0].toUpperCase() + o.pago.slice(1) : '—')}</dd></div>
+          <div><dt>Comprobante</dt><dd>${o.comprobante ? `${esc(o.comprobante.numero)}${o.comprobante.url ? ` · <a href="${BASE}api${o.comprobante.url}" target="_blank" rel="noopener">Ver comprobante</a>` : ''}` : esc({ boleta: 'Boleta', factura: 'Factura', nota: 'Nota de venta' }[o.comprobante_tipo] || '—') + (o.etapa < 2 ? ' · se emite al confirmar el pago' : '')}</dd></div>
+          ${o.vence ? `<div><dt>Vigencia</dt><dd>Hasta el ${new Date(o.vence.replace(' ', 'T')).toLocaleDateString('es-PE', { dateStyle: 'long' })}</dd></div>` : ''}
+        </dl>
+        <footer class="rep-pie">
+          <span>${esc(tienda.direccion || '')}</span>
+          <button class="btn linea pequeño no-print" type="button" data-imprimir>Imprimir o guardar PDF</button>
+        </footer>
+      </article>
+    </section>`;
+  if (recien) rodarCodigo(main.querySelector('[data-codigo]'), o.codigo);
+  main.querySelectorAll('[data-imprimir]').forEach((b) => (b.onclick = () => print()));
+}
+
+function vMisPedidos(main) {
+  const mios = leer('ik_pedidos_v1', []);
+  main.innerHTML = `
+    <section class="sec angosta">
+      <div class="sec-cab"><span class="eyebrow" data-rv>En este dispositivo</span><h1 class="titular grande">${partir('Mis pedidos')}</h1></div>
+      ${mios.length ? `<ul class="mis-pedidos" data-rv-grupo>${mios.map((m) => `
+        <li data-rv><a href="${L(`orden/${m.codigo}?k=${m.firma}`)}"><b>${esc(m.codigo)}</b><span>${new Date(m.fecha).toLocaleDateString('es-PE', { dateStyle: 'medium' })}</span><span>${soles(m.total)}</span><i>→</i></a></li>`).join('')}</ul>`
+      : `<p class="vacio">Aún no hiciste pedidos desde este dispositivo.</p><a class="btn negro" href="${L('coleccion')}">Ver la colección</a>`}
+    </section>`;
+}
+
+function vLocal(main) {
+  const b = bloqueLocal();
+  main.innerHTML = `<section class="sec angosta">${b || `<h1 class="titular grande">${partir('Nuestro local')}</h1><p class="vacio">Escríbenos para coordinar tu recojo.</p>`}</section>`;
+}
+
+const LEGAL = {
+  terminos: 'Términos y condiciones',
+  privacidad: 'Política de privacidad',
+  devoluciones: 'Cambios y devoluciones',
+};
+async function vLegal(main, tipo) {
+  const titulo = LEGAL[tipo];
+  if (!titulo) return vNoExiste(main);
+  let texto = '';
+  try { texto = await fetch(`${BASE}legal/${tipo}.html`).then((r) => (r.ok ? r.text() : '')); } catch { /* sin texto */ }
+  main.innerHTML = `<section class="sec angosta legal"><h1 class="titular grande">${partir(titulo)}</h1>
+    ${texto ? `<div class="legal-txt" data-rv>${texto}</div>` : '<p class="vacio">Este texto se está actualizando. Escríbenos si tienes una consulta.</p>'}</section>`;
+}
+
+function vNoExiste(main) {
+  main.innerHTML = `<section class="sec angosta"><h1 class="titular grande">${partir('Esta página no existe')}</h1><a class="btn negro" href="${BASE}">Volver al inicio</a></section>`;
+}
+
+// ── Render ──────────────────────────────────────────────────────────────────
+let turno = 0;
+async function render(conTransicion = false) {
+  const mio = ++turno;
+  const { path, q } = ruta();
+  const main = app.querySelector('#main');
+  document.title = `${tienda.nombre || 'Import King'} · Perfumes originales`;
+  const pintar = async () => {
+    const tmp = document.createElement('div');
+    try {
+      if (path === '/') await vInicio(tmp);
+      else if (path === '/coleccion') await vColeccion(tmp, q);
+      else if (/^\/p\/\d+/.test(path)) await vProducto(tmp, Number(path.split('/')[2].split('-')[0]));
+      else if (path === '/pedido') vPedido(tmp);
+      else if (/^\/orden\/[^/]+$/.test(path)) await vOrden(tmp, decodeURIComponent(path.split('/')[2]), q.get('k') || '');
+      else if (path === '/pedidos') vMisPedidos(tmp);
+      else if (path === '/locales') vLocal(tmp);
+      else if (/^\/legal\/[a-z]+$/.test(path)) await vLegal(tmp, path.split('/')[2]);
+      else vNoExiste(tmp);
+    } catch (e) {
+      tmp.innerHTML = `<section class="sec angosta"><h1 class="titular grande">${partir(e.status === 404 ? 'No lo encontramos' : 'Algo salió mal')}</h1><p class="vacio">${esc(e.message)}</p><a class="btn negro" href="${BASE}">Volver al inicio</a></section>`;
+    }
+    if (mio !== turno) return;
+    main.replaceChildren(...tmp.childNodes);
+    main.dataset.vista = path.split('/')[1] || 'inicio';
+    document.body.dataset.vista = main.dataset.vista;
+    scrollTo({ top: 0, behavior: 'instant' });
+  };
+  if (conTransicion) await transicion(pintar); else await pintar();
+  if (mio !== turno) return;
+  revelar(main);
+  requestAnimationFrame(() => main.querySelectorAll('.titular').forEach((t) => t.classList.add('in')));
+}
+
+// ── Arranque ────────────────────────────────────────────────────────────────
+(async function arrancar() {
+  try {
+    tienda = await api.inicio();
+  } catch (e) {
+    app.innerHTML = `<div class="caida"><div class="marca">IMPORT KING</div><p>${e.status === 404 ? 'La tienda en línea no está disponible ahora.' : 'No pudimos conectar con la tienda.'}</p><button class="btn negro" onclick="location.reload()">Reintentar</button></div>`;
+    return;
+  }
+  armazon();
+  await render(false);
+  document.body.classList.add('lista');
+})();

@@ -1,0 +1,576 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Support\Avisos\Cola;
+use App\Support\GlobalSetting;
+use App\Support\WhatsApp;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
+
+/**
+ * Pedidos de venta por WhatsApp: el módulo donde la caja VALIDA el pago.
+ *
+ * Aceptar un pedido crea la venta por el MISMO flujo del POS (serie,
+ * correlativo, caja, SUNAT) fabricando el request internamente — cero lógica
+ * de venta duplicada — y luego envía el comprobante en PDF al WhatsApp del
+ * cliente con el canal que ya usa el cajero.
+ */
+class WaPedidoController extends Controller
+{
+    private function tenantId(): ?int
+    {
+        $t = app()->bound('tenant') ? app('tenant') : null;
+        return isset($t->id) ? (int) $t->id : null;
+    }
+
+    private function hay(): bool
+    {
+        return Schema::hasTable('wa_pedidos');
+    }
+
+    public function index(Request $request)
+    {
+        $tid = $this->tenantId();
+        if (! $tid) return response()->json(['message' => 'Empresa no resuelta.'], 400);
+        if (! $this->hay()) return response()->json(['items' => [], 'total' => 0, 'sin_tabla' => true]);
+
+        $q = DB::table('wa_pedidos')->where('company_id', $tid);
+        $estado = trim((string) $request->query('estado', ''));
+        if ($estado === 'en_curso') {
+            $q->whereIn('estado', ['web', 'armando', 'modalidad', 'ubicacion', 'comprobante', 'doc', 'pago_opcion', 'pago']);
+        } elseif ($estado !== '') {
+            $q->where('estado', $estado);
+        }
+
+        $pagina = $q->orderByDesc('id')->paginate(min(100, max(1, (int) $request->query('per_page', 25))));
+
+        return response()->json([
+            'items' => collect($pagina->items())->map(fn ($p) => $this->fila($p))->all(),
+            'total' => $pagina->total(), 'page' => $pagina->currentPage(), 'last_page' => $pagina->lastPage(),
+            'por_validar' => (int) DB::table('wa_pedidos')->where('company_id', $tid)->where('estado', 'por_validar')->count(),
+        ]);
+    }
+
+    public function show(Request $request, $id)
+    {
+        $tid = $this->tenantId();
+        if (! $tid || ! $this->hay()) return response()->json(['message' => 'No disponible.'], 400);
+        $p = DB::table('wa_pedidos')->where('company_id', $tid)->where('id', (int) $id)->first();
+        if (! $p) return response()->json(['message' => 'Pedido no encontrado.'], 404);
+
+        $fila = $this->fila($p);
+
+        // La captura viaja embebida: son ~200 KB y ahorra un endpoint con
+        // firma; si el archivo ya no está, se dice en vez de romper el detalle.
+        if ($p->yape_ruta && $p->yape_disco) {
+            try {
+                $bin = Storage::disk($p->yape_disco)->get($p->yape_ruta);
+                $fila['captura'] = 'data:' . ($p->yape_mime ?: 'image/jpeg') . ';base64,' . base64_encode($bin);
+            } catch (\Throwable $e) {
+                $fila['captura_error'] = 'La captura no se pudo leer del almacenamiento.';
+            }
+        }
+
+        return response()->json($fila);
+    }
+
+    /** Acepta (crea la venta + comprobante + aviso) o rechaza el pedido. */
+    public function validar(Request $request, $id)
+    {
+        $tid = $this->tenantId();
+        if (! $tid || ! $this->hay()) return response()->json(['message' => 'No disponible.'], 400);
+        $p = DB::table('wa_pedidos')->where('company_id', $tid)->where('id', (int) $id)->first();
+        if (! $p) return response()->json(['message' => 'Pedido no encontrado.'], 404);
+        // `web`: pedido de la tienda web que el cliente pagó por fuera del bot
+        // (Yape, transferencia o en tienda). La caja confirma que el dinero
+        // llegó y se emite el comprobante igual que con la captura.
+        if (! in_array($p->estado, ['por_validar', 'web'], true)) {
+            return response()->json(['message' => "Este pedido está «{$p->estado}», no pendiente de validación."], 422);
+        }
+
+        $accion = (string) $request->input('accion');
+
+        // La lógica vive en ValidacionPedido: es la MISMA que usa el «ok N»
+        // del titular por WhatsApp — una sola verdad para aceptar un pago.
+        if ($accion === 'rechazar') {
+            $r = \App\Support\Botica\ValidacionPedido::rechazar($tid, $p, $request->user(), (string) $request->input('motivo', ''));
+            return $r['ok']
+                ? response()->json(['ok' => true, 'estado' => 'rechazado'])
+                : response()->json(['message' => $r['message']], 422);
+        }
+        if ($accion !== 'aceptar') return response()->json(['message' => 'Acción no soportada.'], 422);
+
+        $opts = $p->estado === 'web'
+            ? ['desde_estado' => 'web', 'metodo' => self::metodoVenta($p->pago_metodo ?? null)]
+            : [];
+        $r = \App\Support\Botica\ValidacionPedido::aceptar($tid, $p, $request->user(), $opts);
+        if (! $r['ok']) return response()->json(['message' => $r['message']], 422);
+        return response()->json([
+            'ok' => true, 'estado' => 'pagado', 'sale_id' => $r['sale_id'],
+            'comprobante' => $r['comprobante'], 'despacho' => $r['despacho'],
+        ]);
+    }
+
+    // ═════════════════ Repartidores (CRUD del menú) ═════════════════
+
+    public function repartidores(Request $request)
+    {
+        $tid = $this->tenantId();
+        if (! $tid) return response()->json(['message' => 'Empresa no resuelta.'], 400);
+        if (! Schema::hasTable('wa_repartidores')) return response()->json(['items' => [], 'sin_tabla' => true]);
+
+        // «Libre» se calcula, no se guarda: un pedido en_camino con su número
+        // lo ocupa, y entregarlo lo libera solo.
+        $ocupados = DB::table('wa_pedidos')->where('company_id', $tid)->where('estado', 'en_camino')
+            ->whereNotNull('delivery_numero')->pluck('delivery_numero')->all();
+
+        $items = DB::table('wa_repartidores')->where('company_id', $tid)->where('activo', true)
+            ->orderBy('nombre')->get()
+            ->map(fn ($r) => [
+                'id' => (int) $r->id, 'nombre' => $r->nombre, 'numero' => $r->numero,
+                'disponible' => (bool) $r->disponible,
+                'estado' => ! $r->disponible ? 'no_disponible' : (in_array($r->numero, $ocupados, true) ? 'en_reparto' : 'libre'),
+                'ultima_asignacion_at' => $r->ultima_asignacion_at,
+            ])->all();
+
+        return response()->json(['items' => $items]);
+    }
+
+    public function repartidorGuardar(Request $request)
+    {
+        $tid = $this->tenantId();
+        if (! $tid || ! Schema::hasTable('wa_repartidores')) return response()->json(['message' => 'No disponible.'], 400);
+
+        $id = (int) $request->input('id', 0);
+        $datos = [];
+        if ($request->has('nombre')) {
+            $nombre = mb_substr(trim((string) $request->input('nombre')), 0, 120);
+            if ($nombre === '') return response()->json(['message' => 'Escribe el nombre del repartidor.'], 422);
+            $datos['nombre'] = $nombre;
+        }
+        if ($request->has('numero')) {
+            $numero = WhatsApp::normalizar((string) $request->input('numero'));
+            if (! $numero) return response()->json(['message' => 'El número de WhatsApp no es válido.'], 422);
+            $repite = DB::table('wa_repartidores')->where('company_id', $tid)->where('numero', $numero)
+                ->when($id, fn ($q) => $q->where('id', '<>', $id))->exists();
+            if ($repite) return response()->json(['message' => 'Ese número ya está registrado en otro repartidor.'], 422);
+            $datos['numero'] = $numero;
+        }
+        if ($request->has('disponible')) $datos['disponible'] = $request->boolean('disponible');
+
+        if ($id) {
+            $ok = DB::table('wa_repartidores')->where('company_id', $tid)->where('id', $id)
+                ->update($datos + ['updated_at' => now()]);
+            if (! $ok && ! $datos) return response()->json(['message' => 'Nada que actualizar.'], 422);
+        } else {
+            if (empty($datos['nombre']) || empty($datos['numero'])) {
+                return response()->json(['message' => 'El alta necesita nombre y número de WhatsApp.'], 422);
+            }
+            $id = DB::table('wa_repartidores')->insertGetId($datos + [
+                'company_id' => $tid, 'activo' => true,
+                'disponible' => $datos['disponible'] ?? true,
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+        }
+
+        return response()->json(['ok' => true, 'id' => $id]);
+    }
+
+    /** Baja lógica: no borra el historial de repartos que llevan su número. */
+    public function repartidorBaja(Request $request, $id)
+    {
+        $tid = $this->tenantId();
+        if (! $tid || ! Schema::hasTable('wa_repartidores')) return response()->json(['message' => 'No disponible.'], 400);
+        DB::table('wa_repartidores')->where('company_id', $tid)->where('id', (int) $id)
+            ->update(['activo' => false, 'disponible' => false, 'updated_at' => now()]);
+        return response()->json(['ok' => true]);
+    }
+
+    /** Configuración del canal: encendido y datos del Yape. */
+    public function config(Request $request)
+    {
+        $tid = $this->tenantId();
+        if (! $tid) return response()->json(['message' => 'Empresa no resuelta.'], 400);
+
+        if ($request->isMethod('post')) {
+            if ($request->has('enabled')) {
+                GlobalSetting::set("venta_wa.c{$tid}.enabled", $request->boolean('enabled') ? '1' : '0');
+            }
+            if ($request->has('yape')) {
+                GlobalSetting::set("venta_wa.c{$tid}.yape", preg_replace('/[^\d]/', '', (string) $request->input('yape')));
+            }
+            if ($request->has('yape_nombre')) {
+                GlobalSetting::set("venta_wa.c{$tid}.yape_nombre", mb_substr(trim((string) $request->input('yape_nombre')), 0, 80));
+            }
+        }
+
+        return response()->json([
+            'enabled'     => (string) GlobalSetting::get("venta_wa.c{$tid}.enabled") === '1',
+            'yape'        => (string) GlobalSetting::get("venta_wa.c{$tid}.yape"),
+            'yape_nombre' => (string) GlobalSetting::get("venta_wa.c{$tid}.yape_nombre"),
+            'whatsapp_ok' => WhatsApp::estado($tid) === 'open',
+            'maps_ok'     => (string) env('GOOGLE_MAPS_API_KEY', '') !== '',
+            'tabla_ok'    => $this->hay(),
+        ]);
+    }
+
+    /** POST /botica/wa-pedidos/{id}/cobrar — el mostrador cobra un «por recoger» y entrega. */
+    public function cobrar(Request $request, $id)
+    {
+        $tid = $this->tenantId();
+        if (! $tid || ! $this->hay()) return response()->json(['message' => 'No disponible.'], 400);
+        $p = DB::table('wa_pedidos')->where('company_id', $tid)->where('id', (int) $id)->first();
+        if (! $p) return response()->json(['message' => 'Pedido no encontrado.'], 404);
+
+        $metodo = strtolower(trim((string) $request->input('metodo', 'efectivo')));
+        if (! in_array($metodo, ['efectivo', 'yape', 'plin', 'tarjeta', 'transferencia'], true)) {
+            return response()->json(['message' => 'Método de pago no soportado.'], 422);
+        }
+
+        $r = \App\Support\Botica\ValidacionPedido::aceptar($tid, $p, $request->user(), [
+            'desde_estado' => 'por_recoger',
+            'metodo' => $metodo,
+            'estado_final' => 'entregado',
+            'sin_despacho' => true,
+            'msg_cliente' => "✅ Pago recibido y pedido *" . \App\Support\Botica\PedidoCodigo::de($p) . "* entregado. ¡Gracias por tu compra! 💚\nTu comprobante llega enseguida.",
+        ]);
+        if (! $r['ok']) return response()->json(['message' => $r['message']], 422);
+        return response()->json(['ok' => true, 'estado' => 'entregado', 'sale_id' => $r['sale_id'], 'comprobante' => $r['comprobante']]);
+    }
+
+    // ═════════════════ Fase 2 · tracking del delivery ═════════════════
+
+    /** Asigna repartidor: le escribe pidiendo su ubicación y avisa al cliente. */
+    public function despachar(Request $request, $id)
+    {
+        $tid = $this->tenantId();
+        if (! $tid || ! $this->hay()) return response()->json(['message' => 'No disponible.'], 400);
+        $p = DB::table('wa_pedidos')->where('company_id', $tid)->where('id', (int) $id)->first();
+        if (! $p) return response()->json(['message' => 'Pedido no encontrado.'], 404);
+        if ($p->estado !== 'pagado') return response()->json(['message' => 'Solo se despacha un pedido ya pagado.'], 422);
+        if ($p->modalidad !== 'delivery') return response()->json(['message' => 'Este pedido es de recojo en tienda.'], 422);
+
+        $numero = WhatsApp::normalizar((string) $request->input('numero'));
+        if (! $numero) return response()->json(['message' => 'El número del repartidor no es válido.'], 422);
+
+        \App\Support\Botica\ValidacionPedido::despachar($tid, $p, $numero);
+
+        return response()->json(['ok' => true, 'estado' => 'en_camino']);
+    }
+
+    /** Posiciones + ETA + mapa estático firmado (la key NUNCA sale al navegador). */
+    public function tracking(Request $request, $id)
+    {
+        $tid = $this->tenantId();
+        if (! $tid || ! $this->hay()) return response()->json(['message' => 'No disponible.'], 400);
+        $p = DB::table('wa_pedidos')->where('company_id', $tid)->where('id', (int) $id)->first();
+        if (! $p) return response()->json(['message' => 'Pedido no encontrado.'], 404);
+
+        $out = [
+            'estado' => $p->estado,
+            'cliente' => ['lat' => $p->lat !== null ? (float) $p->lat : null, 'lng' => $p->lng !== null ? (float) $p->lng : null, 'direccion' => $p->direccion_texto],
+            'delivery' => [
+                'numero' => $p->delivery_numero,
+                'lat' => $p->delivery_lat !== null ? (float) $p->delivery_lat : null,
+                'lng' => $p->delivery_lng !== null ? (float) $p->delivery_lng : null,
+                'hace_seg' => $p->delivery_actualizado_at ? max(0, now()->getTimestamp() - strtotime((string) $p->delivery_actualizado_at)) : null,
+            ],
+            'eta' => null, 'mapa_b64' => null,
+            'link_publico' => $this->linkPublico($p),
+        ];
+
+        $poly = null;
+        if ($p->delivery_lat !== null && $p->lat !== null) {
+            $eta = $this->rutaEta((float) $p->delivery_lat, (float) $p->delivery_lng, (float) $p->lat, (float) $p->lng);
+            if ($eta) { $out['eta'] = ['min' => $eta['min'], 'km' => $eta['km']]; $poly = $eta['poly']; }
+        }
+        if ($p->delivery_lat !== null || $p->lat !== null) {
+            $out['mapa_b64'] = $this->mapaTracking($p, $poly);
+        }
+
+        return response()->json($out);
+    }
+
+    /** Marca entregado y se lo dice al cliente. */
+    public function entregado(Request $request, $id)
+    {
+        $tid = $this->tenantId();
+        if (! $tid || ! $this->hay()) return response()->json(['message' => 'No disponible.'], 400);
+        $p = DB::table('wa_pedidos')->where('company_id', $tid)->where('id', (int) $id)->first();
+        if (! $p) return response()->json(['message' => 'Pedido no encontrado.'], 404);
+        if (! in_array($p->estado, ['en_camino', 'pagado'], true)) {
+            return response()->json(['message' => "Este pedido está «{$p->estado}»."], 422);
+        }
+        DB::table('wa_pedidos')->where('id', $p->id)->update(['estado' => 'entregado', 'updated_at' => now()]);
+        $this->avisarCliente($tid, $p->numero, $p->modalidad === 'recojo'
+            ? "✅ Tu pedido *" . \App\Support\Botica\PedidoCodigo::de($p) . "* fue entregado en tienda. ¡Gracias por tu compra! 💚"
+            : "✅ Tu pedido *" . \App\Support\Botica\PedidoCodigo::de($p) . "* fue entregado. ¡Gracias por tu compra! 💚");
+        return response()->json(['ok' => true, 'estado' => 'entregado']);
+    }
+
+    /** Manda al cliente el tiempo estimado actual. */
+    public function avisarEta(Request $request, $id)
+    {
+        $tid = $this->tenantId();
+        if (! $tid || ! $this->hay()) return response()->json(['message' => 'No disponible.'], 400);
+        $p = DB::table('wa_pedidos')->where('company_id', $tid)->where('id', (int) $id)->first();
+        if (! $p) return response()->json(['message' => 'Pedido no encontrado.'], 404);
+        if ($p->delivery_lat === null || $p->lat === null) {
+            return response()->json(['message' => 'Aún no hay ubicación del repartidor o del cliente.'], 422);
+        }
+        $eta = $this->rutaEta((float) $p->delivery_lat, (float) $p->delivery_lng, (float) $p->lat, (float) $p->lng);
+        if (! $eta) return response()->json(['message' => 'No se pudo calcular la ruta ahora.'], 422);
+
+        $link = $this->linkPublico($p);
+        $this->avisarCliente($tid, $p->numero,
+            "🛵 Tu pedido *" . \App\Support\Botica\PedidoCodigo::de($p) . "* está a unos *{$eta['min']} min* (" . number_format($eta['km'], 1) . ' km).'
+            . ($link ? "\nMíralo en vivo: {$link}" : ''));
+        return response()->json(['ok' => true, 'eta' => ['min' => $eta['min'], 'km' => $eta['km']]]);
+    }
+
+    // ═══════════ Página pública de seguimiento (el cliente la abre) ═══════════
+
+    /** Firma del enlace: sin sesión, pero imposible de adivinar. */
+    public static function firma(int $id): string
+    {
+        return hash_hmac('sha256', 'wa-pedido:' . $id, (string) config('app.key'));
+    }
+
+    /** Base pública por empresa (mismo criterio que /public/coti). */
+    private function basePublica(?object $co): string
+    {
+        $alias = trim((string) ($co->domain_alias ?? ''));
+        if ($alias !== '') return 'https://' . rtrim($alias, '/') . '/api';
+        $base = trim((string) env('PUBLIC_APP_URL', ''));
+        if ($base === '') $base = trim((string) env('APP_URL', ''));
+        return $base === '' ? '' : rtrim($base, '/') . '/api';
+    }
+
+    private function linkPublico(object $p): ?string
+    {
+        $co = DB::table('companies')->where('id', $p->company_id)->first();
+        $base = $this->basePublica($co);
+        if ($base === '') return null;
+        return $base . '/public/pedido/' . $p->id . '/' . self::firma((int) $p->id);
+    }
+
+    /** GET /public/pedido/{id}/{sig}/datos — JSON con caché corta (costos Google acotados). */
+    public function publicoDatos($id, $sig)
+    {
+        $p = $this->pedidoPublico((int) $id, (string) $sig);
+        if (! $p) return response()->json(['message' => 'Enlace no válido.'], 404);
+
+        $out = \Illuminate\Support\Facades\Cache::remember('wa_pub:' . $p->id, 15, function () use ($p) {
+            $d = [
+                'codigo' => \App\Support\Botica\PedidoCodigo::de($p),
+                'estado' => $p->estado,
+                'eta' => null, 'mapa_b64' => null,
+                'hace_seg' => $p->delivery_actualizado_at ? max(0, now()->getTimestamp() - strtotime((string) $p->delivery_actualizado_at)) : null,
+            ];
+            if ($p->estado === 'en_camino' && $p->delivery_lat !== null && $p->lat !== null) {
+                $eta = $this->rutaEta((float) $p->delivery_lat, (float) $p->delivery_lng, (float) $p->lat, (float) $p->lng);
+                $d['eta'] = $eta ? ['min' => $eta['min'], 'km' => $eta['km']] : null;
+                $d['mapa_b64'] = $this->mapaTracking($p, $eta['poly'] ?? null);
+            } elseif ($p->estado === 'en_camino' && ($p->delivery_lat !== null || $p->lat !== null)) {
+                $d['mapa_b64'] = $this->mapaTracking($p, null);
+            }
+            return $d;
+        });
+
+        return response()->json($out);
+    }
+
+    /** GET /public/pedido/{id}/{sig} — la página que abre el cliente desde WhatsApp. */
+    public function publicoPagina($id, $sig)
+    {
+        $p = $this->pedidoPublico((int) $id, (string) $sig);
+        if (! $p) return response('Enlace no válido.', 404);
+
+        $co = DB::table('companies')->where('id', $p->company_id)->first();
+        $marca = htmlspecialchars((string) ($co->nombre_comercial ?? $co->razon_social ?? 'Tu botica'), ENT_QUOTES, 'UTF-8');
+        $codigo = \App\Support\Botica\PedidoCodigo::de($p);
+        $datosUrl = '/api/public/pedido/' . (int) $p->id . '/' . htmlspecialchars((string) $sig, ENT_QUOTES, 'UTF-8') . '/datos';
+
+        $html = <<<HTML
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seguimiento {$codigo} · {$marca}</title>
+<style>
+  body { margin: 0; background: #f2f6f9; color: #0f172a; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .w { max-width: 480px; margin: 0 auto; padding: 18px 14px 40px; }
+  .marca { font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #067a6f; }
+  h1 { font-size: 19px; font-weight: 800; margin: 2px 0 14px; border-left: 4px solid #0d2340; padding-left: 10px; }
+  .card { background: #fff; border: 1px solid #dde4ec; border-radius: 14px; padding: 16px; margin-bottom: 12px; }
+  .eta { font-size: 34px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .eta small { font-size: 13px; font-weight: 600; color: #64748b; }
+  .estado { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; }
+  .punto { width: 8px; height: 8px; border-radius: 999px; display: inline-block; }
+  img { width: 100%; border-radius: 10px; border: 1px solid #dde4ec; display: block; }
+  .pie { color: #94a3b8; font-size: 11px; text-align: center; margin-top: 14px; }
+  .aviso { color: #475569; font-size: 13px; line-height: 1.6; margin: 0; }
+</style>
+</head>
+<body>
+<div class="w">
+  <span class="marca">{$marca}</span>
+  <h1>Tu pedido {$codigo}</h1>
+  <div class="card" id="panel"><p class="aviso">Cargando el seguimiento…</p></div>
+  <p class="pie">Se actualiza solo cada 15 segundos · azul = tu ubicación, rojo = el repartidor.</p>
+</div>
+<script>
+(function () {
+  var panel = document.getElementById('panel');
+  var fin = false;
+  function pinta(d) {
+    if (!d) return;
+    var h = '';
+    if (d.estado === 'entregado') {
+      fin = true;
+      h = '<span class="estado" style="color:#00a651"><span class="punto" style="background:#00a651"></span>Entregado</span>'
+        + '<p class="aviso" style="margin-top:8px">Tu pedido fue entregado. ¡Gracias por tu compra! 💚</p>';
+    } else if (d.estado !== 'en_camino') {
+      h = '<span class="estado" style="color:#2b7fd4"><span class="punto" style="background:#2b7fd4"></span>En preparación</span>'
+        + '<p class="aviso" style="margin-top:8px">Tu pedido está en la botica. Cuando salga el repartidor, aquí verás su trayecto y el tiempo de llegada.</p>';
+    } else {
+      h = '<span class="estado" style="color:#c2780a"><span class="punto" style="background:#c2780a"></span>En camino 🛵</span>';
+      if (d.eta) {
+        h += '<div class="eta" style="margin-top:6px">~' + d.eta.min + ' min <small>· ' + d.eta.km + ' km</small></div>';
+      } else {
+        h += '<p class="aviso" style="margin-top:8px">El repartidor ya salió; el tiempo estimado aparecerá en cuanto comparta su ubicación.</p>';
+      }
+      if (d.mapa_b64) h += '<div style="margin-top:12px"><img alt="Mapa del recorrido" src="data:image/png;base64,' + d.mapa_b64 + '"></div>';
+      if (d.hace_seg != null) {
+        var t = d.hace_seg < 60 ? d.hace_seg + ' s' : Math.round(d.hace_seg / 60) + ' min';
+        h += '<p class="pie" style="text-align:left;margin:8px 0 0">Posición del repartidor de hace ' + t + '.</p>';
+      }
+    }
+    panel.innerHTML = h;
+  }
+  function tirar() {
+    if (fin) return;
+    fetch('{$datosUrl}').then(function (r) { return r.json(); }).then(pinta).catch(function () {});
+  }
+  tirar();
+  setInterval(tirar, 15000);
+})();
+</script>
+</body>
+</html>
+HTML;
+
+        return response($html, 200)->header('Content-Type', 'text/html; charset=utf-8');
+    }
+
+    private function pedidoPublico(int $id, string $sig): ?object
+    {
+        if (! $this->hay() || ! preg_match('/^[a-f0-9]{64}$/', $sig)) return null;
+        if (! hash_equals(self::firma($id), $sig)) return null;
+        return DB::table('wa_pedidos')->where('id', $id)->first();
+    }
+
+    /** Directions con caché corta: min, km y polyline de la ruta. */
+    private function rutaEta(float $olat, float $olng, float $dlat, float $dlng): ?array
+    {
+        $key = (string) env('GOOGLE_MAPS_API_KEY', '');
+        if ($key === '') return null;
+        $cacheKey = 'wa_eta:' . round($olat, 4) . ',' . round($olng, 4) . ':' . round($dlat, 4) . ',' . round($dlng, 4);
+        try {
+            return \Illuminate\Support\Facades\Cache::remember($cacheKey, 20, function () use ($key, $olat, $olng, $dlat, $dlng) {
+                $r = \Illuminate\Support\Facades\Http::timeout(15)->get('https://maps.googleapis.com/maps/api/directions/json', [
+                    'origin' => "{$olat},{$olng}", 'destination' => "{$dlat},{$dlng}",
+                    'mode' => 'driving', 'language' => 'es', 'key' => $key,
+                ]);
+                $leg = data_get($r->json(), 'routes.0.legs.0');
+                if (! $leg) return null;
+                return [
+                    'min' => max(1, (int) round(((int) data_get($leg, 'duration.value', 0)) / 60)),
+                    'km' => round(((int) data_get($leg, 'distance.value', 0)) / 1000, 2),
+                    'poly' => (string) data_get($r->json(), 'routes.0.overview_polyline.points', ''),
+                ];
+            });
+        } catch (\Throwable $e) {
+            Log::warning('WaPedido rutaEta: ' . $e->getMessage());
+            return null;
+        }
+    }
+
+    /** Static Map firmado, patrón Impulso360: la key solo vive en el servidor. */
+    private function mapaTracking(object $p, ?string $poly): ?string
+    {
+        try {
+            $key = (string) env('GOOGLE_MAPS_API_KEY', '');
+            if ($key === '') return null;
+            $qs = http_build_query(['size' => '640x360', 'scale' => 2, 'maptype' => 'roadmap', 'language' => 'es', 'key' => $key]);
+            if ($p->lat !== null) $qs .= '&markers=' . rawurlencode("color:blue|label:C|{$p->lat},{$p->lng}");
+            if ($p->delivery_lat !== null) $qs .= '&markers=' . rawurlencode("color:red|label:D|{$p->delivery_lat},{$p->delivery_lng}");
+            if ($poly) $qs .= '&path=' . rawurlencode('weight:4|color:0x0d2340cc|enc:' . $poly);
+            $path = '/maps/api/staticmap?' . $qs;
+            $secret = (string) env('GOOGLE_MAPS_URL_SECRET', '');
+            if ($secret !== '' && ($dec = base64_decode(strtr($secret, '-_', '+/'))) !== false) {
+                $sig = strtr(base64_encode(hash_hmac('sha1', $path, $dec, true)), '+/', '-_');
+                $path .= '&signature=' . $sig;
+            }
+            $resp = \Illuminate\Support\Facades\Http::timeout(20)->get('https://maps.googleapis.com' . $path);
+            return $resp->successful() ? base64_encode($resp->body()) : null;
+        } catch (\Throwable $e) {
+            Log::warning('WaPedido mapa: ' . $e->getMessage());
+            return null;
+        }
+    }
+
+    /** Medio de pago del checkout web → método de la venta del POS. */
+    private static function metodoVenta(?string $m): string
+    {
+        return match ($m) {
+            'plin' => 'plin', 'transferencia' => 'transferencia', 'efectivo' => 'efectivo',
+            default => 'yape',
+        };
+    }
+
+    private function fila(object $p): array
+    {
+        return [
+            'origen' => $p->origen ?? null,
+            'pago_metodo' => $p->pago_metodo ?? null,
+            'email' => $p->email ?? null,
+            'id' => (int) $p->id,
+            'codigo' => \App\Support\Botica\PedidoCodigo::de($p),
+            'numero' => $p->numero, 'nombre' => $p->nombre,
+            'estado' => $p->estado,
+            'items' => json_decode((string) $p->items, true) ?: [],
+            'no_encontrados' => json_decode((string) $p->no_encontrados, true) ?: [],
+            'total' => $p->total !== null ? (float) $p->total : null,
+            'modalidad' => $p->modalidad,
+            'direccion_texto' => $p->direccion_texto,
+            'lat' => $p->lat !== null ? (float) $p->lat : null,
+            'lng' => $p->lng !== null ? (float) $p->lng : null,
+            'comprobante_tipo' => $p->comprobante_tipo, 'doc_cliente' => $p->doc_cliente,
+            'yape_monto' => $p->yape_monto !== null ? (float) $p->yape_monto : null,
+            'yape_nombre' => $p->yape_nombre, 'yape_operacion' => $p->yape_operacion, 'yape_fecha' => $p->yape_fecha,
+            'tiene_captura' => (bool) $p->yape_ruta,
+            'sale_id' => $p->sale_id ? (int) $p->sale_id : null,
+            'delivery_numero' => $p->delivery_numero,
+            'delivery_hace_seg' => $p->delivery_actualizado_at ? max(0, now()->getTimestamp() - strtotime((string) $p->delivery_actualizado_at)) : null,
+            'rechazo_motivo' => $p->rechazo_motivo,
+            'creado_at' => (string) $p->created_at, 'actualizado_at' => (string) $p->updated_at,
+        ];
+    }
+
+    private function avisarCliente(int $companyId, string $numero, string $texto): void
+    {
+        try {
+            Cola::encolar($companyId, 'venta_wa', $numero, $texto, 'venta_wa_cli:' . $numero . ':' . md5($texto), 1);
+            Cola::drenar(5, 0, 0, $companyId, 'venta_wa');
+        } catch (\Throwable $e) {
+            Log::warning('WaPedido avisarCliente: ' . $e->getMessage());
+        }
+    }
+}

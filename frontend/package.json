@@ -1,0 +1,36 @@
+{
+  "name": "pjgfactsalud-frontend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0 --port 5173",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0",
+    "test": "VITE_BUSINESS_MODE=frigorifico vitest run",
+    "test:watch": "VITE_BUSINESS_MODE=frigorifico vitest",
+    "qa": "node qa/runner.mjs",
+    "qa:e2e": "node qa/runner.mjs --solo=front",
+    "qa:list": "node qa/runner.mjs --list"
+  },
+  "dependencies": {
+    "@vitejs/plugin-react": "4.3.4",
+    "@xyflow/react": "^12.12.0",
+    "jsbarcode": "^3.12.3",
+    "jsqr": "^1.4.0",
+    "mp4-muxer": "^5.2.2",
+    "puppeteer-core": "^25.8.0",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "vite": "6.4.3"
+  },
+  "devDependencies": {
+    "@fullhuman/postcss-purgecss": "^8.0.0",
+    "@testing-library/jest-dom": "^7.0.1",
+    "@testing-library/react": "^16.3.2",
+    "jsdom": "^29.1.1",
+    "playwright-core": "^1.63.0",
+    "terser": "^5.36.0",
+    "vitest": "^4.1.11"
+  }
+}

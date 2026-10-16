@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- Config de la instancia en runtime (la genera nginx al arrancar). Va lo
+         PRIMERO y entre marcas: el entrypoint del contenedor (40-pjg-env.sh) la
+         cambia por el objeto en línea, y así lo que sigue la tiene sin esperar
+         una petición. -->
+    <!--pjg-env--><script src="%BASE_URL%env.js"></script><!--/pjg-env-->
+    <!-- Sin sesión → login Qwik (<base>login), ANTES de que se pida el bundle.
+         Lo rellena el plugin `pjg-login-qwik` de vite.config.js con
+         src/core/loginQwik.js; en `vite dev` queda vacío. -->
+    <!--pjg:login-qwik-->
+    <!-- Con sesión guardada: /bootstrap (y el tablero) salen ya, antes del
+         bundle. Lo rellena el plugin `pjg-datos-tempranos` con
+         src/core/datosTempranos.js; en `vite dev` queda vacío. -->
+    <!--pjg:datos-tempranos-->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0f2d55" />
+    <link rel="manifest" href="%BASE_URL%manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="%BASE_URL%icons/icon-192.png" />
+    <title>JMD Salud</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

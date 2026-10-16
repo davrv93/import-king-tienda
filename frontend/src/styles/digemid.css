@@ -1,0 +1,356 @@
+/* ────────────────────────────────────────────────────────────────────────
+   Vista DIGEMID (.digemid-compact .dg-*, .dg-form*) — extraído de src/styles.css.
+   Lo carga views/OperationalViews.jsx. OJO: los chips de sincronización
+   (.digemid-sync-*, .nav-btn.digemid-ext-ok, .digemid-busy-hint) NO están aquí:
+   los pinta el chrome de la app (core/shared.jsx) y siguen en la hoja global.
+   ──────────────────────────────────────────────────────────────────────── */
+
+/* ══════════════════════════════════════════════════════════════
+   DIGEMID — vista compacta ("Alertas DIGEMID")
+   Mismo lenguaje visual "curriculum-design" usado en #delivery.
+══════════════════════════════════════════════════════════════ */
+.digemid-compact {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: 100%;
+  min-height: 0;
+}
+
+.digemid-compact .dg-topbar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.digemid-compact .dg-topbar-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: nowrap;
+}
+
+.digemid-compact .dg-title-block {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.digemid-compact .dg-title-block h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.digemid-compact .dg-desc {
+  font-size: 10px;
+  color: #64748b;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.digemid-compact .dg-chips {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+  justify-content: flex-end;
+}
+
+.digemid-compact .dg-chip {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #475569;
+  white-space: nowrap;
+}
+
+.digemid-compact .dg-chip-danger {
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+.digemid-compact .dg-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.digemid-compact .dg-icon-btn {
+  width: 26px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  line-height: 1;
+  text-decoration: none;
+  transition: filter 0.12s ease;
+}
+
+.digemid-compact .dg-icon-btn:hover {
+  filter: brightness(0.95);
+}
+
+.digemid-compact .dg-icon-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* Color por intención: azul=exportar/ver, verde=guardar/suspender-acción
+   protectora, gris=limpiar, rojo=eliminar. */
+.digemid-compact .dg-icon-blue {
+  background: #eff6ff;
+  color: #1d4ed8;
+  border-color: #bfdbfe;
+}
+
+.digemid-compact .dg-icon-green {
+  background: #ecfdf5;
+  color: #047857;
+  border-color: #a7f3d0;
+}
+
+.digemid-compact .dg-icon-gray {
+  background: #f8fafc;
+  color: #475569;
+  border-color: #e2e8f0;
+}
+
+.digemid-compact .dg-icon-red {
+  background: #fef2f2;
+  color: #b91c1c;
+  border-color: #fecaca;
+}
+
+.digemid-compact .dg-filter-row {
+  display: flex;
+}
+
+.digemid-compact .dg-input {
+  height: 28px;
+  width: 100%;
+  padding: 0 8px;
+  font-size: 11px;
+  border: 1px solid #dbe4ee;
+  border-radius: 7px;
+  background: #fff;
+  color: #1e293b;
+}
+
+.digemid-compact .dg-input::placeholder {
+  color: #94a3b8;
+}
+
+.digemid-compact .dg-lot {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: #fef3c7;
+  color: #92400e;
+}
+/* Rojo: el lote SÍ está en el inventario (peligro, retirar). */
+.digemid-compact .dg-lot.dg-lot-danger {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+/* Azul: lote no detectado en el inventario. */
+.digemid-compact .dg-lot.dg-lot-info {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+/* Pestañas del módulo DIGEMID (Alertas | Sincronizaciones). */
+.digemid-compact .dg-tabs {
+  display: flex;
+  gap: 6px;
+  margin: 2px 0 10px;
+  border-bottom: 1px solid #e2e8f0;
+}
+.digemid-compact .dg-tab {
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #64748b;
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  padding: 8px 12px;
+  cursor: pointer;
+}
+.digemid-compact .dg-tab:hover {
+  color: #0f766e;
+}
+.digemid-compact .dg-tab.active {
+  color: #0f766e;
+  border-bottom-color: #0f766e;
+}
+
+.digemid-compact .dg-muted {
+  color: #94a3b8;
+  font-size: 11px;
+}
+
+.digemid-compact .dg-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  justify-content: flex-end;
+}
+
+.digemid-compact .dg-icon-link {
+  font-size: 12px;
+}
+
+/* Panel único de tabla: ocupa el resto del alto, scroll solo interno */
+.digemid-compact .dg-panel {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #fff;
+  overflow: hidden;
+}
+
+.digemid-compact .dg-panel .table-card {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+}
+
+.digemid-compact .dg-panel .table-toolbar {
+  display: none;
+}
+
+.digemid-compact .dg-panel .table-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.digemid-compact .dg-panel .std-table th {
+  position: sticky;
+  top: 0;
+  font-size: 10px;
+  padding: 6px 8px;
+  background: #f8fafc;
+}
+
+.digemid-compact .dg-panel .std-table td {
+  font-size: 11px;
+  padding: 6px 8px;
+}
+
+.digemid-compact .dg-panel .pagination-bar {
+  padding: 6px 8px;
+  font-size: 10px;
+  border-top: 1px solid #eef2f7;
+}
+
+@media (max-width: 900px) {
+  .digemid-compact .dg-topbar-row {
+    flex-wrap: wrap;
+  }
+  .digemid-compact .dg-chips {
+    justify-content: flex-start;
+    order: 3;
+    flex-basis: 100%;
+  }
+}
+
+/* Modal "Nueva alerta / inmovilización" — lote+fecha destacados, toggle de bloqueo POS */
+.dg-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.dg-form-highlight {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 10px;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+}
+
+.dg-form-highlight .field label {
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: #92400e;
+}
+
+.dg-form-lot-input {
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.dg-form-toggle {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  cursor: pointer;
+}
+
+.dg-form-toggle input[type="checkbox"] {
+  margin-top: 3px;
+  width: 16px;
+  height: 16px;
+  accent-color: #b91c1c;
+  flex-shrink: 0;
+}
+
+.dg-form-toggle span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dg-form-toggle strong {
+  font-size: 12px;
+  color: #7f1d1d;
+}
+
+.dg-form-toggle small {
+  font-size: 10.5px;
+  color: #9a3412;
+}
+
+.dg-form-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.digemid-compact .dg-chip-cooldown {
+  background: #eff6ff;
+  color: #1d4ed8;
+}

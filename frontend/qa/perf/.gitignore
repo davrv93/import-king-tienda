@@ -1,0 +1,4 @@
+# Token de sesión real: NUNCA al repo
+session.json
+# Resultados, capturas y caché de tamaños
+out/

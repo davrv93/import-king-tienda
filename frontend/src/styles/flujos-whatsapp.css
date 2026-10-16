@@ -1,0 +1,113 @@
+/* Flujos conversacionales — estilos propios (prefijo .wfl-*).
+   Solo tokens: rinde en los cinco temas y en compacto sin retoques. */
+
+.wfl-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 10px; align-items: start; }
+@media (max-width: 900px) { .wfl-grid { grid-template-columns: minmax(0, 1fr); } }
+
+.wfl-steps { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 0; padding: 0; list-style: none; }
+.wfl-steps li { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 650;
+  color: var(--text-2); background: var(--panel-2); border: 1px solid var(--line);
+  border-radius: 999px; padding: 3px 10px; }
+
+/* ── Maqueta de teléfono: vista previa estática, no interactiva ── */
+.wfl-fono { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+  box-shadow: var(--shadow-sm); overflow: hidden; }
+.wfl-fono-hd { padding: 9px 14px; border-bottom: 1px solid var(--line); font-size: 12px; font-weight: 750; color: var(--text); }
+.wfl-fono-hd span { display: block; font-size: 11px; font-weight: 500; color: var(--muted); }
+.wfl-fono-bd { padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; background: var(--panel-2); }
+.wfl-burbuja { max-width: 92%; background: var(--panel); border: 1px solid var(--line);
+  border-radius: var(--radius-sm); padding: 7px 10px; font-size: 12.5px; line-height: 1.5; color: var(--text);
+  box-shadow: var(--shadow-sm); }
+.wfl-burbuja.yo { align-self: flex-end; background: var(--primary-bg); border-color: var(--primary-border); }
+.wfl-botones { display: flex; flex-direction: column; gap: 0; margin-top: 6px; border-top: 1px solid var(--line); }
+.wfl-botones span { padding: 7px 4px; font-size: 12.5px; font-weight: 650; color: var(--primary);
+  border-bottom: 1px solid var(--line); text-align: center; }
+.wfl-botones span:last-child { border-bottom: 0; }
+.wfl-lista { margin-top: 6px; border: 1px solid var(--line); border-radius: var(--radius-xs); overflow: hidden; }
+.wfl-lista-tit { padding: 6px 9px; font-size: 10.5px; font-weight: 800; letter-spacing: .4px; color: var(--muted);
+  background: var(--panel-2); border-bottom: 1px solid var(--line); }
+.wfl-lista-fila { padding: 6px 9px; font-size: 12px; color: var(--text-2); border-bottom: 1px solid var(--line); }
+.wfl-lista-fila:last-child { border-bottom: 0; }
+.wfl-lista-fila b { display: block; font-size: 12px; color: var(--text); }
+.wfl-respaldo { font-size: 11px; color: var(--muted); line-height: 1.5; }
+
+/* ── Constructor (Fase 2) ── */
+.wfl-builder { display: flex; flex-direction: column; gap: 10px; }
+.wfl-barra { display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 9px 14px; box-shadow: var(--shadow-sm); }
+.wfl-barra strong { font-size: 13px; }
+.wfl-barra .sp { flex: 1; }
+.wfl-meta { display: grid; grid-template-columns: 1fr 180px 180px; gap: 10px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 14px; }
+@media (max-width: 700px) { .wfl-meta { grid-template-columns: minmax(0, 1fr); } }
+.wfl-agregar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+.wfl-cuerpo { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 10px; align-items: start; }
+@media (max-width: 900px) { .wfl-cuerpo { grid-template-columns: minmax(0, 1fr); } }
+.wfl-lienzo { height: 560px; background: var(--panel); border: 1px solid var(--line);
+  border-radius: var(--radius); overflow: hidden; }
+.wfl-lienzo .react-flow__edge-text { font-size: 10px; fill: var(--muted); }
+/* Colores del lienzo con tokens, vía las variables de React Flow. Van en el
+   contenedor y no en .react-flow a propósito: aunque la purga del build micro
+   se llevara la regla raíz `.react-flow { --xy-…-default }`, las flechas y sus
+   puntas siguen teniendo trazo (sin él salen con stroke vacío: invisibles). */
+.wfl-lienzo {
+  --xy-edge-stroke: var(--text-2);
+  --xy-edge-stroke-width: 1.5;
+  --xy-edge-stroke-selected: var(--primary);
+  --xy-connectionline-stroke: var(--primary);
+  --xy-connectionline-stroke-width: 1.5;
+  --xy-handle-background-color: var(--primary);
+  --xy-handle-border-color: var(--panel);
+  --xy-edge-label-background-color: var(--panel);
+  --xy-edge-label-color: var(--muted);
+  --xy-background-pattern-dots-color: var(--line-strong);
+  --xy-controls-button-background-color: var(--panel);
+  --xy-controls-button-background-color-hover: var(--panel-2);
+  --xy-controls-button-color: var(--text);
+  --xy-controls-button-border-color: var(--line);
+}
+.wfl-lienzo .react-flow__handle { width: 10px; height: 10px; }
+.wfl-nodo-flujo { border: 0; background: none; padding: 0; }
+.wfl-nodo { width: 220px; background: var(--panel); border: 1.5px solid var(--line);
+  border-radius: var(--radius-sm); padding: 8px 10px; box-shadow: var(--shadow-sm); font-size: 12px; }
+.wfl-nodo.sel { border-color: var(--primary); box-shadow: var(--focus); }
+.wfl-nodo.err { border-color: var(--danger); }
+.wfl-nodo-hd { display: flex; align-items: center; gap: 6px; font-size: 12.5px; }
+.wfl-nodo-hd b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wfl-nodo-tipo { font-size: 10.5px; color: var(--muted); }
+.wfl-nodo-aviso { margin-top: 5px; font-size: 10.5px; font-weight: 650; color: var(--danger); }
+.wfl-fallos { margin: 4px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 2px; }
+.wfl-nodo-tx { margin-top: 4px; font-size: 11.5px; color: var(--text-2); line-height: 1.45;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.wfl-panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 10px 14px; max-height: 560px; overflow-y: auto; }
+.wfl-form { display: flex; flex-direction: column; gap: 8px; }
+.wfl-form-hd { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.wfl-form-tipo { font-size: 11px; color: var(--muted); }
+.wfl-sub { display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--line); padding-top: 8px; }
+.wfl-sub > b { font-size: 12px; }
+.wfl-fila { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.wfl-fila select { grid-column: 1 / -1; }
+.wfl-seccion { display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-xs); padding: 8px; }
+.wfl-x { border: 1px solid var(--line); background: var(--panel); color: var(--muted); border-radius: var(--radius-xs);
+  min-height: 32px; cursor: pointer; }
+.wfl-x:hover { color: var(--danger); border-color: var(--danger); }
+.wfl-form-pie { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 8px; }
+.wfl-vista { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: 12.5px; }
+.wfl-vista-tipo { font-size: 10.5px; font-weight: 800; color: var(--primary); }
+.wfl-tabla td { vertical-align: top; }
+.wfl-acciones { display: flex; gap: 6px; flex-wrap: wrap; }
+.wfl-barra-fondo { height: 8px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+.wfl-barra-lleno { height: 100%; background: var(--primary); }
+
+/* Resultados de encuesta: una tarjeta por pregunta, barra por opción. */
+.wfl-resultado { display: flex; flex-direction: column; gap: 6px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.wfl-resultado:last-child { border-bottom: 0; }
+.wfl-resultado-hd { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.wfl-num { white-space: nowrap; }
+.wfl-col-barra { width: 40%; vertical-align: middle; }
+.wfl-tabla td.wfl-col-barra { vertical-align: middle; }
+.wfl-votantes summary { cursor: pointer; font-size: 12px; color: var(--primary); }
+.wfl-votantes .wfl-vista { margin-top: 6px; }

@@ -1,0 +1,693 @@
+{
+  "version": "2.0",
+  "descripcion": "Dataset expandido con scoring por síntomas y parámetros biométricos",
+  "enfermedades": [
+    {
+      "id": "dengue",
+      "nombre": "Dengue",
+      "emoji": "🦟",
+      "categoria": "viral",
+      "edad_rango": [5, 100],
+      "sintomas": [
+        "fiebre alta",
+        "fiebre 39",
+        "fiebre 40",
+        "dolor cabeza intenso",
+        "dolor muscular",
+        "dolor articulaciones",
+        "sarpullido",
+        "náuseas",
+        "vómitos",
+        "fatiga"
+      ],
+      "sintomas_peso": {
+        "fiebre alta": 10,
+        "fiebre 39": 9,
+        "fiebre 40": 10,
+        "dolor cabeza intenso": 8,
+        "dolor muscular": 7,
+        "dolor articulaciones": 7,
+        "sarpullido": 6
+      },
+      "parametros": {
+        "fiebre_minima": 38.5,
+        "fiebre_optima": 40,
+        "duracion_dias": [3, 7]
+      },
+      "medicinas_recomendadas": [
+        "Paracetamol",
+        "Ibuprofeno",
+        "Suero fisiológico",
+        "Antihistamínico"
+      ],
+      "advertencia": "Requiere hemograma. No usar aspirina."
+    },
+    {
+      "id": "influenza",
+      "nombre": "Influenza",
+      "emoji": "🦠",
+      "categoria": "viral",
+      "edad_rango": [0, 100],
+      "sintomas": [
+        "fiebre",
+        "fiebre 38",
+        "fiebre 39",
+        "tos",
+        "tos seca",
+        "dolor garganta",
+        "congestión nasal",
+        "dolor cabeza",
+        "malestar general",
+        "cuerpo cortado",
+        "escalofríos"
+      ],
+      "sintomas_peso": {
+        "fiebre 38": 8,
+        "fiebre 39": 9,
+        "tos seca": 9,
+        "cuerpo cortado": 8,
+        "escalofríos": 7
+      },
+      "parametros": {
+        "fiebre_minima": 37.5,
+        "fiebre_optima": 39,
+        "duracion_dias": [5, 10]
+      },
+      "medicinas_recomendadas": [
+        "Oseltamivir",
+        "Paracetamol",
+        "Ibuprofeno",
+        "Antitusígeno"
+      ],
+      "advertencia": "Contagioso. Aislar 48 horas después fiebre."
+    },
+    {
+      "id": "infeccion_respiratoria",
+      "nombre": "Infección Respiratoria",
+      "emoji": "🫁",
+      "categoria": "bacteriana",
+      "edad_rango": [0, 100],
+      "sintomas": [
+        "tos",
+        "tos con flemas",
+        "flemas verdes",
+        "fiebre 38",
+        "fiebre 39",
+        "dolor pecho",
+        "dificultad respirar",
+        "congestión",
+        "silbidos pecho"
+      ],
+      "sintomas_peso": {
+        "tos con flemas": 9,
+        "flemas verdes": 10,
+        "fiebre 38": 7,
+        "dificultad respirar": 10
+      },
+      "parametros": {
+        "fiebre_minima": 37.5,
+        "fiebre_optima": 39,
+        "duracion_dias": [7, 14]
+      },
+      "medicinas_recomendadas": [
+        "Amoxicilina",
+        "Azitromicina",
+        "Paracetamol",
+        "Mucolítico"
+      ],
+      "advertencia": "Si empeora, radiografía torácica."
+    },
+    {
+      "id": "varicela",
+      "nombre": "Varicela",
+      "emoji": "💧",
+      "categoria": "viral",
+      "edad_rango": [1, 80],
+      "sintomas": [
+        "fiebre",
+        "fiebre 38",
+        "fiebre 39",
+        "ampollas",
+        "sarpullido",
+        "picazón",
+        "malestar",
+        "dolor cabeza",
+        "fatiga",
+        "ampollas con pus"
+      ],
+      "sintomas_peso": {
+        "ampollas": 10,
+        "sarpullido": 9,
+        "ampollas con pus": 9,
+        "picazón": 8
+      },
+      "parametros": {
+        "fiebre_minima": 37.5,
+        "fiebre_optima": 38.5,
+        "duracion_dias": [7, 10]
+      },
+      "medicinas_recomendadas": [
+        "Aciclovir",
+        "Antihistamínico",
+        "Paracetamol",
+        "Loción calmante"
+      ],
+      "advertencia": "Contagioso 48h antes de ampollas."
+    },
+    {
+      "id": "faringitis",
+      "nombre": "Faringitis",
+      "emoji": "🔴",
+      "categoria": "bacteriana",
+      "edad_rango": [2, 100],
+      "sintomas": [
+        "dolor garganta",
+        "garganta roja",
+        "placas garganta",
+        "placas blancas",
+        "fiebre 38",
+        "fiebre 39",
+        "ganglios inflamados",
+        "dificultad tragar",
+        "voz ronca"
+      ],
+      "sintomas_peso": {
+        "placas blancas": 10,
+        "garganta roja": 9,
+        "fiebre 38": 8,
+        "ganglios inflamados": 8
+      },
+      "parametros": {
+        "fiebre_minima": 37.5,
+        "fiebre_optima": 38.5,
+        "duracion_dias": [3, 7]
+      },
+      "medicinas_recomendadas": [
+        "Amoxicilina",
+        "Ibuprofeno",
+        "Paracetamol",
+        "Pastillas garganta"
+      ],
+      "advertencia": "Si estreptococo, completar antibiótico."
+    },
+    {
+      "id": "otitis",
+      "nombre": "Otitis",
+      "emoji": "👂",
+      "categoria": "bacteriana",
+      "edad_rango": [1, 100],
+      "sintomas": [
+        "dolor oído",
+        "dolor intenso oído",
+        "fiebre 38",
+        "fiebre 39",
+        "secreción oído",
+        "audición reducida",
+        "sensación presión",
+        "zumbido oído",
+        "vértigo"
+      ],
+      "sintomas_peso": {
+        "dolor intenso oído": 10,
+        "secreción oído": 9,
+        "fiebre 38": 7
+      },
+      "parametros": {
+        "fiebre_minima": 37,
+        "fiebre_optima": 38.5,
+        "duracion_dias": [5, 10]
+      },
+      "medicinas_recomendadas": [
+        "Amoxicilina",
+        "Gotas óticas",
+        "Ibuprofeno",
+        "Paracetamol"
+      ],
+      "advertencia": "Otoscopía recomendada."
+    },
+    {
+      "id": "gastroenteritis",
+      "nombre": "Gastroenteritis",
+      "emoji": "🤢",
+      "categoria": "viral",
+      "edad_rango": [0, 100],
+      "sintomas": [
+        "diarrea",
+        "diarrea acuosa",
+        "vómitos",
+        "náuseas",
+        "dolor abdominal",
+        "fiebre 38",
+        "fiebre 39",
+        "calambres",
+        "pérdida apetito",
+        "heces con sangre"
+      ],
+      "sintomas_peso": {
+        "diarrea acuosa": 9,
+        "vómitos": 8,
+        "dolor abdominal": 7,
+        "heces con sangre": 10
+      },
+      "parametros": {
+        "fiebre_minima": 37,
+        "fiebre_optima": 38.5,
+        "duracion_dias": [3, 7]
+      },
+      "medicinas_recomendadas": [
+        "Suero oral",
+        "Probióticos",
+        "Metoclopramida",
+        "Carbón activado"
+      ],
+      "advertencia": "Prevenir deshidratación. Tomar suero oral."
+    },
+    {
+      "id": "urticaria",
+      "nombre": "Urticaria",
+      "emoji": "🔴",
+      "categoria": "alérgica",
+      "edad_rango": [0, 100],
+      "sintomas": [
+        "ronchas",
+        "picazón",
+        "sarpullido rojo",
+        "hinchazón",
+        "hinchazón cara",
+        "dificultad respirar",
+        "angioedema",
+        "quemazón",
+        "comezón intensa"
+      ],
+      "sintomas_peso": {
+        "ronchas": 10,
+        "hinchazón cara": 10,
+        "dificultad respirar": 10,
+        "picazón": 8
+      },
+      "parametros": {
+        "fiebre_minima": 36,
+        "fiebre_optima": 36,
+        "duracion_dias": [1, 7]
+      },
+      "medicinas_recomendadas": [
+        "Antihistamínico",
+        "Corticosteroide",
+        "Epinefrina (si anafilaxia)",
+        "Hidrocortisona"
+      ],
+      "advertencia": "Si dificultad respirar, EMERGENCIA."
+    },
+    {
+      "id": "anemia",
+      "nombre": "Anemia",
+      "emoji": "😴",
+      "categoria": "metabólica",
+      "edad_rango": [0, 100],
+      "sintomas": [
+        "fatiga",
+        "cansancio extremo",
+        "palidez",
+        "falta aire",
+        "mareos",
+        "dolores cabeza",
+        "debilidad",
+        "concentración baja",
+        "uñas frágiles"
+      ],
+      "sintomas_peso": {
+        "cansancio extremo": 9,
+        "palidez": 9,
+        "falta aire": 8
+      },
+      "parametros": {
+        "fiebre_minima": 36,
+        "fiebre_optima": 36,
+        "duracion_dias": [30, 365]
+      },
+      "medicinas_recomendadas": [
+        "Hierro (oral)",
+        "Vitamina B12",
+        "Ácido fólico",
+        "Vitamina C"
+      ],
+      "advertencia": "Requiere hemograma y causa. Investigar origen."
+    },
+    {
+      "id": "asma",
+      "nombre": "Asma",
+      "emoji": "😤",
+      "categoria": "pulmonar",
+      "edad_rango": [2, 100],
+      "sintomas": [
+        "dificultad respirar",
+        "sibilancias",
+        "silbidos pecho",
+        "tos nocturna",
+        "opresión pecho",
+        "falta aire",
+        "respiración rápida",
+        "tos seca",
+        "cansancio"
+      ],
+      "sintomas_peso": {
+        "sibilancias": 10,
+        "dificultad respirar": 10,
+        "opresión pecho": 9
+      },
+      "parametros": {
+        "fiebre_minima": 36,
+        "fiebre_optima": 36,
+        "duracion_dias": [7, 365]
+      },
+      "medicinas_recomendadas": [
+        "Albuterol (inhalador)",
+        "Corticosteroide",
+        "Montelucasto",
+        "Cromoglicato"
+      ],
+      "advertencia": "Crisis asmática = EMERGENCIA. Usar inhalador."
+    },
+    {
+      "id": "hipertiroidismo",
+      "nombre": "Hipertiroidismo",
+      "emoji": "⚡",
+      "categoria": "endocrina",
+      "edad_rango": [15, 100],
+      "sintomas": [
+        "nerviosismo",
+        "ansiedad",
+        "taquicardia",
+        "temblores",
+        "sudoración excesiva",
+        "intolerancia calor",
+        "pérdida peso",
+        "debilidad muscular",
+        "ojos prominentes"
+      ],
+      "sintomas_peso": {
+        "taquicardia": 9,
+        "pérdida peso": 8,
+        "ojos prominentes": 10
+      },
+      "parametros": {
+        "fiebre_minima": 36,
+        "fiebre_optima": 36,
+        "duracion_dias": [30, 365]
+      },
+      "medicinas_recomendadas": [
+        "Propranolol",
+        "Metimazol",
+        "PTU",
+        "Yodo radiactivo"
+      ],
+      "advertencia": "Requiere TSH y T4. Endocrinólogo."
+    },
+    {
+      "id": "hipotiroidismo",
+      "nombre": "Hipotiroidismo",
+      "emoji": "❄️",
+      "categoria": "endocrina",
+      "edad_rango": [0, 100],
+      "sintomas": [
+        "fatiga",
+        "frío excesivo",
+        "intolerancia frío",
+        "aumento peso",
+        "depresión",
+        "piel seca",
+        "cabello frágil",
+        "estreñimiento",
+        "lentitud mental"
+      ],
+      "sintomas_peso": {
+        "fatiga extrema": 9,
+        "intolerancia frío": 8,
+        "aumento peso": 7
+      },
+      "parametros": {
+        "fiebre_minima": 36,
+        "fiebre_optima": 36,
+        "duracion_dias": [30, 365]
+      },
+      "medicinas_recomendadas": [
+        "Levotiroxina",
+        "Liothyronine",
+        "Combinado T4/T3",
+        "Yoduro potásico"
+      ],
+      "advertencia": "Requiere TSH y T4. Dosificación personalizada."
+    },
+    {
+      "id": "depresion",
+      "nombre": "Depresión",
+      "emoji": "😞",
+      "categoria": "psiquiátrica",
+      "edad_rango": [5, 100],
+      "sintomas": [
+        "tristeza persistente",
+        "pérdida interés",
+        "fatiga",
+        "insomnio",
+        "sueño excesivo",
+        "culpa",
+        "inutilidad",
+        "concentración baja",
+        "ideación suicida",
+        "llanto frecuente"
+      ],
+      "sintomas_peso": {
+        "tristeza persistente": 9,
+        "ideación suicida": 10,
+        "pérdida interés": 8
+      },
+      "parametros": {
+        "fiebre_minima": 36,
+        "fiebre_optima": 36,
+        "duracion_dias": [14, 365]
+      },
+      "medicinas_recomendadas": [
+        "Sertalina",
+        "Fluoxetina",
+        "Amitriptilina",
+        "Bupropión"
+      ],
+      "advertencia": "Psiquiatra. Riesgo suicida requiere vigilancia."
+    },
+    {
+      "id": "anxiety_disorder",
+      "nombre": "Trastorno de Ansiedad",
+      "emoji": "😰",
+      "categoria": "psiquiátrica",
+      "edad_rango": [5, 100],
+      "sintomas": [
+        "ansiedad",
+        "miedo",
+        "pánico",
+        "taquicardia",
+        "sudoración",
+        "temblores",
+        "sensación muerte",
+        "hiperventilación",
+        "opresión pecho",
+        "mareos"
+      ],
+      "sintomas_peso": {
+        "pánico": 9,
+        "taquicardia": 8,
+        "sensación muerte": 8
+      },
+      "parametros": {
+        "fiebre_minima": 36,
+        "fiebre_optima": 36,
+        "duracion_dias": [7, 365]
+      },
+      "medicinas_recomendadas": [
+        "Alprazolam",
+        "Lorazepam",
+        "Sertalina",
+        "Buspirone"
+      ],
+      "advertencia": "Psicoterapia recomendada. Evitar dependencia."
+    },
+    {
+      "id": "hiperplasia_prostatica",
+      "nombre": "Hiperplasia Prostática",
+      "emoji": "👨",
+      "categoria": "urológica",
+      "edad_rango": [50, 100],
+      "sintomas": [
+        "dificultad orinar",
+        "micción frecuente",
+        "urgencia urinaria",
+        "micción nocturna",
+        "debilidad chorro",
+        "goteo post-miccional",
+        "urgencia noctiluria",
+        "incontinencia urinaria",
+        "residuo post-miccional"
+      ],
+      "sintomas_peso": {
+        "dificultad orinar": 9,
+        "micción nocturna": 8,
+        "urgencia urinaria": 8
+      },
+      "parametros": {
+        "fiebre_minima": 36,
+        "fiebre_optima": 36,
+        "duracion_dias": [30, 365]
+      },
+      "medicinas_recomendadas": [
+        "Finasterida",
+        "Tamsulosina",
+        "Doxazosina",
+        "Combinado"
+      ],
+      "advertencia": "Urólogo. Evaluar próstata y PSA."
+    },
+    {
+      "id": "miosis_cerrada",
+      "nombre": "Miosis de Ángulo Cerrado",
+      "emoji": "👁️",
+      "categoria": "oftalmológica",
+      "edad_rango": [50, 100],
+      "sintomas": [
+        "dolor ojo intenso",
+        "visión borrosa",
+        "halos visuales",
+        "ojo rojo",
+        "náuseas",
+        "vómitos",
+        "presión ocular alta",
+        "fotofobia",
+        "pupila dilatada"
+      ],
+      "sintomas_peso": {
+        "dolor ojo intenso": 10,
+        "halos visuales": 10,
+        "presión ocular alta": 10
+      },
+      "parametros": {
+        "fiebre_minima": 36,
+        "fiebre_optima": 36,
+        "duracion_dias": [0, 1]
+      },
+      "medicinas_recomendadas": [
+        "Pilocarpina",
+        "Timolol",
+        "Acetazolamida",
+        "Manitol"
+      ],
+      "advertencia": "EMERGENCIA oftalmológica. Láser iridotomía."
+    }
+  ],
+  "patrones_avanzados": [
+    {
+      "patron": "fiebre\\s*(de)?\\s*(3[89]|40)",
+      "tipo": "sintoma_numerico",
+      "extrae": "fiebre",
+      "score_base": 8
+    },
+    {
+      "patron": "(3[89]|40)\\s*(de)?\\s*fiebre",
+      "tipo": "sintoma_numerico",
+      "extrae": "fiebre",
+      "score_base": 8
+    },
+    {
+      "patron": "(3[89]|40)\\s*grados",
+      "tipo": "sintoma_numerico",
+      "extrae": "fiebre",
+      "score_base": 8
+    },
+    {
+      "patron": "placas?\\s*(blancas?|amarillentas?|pus)",
+      "tipo": "sintoma_compuesto",
+      "extrae": "placas blancas",
+      "score_base": 10
+    },
+    {
+      "patron": "dolor\\s*oído|otitis|dolor\\s*auditivo",
+      "tipo": "sintoma_compuesto",
+      "extrae": "dolor oído",
+      "score_base": 9
+    },
+    {
+      "patron": "flemas?\\s*(verdes?|amarillas?|con\\s*sangre)",
+      "tipo": "sintoma_compuesto",
+      "extrae": "flemas verdes",
+      "score_base": 10
+    },
+    {
+      "patron": "ronchas?|urticaria|hives",
+      "tipo": "sintoma_basico",
+      "extrae": "ronchas",
+      "score_base": 10
+    },
+    {
+      "patron": "ampollas?|vesículas?",
+      "tipo": "sintoma_basico",
+      "extrae": "ampollas",
+      "score_base": 10
+    },
+    {
+      "patron": "sibilancias?|silbidos?\\s*pecho",
+      "tipo": "sintoma_compuesto",
+      "extrae": "sibilancias",
+      "score_base": 10
+    },
+    {
+      "patron": "diarrea\\s*acuosa?",
+      "tipo": "sintoma_compuesto",
+      "extrae": "diarrea acuosa",
+      "score_base": 9
+    }
+  ],
+  "reglas_scoring": {
+    "edad_0_2": {
+      "varicela": 2,
+      "gastroenteritis": 1.5,
+      "otitis": 1.8
+    },
+    "edad_3_10": {
+      "varicela": 2.5,
+      "otitis": 1.8,
+      "faringitis": 1.5
+    },
+    "edad_11_18": {
+      "dengue": 1.8,
+      "mononucleosis": 2,
+      "asma": 1.5
+    },
+    "edad_19_40": {
+      "dengue": 1.5,
+      "influenza": 1.3,
+      "anxiety_disorder": 1.5
+    },
+    "edad_41_60": {
+      "hipertiroidismo": 1.8,
+      "asma": 1.5,
+      "depresion": 1.6
+    },
+    "edad_61_plus": {
+      "hipertiroidismo": 2,
+      "hipotiroidismo": 2,
+      "hiperplasia_prostatica": 2.5
+    },
+    "fiebre_bajo": {
+      "factor": 0.5
+    },
+    "fiebre_37_5": {
+      "factor": 1.0
+    },
+    "fiebre_38": {
+      "factor": 1.3
+    },
+    "fiebre_39": {
+      "factor": 1.5
+    },
+    "fiebre_40": {
+      "factor": 1.8
+    }
+  }
+}

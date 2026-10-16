@@ -1,0 +1,82 @@
+# syntax=docker/dockerfile:1
+# ── Imagen ÚNICA del frontend para TODAS las instancias ─────────────────────
+#
+# El bundle se compila SIN variables de instancia (base relativa './' y
+# config en runtime): cada contenedor genera /env.js al arrancar
+# (docker-entrypoint-env.sh) a partir de sus variables de entorno.
+#
+#   docker build -f Dockerfile.shared -t pjg-frontend-shared:latest .
+#
+# Deploy = 1 build + `docker compose up -d` por instancia (segundos).
+# micro mantiene su Dockerfile clásico (PurgeCSS es build-time).
+
+# ── Login en Qwik (pjgfarma/login-qwik) ────────────────────────────────────
+# Vive FUERA del contexto (frontend/), así que llega como contexto con nombre:
+#   docker buildx build --build-context login-qwik=../login-qwik -f Dockerfile.shared .
+#   Actions: `build-contexts` (imagenes.yml) · compose: `additional_contexts`
+#   (despliegue/build-frontend.yml).
+# Sin ese contexto, esta etapa VACÍA ocupa su lugar y la imagen sale sin login
+# Qwik: /login cae a la SPA, que pinta LoginView como siempre. Nunca rompe el build.
+FROM scratch AS login-qwik
+
+FROM node:20.19.0-alpine AS login
+WORKDIR /login
+ENV npm_config_audit=false \
+    npm_config_fund=false \
+    npm_config_progress=false \
+    npm_config_registry=https://registry.npmjs.org/
+COPY --from=login-qwik / ./
+# SPA_BASE: la base con la que se hornea la SPA de esta imagen ('./' o '/micro/').
+ARG BASE=./
+RUN --mount=type=cache,target=/root/.npm \
+    if [ -f package.json ]; then \
+      npm ci --no-audit --no-fund \
+      && SPA_BASE="$BASE" npm run build \
+      && test -f dist/login/index.html; \
+    else \
+      echo "sin contexto login-qwik: la imagen sale sin login Qwik (LoginView)"; mkdir -p dist; \
+    fi
+
+FROM node:20.19.0-alpine AS build
+WORKDIR /app
+
+ENV npm_config_audit=false \
+    npm_config_fund=false \
+    npm_config_progress=false \
+    npm_config_legacy_peer_deps=true \
+    npm_config_registry=https://registry.npmjs.org/
+
+COPY package.json package-lock.json* .npmrc* ./
+
+RUN --mount=type=cache,target=/root/.npm \
+    npm install -g npm@10.8.2 \
+    && npm install --no-audit --no-fund --legacy-peer-deps
+
+COPY . .
+# Base RELATIVA: la misma dist funciona en '/', '/frio/', '/emanuelpharma/', …
+# BASE: la ruta publica con la que Vite escribe los <script src>. Por defecto
+# `./` (relativa), que sirve a cualquier instancia montada en la RAIZ de su
+# dominio. `micro` necesita `/micro/` absoluta: sus enlaces profundos llevan un
+# segmento de mas (/micro/<slug>/pos) y una ruta relativa resolveria a
+# /micro/<slug>/assets/ — 404. Es el UNICO motivo por el que micro tenia su
+# propio Dockerfile, con el efecto colateral de hornear sus secretos.
+#
+# Con esto, la misma receta da las dos imagenes y ninguna lleva secretos: todo
+# lo demas (claves, modo micro, upstream) sigue entrando en ARRANQUE por
+# 40-pjg-env.sh.
+ARG BASE=./
+RUN npm run build -- --base=${BASE}
+
+# Sella la versión del service worker con la fecha del build (invalida la
+# caché PWA de los teléfonos en su siguiente visita con red).
+RUN if [ -f /app/dist/sw.js ]; then sed -i "s/__BUILD__/$(date +%Y%m%d%H%M)/" /app/dist/sw.js; fi
+
+FROM nginx:1.27-alpine
+COPY --from=build /app/dist /usr/share/nginx/html
+# El login Qwik va DENTRO del dist, en login/ (vacío si no hubo contexto).
+COPY --from=login /login/dist/ /usr/share/nginx/html/
+COPY nginx.conf /etc/nginx/conf.d/default.conf
+# Config de instancia en runtime: env.js + upstream del API.
+COPY docker-entrypoint-env.sh /docker-entrypoint.d/40-pjg-env.sh
+RUN chmod +x /docker-entrypoint.d/40-pjg-env.sh
+EXPOSE 80

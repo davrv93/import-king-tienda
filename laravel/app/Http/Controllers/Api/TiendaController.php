@@ -1,0 +1,398 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Support\Botica\HubApp;
+use App\Support\Botica\PedidoCodigo;
+use App\Support\GlobalSetting;
+use App\Support\ProductoVigente;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Schema;
+
+/**
+ * La tienda web pública (rubro perfumería, Import King): la API que consume la
+ * app estática de `/<slug>/`. La empresa sale del TenantMiddleware (cabecera
+ * X-Tenant-Slug que pone nginx); no hay sesión.
+ *
+ * Respeta el mecanismo de siempre: el pedido se guarda en wa_pedidos con
+ * estado `web` y desde ahí lo valida, cobra (nota de venta, boleta o factura)
+ * y despacha el equipo en «Pedidos web». Lo nuevo es el número de orden por
+ * empresa (PedidoCodigo) y la página de la orden, que el cliente abre como un
+ * reporte de su compra.
+ *
+ * Se enciende con la misma app del hub que la vitrina (vitrina-web) y lee su
+ * configuración (vitrina.c{id}.json): una sola llave para apagar la tienda.
+ */
+class TiendaController extends Controller
+{
+    private const SLUG = 'vitrina-web';
+    private const POR_PAGINA = 24;
+    /** Días que espera un pedido sin pagar antes de pasar a «vencido». */
+    private const DIAS_VIGENCIA = 3;
+
+    private function tenant(): ?object
+    {
+        return app()->bound('tenant') ? app('tenant') : null;
+    }
+
+    private function abierta(?object $t): bool
+    {
+        return $t && ! empty($t->id) && HubApp::activa((int) $t->id, self::SLUG);
+    }
+
+    private function cfg(int $tid): array
+    {
+        $j = json_decode((string) GlobalSetting::get("vitrina.c{$tid}.json"), true);
+        return is_array($j) ? $j : [];
+    }
+
+    private static function attrs($raw): array
+    {
+        $a = is_string($raw) ? json_decode($raw, true) : (is_array($raw) ? $raw : null);
+        return is_array($a) ? $a : [];
+    }
+
+    private function hayAtributos(): bool
+    {
+        static $hay = null;
+        return $hay ??= Schema::hasColumn('products', 'atributos');
+    }
+
+    /** Fila pública de un producto: nada de costo, proveedor ni lote. */
+    private function fila($p, array $ofertas): array
+    {
+        $a = self::attrs($p->atributos ?? null);
+        return [
+            'id'      => (int) $p->id,
+            'nombre'  => (string) $p->name,
+            'marca'   => (string) ($p->manufacturer ?? ''),
+            'conc'    => (string) ($p->concentration ?? ''),
+            'ml'      => (int) ($a['ml'] ?? 0) ?: null,
+            'genero'  => (string) ($a['genero'] ?? ''),
+            'familia' => (string) ($a['familia'] ?? ''),
+            'precio'  => (float) $p->price,
+            'oferta'  => $ofertas[(int) $p->id] ?? null,
+            'stock'   => max(0, (int) $p->stock),
+            'img'     => ProductController::imageUrlFor($p),
+            'cat'     => $p->category_id ? (int) $p->category_id : null,
+            'destacado' => (bool) ($a['destacado'] ?? false),
+        ];
+    }
+
+    private function ofertas(array $c): array
+    {
+        $hoy = now()->toDateString();
+        if (($c['ofertas_desde'] ?? '') !== '' && $hoy < $c['ofertas_desde']) return [];
+        if (($c['ofertas_hasta'] ?? '') !== '' && $hoy > $c['ofertas_hasta']) return [];
+        $o = [];
+        foreach (($c['destacados'] ?? []) as $d) {
+            if (($d['oferta'] ?? null) !== null) $o[(int) $d['id']] = (float) $d['oferta'];
+        }
+        return $o;
+    }
+
+    /** Productos que la tienda puede mostrar: vigentes, con precio y publicados. */
+    private function base(int $tid)
+    {
+        $q = DB::table('products')->where('company_id', $tid)
+            ->whereRaw(ProductoVigente::sql('products'))
+            ->where('price', '>', 0);
+        if ($this->hayAtributos()) {
+            $q->whereRaw("COALESCE((atributos->>'publicado')::boolean, true)");
+        }
+        return $q;
+    }
+
+    private function columnas(): array
+    {
+        $c = ['id', 'name', 'price', 'stock', 'image_path', 'category_id', 'manufacturer', 'concentration'];
+        if ($this->hayAtributos()) $c[] = 'atributos';
+        return $c;
+    }
+
+    /** GET /public/tienda — marca, textos, filtros disponibles. */
+    public function inicio()
+    {
+        $t = $this->tenant();
+        if (! $this->abierta($t)) return response()->json(['message' => 'Tienda no disponible.'], 404);
+        $tid = (int) $t->id;
+        $c = $this->cfg($tid);
+        $co = DB::table('companies')->where('id', $tid)->first();
+
+        $todos = $this->base($tid)->get($this->columnas());
+        $marcas = $todos->pluck('manufacturer')->filter()->map(fn ($m) => trim($m))->unique()->sort()->values();
+        $familias = $todos->map(fn ($p) => self::attrs($p->atributos ?? null)['familia'] ?? '')->filter()->unique()->sort()->values();
+        $cats = DB::table('categories')->where('company_id', $tid)
+            ->whereIn('id', $todos->pluck('category_id')->filter()->unique())
+            ->orderBy('name')->get(['id', 'name'])
+            ->map(fn ($r) => ['id' => (int) $r->id, 'nombre' => $r->name])->values();
+
+        $wa = preg_replace('/\D/', '', (string) ($c['whatsapp'] ?? $co->telefono ?? ''));
+        if (strlen($wa) === 9) $wa = '51' . $wa;
+
+        return response()->json([
+            'nombre'    => (string) ($co->nombre_comercial ?? ''),
+            'razon'     => (string) ($co->razon_social ?? ''),
+            // El RUC solo se publica cuando la empresa ya emite en producción:
+            // en beta la empresa puede llevar un RUC de prueba.
+            'ruc'       => ($co->sunat_mode ?? '') === 'produccion' ? (string) ($co->ruc ?? '') : '',
+            'direccion' => (string) ($co->direccion ?? ''),
+            'distrito'  => (string) ($co->distrito ?? ''),
+            'titulo'    => (string) ($c['titulo'] ?? ''),
+            'bajada'    => (string) ($c['bajada'] ?? ''),
+            'horario'   => (string) ($c['horario'] ?? ''),
+            'delivery'  => (string) ($c['delivery_texto'] ?? ''),
+            'whatsapp'  => $wa,
+            'logo'      => ! empty($co->logo_data) ? '/public/company/logo' : null,
+            'total'     => $todos->count(),
+            'marcas'    => $marcas,
+            'familias'  => $familias,
+            'categorias' => $cats,
+            'pagos'     => ['yape', 'plin', 'transferencia', 'efectivo'],
+        ]);
+    }
+
+    /** GET /public/tienda/productos?f=&genero=&familia=&marca=&cat=&orden=&page= */
+    public function productos(Request $request)
+    {
+        $t = $this->tenant();
+        if (! $this->abierta($t)) return response()->json(['message' => 'Tienda no disponible.'], 404);
+        $tid = (int) $t->id;
+        $q = $this->base($tid);
+
+        $f = mb_substr(trim((string) $request->query('f', '')), 0, 60);
+        if ($f !== '') {
+            $q->where(fn ($w) => $w->where('name', 'ilike', "%{$f}%")->orWhere('manufacturer', 'ilike', "%{$f}%"));
+        }
+        $marca = mb_substr(trim((string) $request->query('marca', '')), 0, 60);
+        if ($marca !== '') $q->where('manufacturer', 'ilike', $marca);
+        $cat = (int) $request->query('cat', 0);
+        if ($cat > 0) $q->where('category_id', $cat);
+        if ($this->hayAtributos()) {
+            $g = strtolower((string) $request->query('genero', ''));
+            if (in_array($g, ['mujer', 'hombre', 'unisex'], true)) $q->whereRaw("atributos->>'genero' = ?", [$g]);
+            $fam = mb_substr(trim((string) $request->query('familia', '')), 0, 60);
+            if ($fam !== '') $q->whereRaw("atributos->>'familia' ILIKE ?", [$fam]);
+            if ($request->boolean('destacados')) $q->whereRaw("COALESCE((atributos->>'destacado')::boolean, false)");
+        }
+
+        $orden = (string) $request->query('orden', '');
+        $q->orderByRaw('(stock > 0) DESC');
+        match ($orden) {
+            'precio_asc'  => $q->orderBy('price'),
+            'precio_desc' => $q->orderByDesc('price'),
+            'nuevos'      => $q->orderByDesc('id'),
+            default       => $q->orderBy('name'),
+        };
+
+        $page = max(1, (int) $request->query('page', 1));
+        $total = (clone $q)->count();
+        $ofertas = $this->ofertas($this->cfg($tid));
+        $items = $q->offset(($page - 1) * self::POR_PAGINA)->limit(self::POR_PAGINA)
+            ->get($this->columnas())->map(fn ($p) => $this->fila($p, $ofertas))->all();
+
+        return response()->json(['items' => $items, 'total' => $total, 'page' => $page, 'por_pagina' => self::POR_PAGINA]);
+    }
+
+    /** GET /public/tienda/productos/{id} — ficha con descripción y notas. */
+    public function producto($id)
+    {
+        $t = $this->tenant();
+        if (! $this->abierta($t)) return response()->json(['message' => 'Tienda no disponible.'], 404);
+        $tid = (int) $t->id;
+        $p = $this->base($tid)->where('id', (int) $id)->first($this->columnas());
+        if (! $p) return response()->json(['message' => 'Ese perfume ya no está en la tienda.'], 404);
+
+        $a = self::attrs($p->atributos ?? null);
+        $fila = $this->fila($p, $this->ofertas($this->cfg($tid)));
+        $fila['descripcion'] = (string) ($a['descripcion'] ?? '');
+        $fila['notas'] = [
+            'salida'  => (string) ($a['notas']['salida'] ?? ''),
+            'corazon' => (string) ($a['notas']['corazon'] ?? ''),
+            'fondo'   => (string) ($a['notas']['fondo'] ?? ''),
+        ];
+        // Tres del mismo género o familia para «también te puede gustar».
+        $rel = $this->base($tid)->where('id', '!=', (int) $p->id)->where('stock', '>', 0);
+        if ($this->hayAtributos() && ($fila['genero'] !== '')) $rel->whereRaw("atributos->>'genero' = ?", [$fila['genero']]);
+        $fila['relacionados'] = $rel->inRandomOrder()->limit(4)->get($this->columnas())
+            ->map(fn ($r) => $this->fila($r, []))->all();
+
+        return response()->json($fila);
+    }
+
+    // ═══════════ Pedido y orden ═══════════
+
+    public static function firmaOrden(int $tid, string $codigo): string
+    {
+        return substr(hash_hmac('sha256', "tienda-orden:{$tid}:{$codigo}", (string) config('app.key')), 0, 24);
+    }
+
+    /** POST /public/tienda/pedido — crea el pedido y devuelve su número de orden. */
+    public function pedido(Request $request)
+    {
+        $t = $this->tenant();
+        if (! $this->abierta($t)) return response()->json(['message' => 'Tienda no disponible.'], 404);
+        $tid = (int) $t->id;
+        if (! PedidoCodigo::disponible()) {
+            return response()->json(['message' => 'Los pedidos en línea no están disponibles por ahora.'], 503);
+        }
+
+        // Freno propio: 8 pedidos por minuto y 40 por hora por IP.
+        $ip = (string) $request->ip();
+        foreach ([["tienda-pedido-m:{$tid}:{$ip}", 8, 60], ["tienda-pedido-h:{$tid}:{$ip}", 40, 3600]] as [$k, $max, $seg]) {
+            if (RateLimiter::tooManyAttempts($k, $max)) {
+                return response()->json(['message' => 'Hiciste muchos pedidos seguidos. Espera un momento y vuelve a intentarlo.'], 429);
+            }
+            RateLimiter::hit($k, $seg);
+        }
+
+        // Trampa para robots: un campo que una persona no ve ni llena.
+        if (trim((string) $request->input('web', '')) !== '') return response()->json(['message' => 'No se pudo registrar.'], 422);
+
+        $cli = (array) $request->input('cliente', []);
+        $nombre = mb_substr(trim((string) ($cli['nombre'] ?? '')), 0, 120);
+        $tel = preg_replace('/\D/', '', (string) ($cli['telefono'] ?? ''));
+        if (strlen($tel) === 11 && str_starts_with($tel, '51')) $tel = substr($tel, 2);
+        $email = mb_substr(trim((string) ($cli['email'] ?? '')), 0, 120);
+        $doc = preg_replace('/\D/', '', (string) ($cli['doc'] ?? ''));
+        $tipo = in_array($request->input('comprobante'), ['nota', 'boleta', 'factura'], true) ? $request->input('comprobante') : 'boleta';
+        $modalidad = $request->input('modalidad') === 'delivery' ? 'delivery' : 'recojo';
+        $direccion = mb_substr(trim((string) $request->input('direccion', '')), 0, 300);
+        $pago = in_array($request->input('pago'), ['yape', 'plin', 'transferencia', 'efectivo'], true) ? $request->input('pago') : 'yape';
+        $nota = mb_substr(trim((string) $request->input('nota', '')), 0, 300);
+
+        $errores = [];
+        if (mb_strlen($nombre) < 2) $errores['nombre'] = 'Escribe tu nombre.';
+        if (! preg_match('/^9\d{8}$/', $tel)) $errores['telefono'] = 'Escribe un celular de 9 dígitos.';
+        if ($email !== '' && ! filter_var($email, FILTER_VALIDATE_EMAIL)) $errores['email'] = 'Ese correo no parece válido.';
+        if ($tipo === 'factura' && strlen($doc) !== 11) $errores['doc'] = 'La factura necesita un RUC de 11 dígitos.';
+        if ($tipo === 'boleta' && $doc !== '' && ! in_array(strlen($doc), [8, 11], true)) $errores['doc'] = 'El DNI tiene 8 dígitos.';
+        if ($modalidad === 'delivery' && mb_strlen($direccion) < 6) $errores['direccion'] = 'Necesitamos la dirección de entrega.';
+        if ($errores) return response()->json(['message' => 'Revisa los datos marcados.', 'errores' => $errores], 422);
+
+        $ofertas = $this->ofertas($this->cfg($tid));
+        $items = [];
+        $total = 0.0;
+        foreach (collect((array) $request->input('items', []))->take(20) as $i) {
+            $pid = (int) ($i['id'] ?? 0);
+            $q = max(1, min(20, (int) ($i['q'] ?? 0)));
+            if (! $pid) continue;
+            // El precio SIEMPRE del servidor: el navegador solo dice qué y cuánto.
+            $p = $this->base($tid)->where('id', $pid)->first(['id', 'name', 'price', 'stock']);
+            if (! $p) continue;
+            $precio = round($ofertas[$pid] ?? (float) $p->price, 2);
+            $items[] = [
+                'product_id' => (int) $p->id, 'nombre' => (string) $p->name,
+                'qty' => $q, 'precio' => $precio, 'subtotal' => round($q * $precio, 2),
+                'sin_stock' => (float) $p->stock < $q,
+            ];
+            $total += $q * $precio;
+        }
+        if (! $items) return response()->json(['message' => 'Tu bolsa está vacía.'], 422);
+
+        // Los pedidos web sin pagar no se borran: pasan a «vencido» y quedan
+        // en el reporte (cuántos se cayeron también es un dato del negocio).
+        DB::table('wa_pedidos')->where('company_id', $tid)->where('estado', 'web')
+            ->where('created_at', '<', now()->subDays(self::DIAS_VIGENCIA))
+            ->update(['estado' => 'vencido', 'updated_at' => now()]);
+
+        $id = DB::table('wa_pedidos')->insertGetId([
+            'company_id' => $tid, 'numero' => '51' . $tel, 'nombre' => $nombre,
+            'estado' => 'web', 'origen' => 'web',
+            'items' => json_encode($items, JSON_UNESCAPED_UNICODE), 'total' => round($total, 2),
+            'modalidad' => $modalidad, 'direccion_texto' => $modalidad === 'delivery' ? $direccion : null,
+            'comprobante_tipo' => $tipo, 'doc_cliente' => $doc ?: null,
+            'email' => $email ?: null, 'pago_metodo' => $pago,
+            'nota' => $nota !== '' ? 'Tienda web · ' . $nota : 'Tienda web',
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $codigo = PedidoCodigo::asignar($tid, $id);
+
+        $lineas = implode("\n", array_map(fn ($it) => "• {$it['qty']} × {$it['nombre']}", $items));
+        return response()->json([
+            'codigo' => $codigo,
+            'firma'  => self::firmaOrden($tid, $codigo),
+            'total'  => round($total, 2),
+            'mensaje' => "Hola, hice el pedido *{$codigo}* en la tienda web:\n{$lineas}\nTotal: S/ "
+                . number_format(round($total, 2), 2) . "\nPago: " . ucfirst($pago) . '.',
+        ], 201);
+    }
+
+    private const ETAPAS = [
+        // estado interno        → etapa visible (0 recibido · 1 pago · 2 pagado · 3 envío · 4 entregado)
+        'web' => 0, 'armando' => 0, 'modalidad' => 0, 'ubicacion' => 0, 'comprobante' => 0, 'doc' => 0,
+        'pago' => 1, 'pago_opcion' => 1, 'por_validar' => 1,
+        'pagado' => 2, 'preparando' => 2,
+        'en_camino' => 3, 'por_recoger' => 3,
+        'entregado' => 4,
+    ];
+
+    /** GET /public/tienda/orden/{codigo}/{firma} — la orden como reporte para el cliente. */
+    public function orden($codigo, $firma)
+    {
+        $t = $this->tenant();
+        if (! $t || empty($t->id)) return response()->json(['message' => 'No encontrado.'], 404);
+        $tid = (int) $t->id;
+        $codigo = strtoupper((string) $codigo);
+        if (! hash_equals(self::firmaOrden($tid, $codigo), (string) $firma)) {
+            return response()->json(['message' => 'Enlace no válido.'], 404);
+        }
+        $p = DB::table('wa_pedidos')->where('company_id', $tid)->where('codigo', $codigo)->first();
+        if (! $p) return response()->json(['message' => 'No encontramos esa orden.'], 404);
+
+        $items = json_decode((string) $p->items, true) ?: [];
+        $ids = array_column($items, 'product_id');
+        $fotos = DB::table('products')->where('company_id', $tid)->whereIn('id', $ids)
+            ->get(['id', 'image_path', 'manufacturer'])->keyBy('id');
+        $items = array_map(function ($it) use ($fotos) {
+            $f = $fotos[$it['product_id'] ?? 0] ?? null;
+            return [
+                'nombre' => $it['nombre'], 'marca' => $f->manufacturer ?? '', 'qty' => (int) $it['qty'],
+                'precio' => (float) $it['precio'], 'subtotal' => (float) $it['subtotal'],
+                'img' => $f ? ProductController::imageUrlFor($f) : null,
+            ];
+        }, $items);
+
+        $comprobante = null;
+        if ($p->sale_id) {
+            $v = DB::table('sales')->where('company_id', $tid)->where('id', $p->sale_id)->first();
+            if ($v) {
+                $tok = null;
+                if (Schema::hasColumn('sales', 'public_token')) {
+                    $tok = trim((string) ($v->public_token ?? ''));
+                    if ($tok === '') {
+                        $tok = bin2hex(random_bytes(20));
+                        DB::table('sales')->where('id', $v->id)->update(['public_token' => $tok]);
+                    }
+                }
+                $comprobante = [
+                    'tipo'   => (string) ($v->document_type ?? $p->comprobante_tipo ?? ''),
+                    'numero' => (string) ($v->number ?? ''),
+                    'url'    => $tok ? '/public/comprobante/' . $tok : null,
+                ];
+            }
+        }
+
+        $estado = (string) $p->estado;
+        return response()->json([
+            'codigo'     => $codigo,
+            'fecha'      => (string) $p->created_at,
+            'estado'     => $estado,
+            'etapa'      => self::ETAPAS[$estado] ?? null,
+            'cerrado'    => in_array($estado, ['rechazado', 'cancelado', 'vencido'], true) ? $estado : null,
+            'motivo'     => $estado === 'rechazado' ? (string) ($p->rechazo_motivo ?? '') : null,
+            'cliente'    => (string) ($p->nombre ?? ''),
+            'modalidad'  => (string) ($p->modalidad ?? ''),
+            'direccion'  => (string) ($p->direccion_texto ?? ''),
+            'pago'       => (string) ($p->pago_metodo ?? ''),
+            'comprobante_tipo' => (string) ($p->comprobante_tipo ?? ''),
+            'items'      => $items,
+            'total'      => (float) $p->total,
+            'comprobante' => $comprobante,
+            'vence'      => $estado === 'web' ? (string) \Carbon\Carbon::parse($p->created_at)->addDays(self::DIAS_VIGENCIA) : null,
+        ]);
+    }
+}

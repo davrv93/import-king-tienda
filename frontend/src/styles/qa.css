@@ -1,0 +1,280 @@
+/* Reproductor de casos QA (TestResultsView): iframe + cursor virtual.
+   El cursor y el anillo señalan, nunca pulsan: son capas sobre la vista
+   embebida, así que no tocan el DOM de la aplicación. Solo lleva animación
+   (lo único que no puede ir en estilo en línea); el resto del panel usa los
+   tokens del sistema en línea, como el resto de la vista. */
+.qaplay-ring {
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+  border: 2px solid var(--primary);
+  border-radius: var(--radius-xs);
+  background: var(--primary-bg);
+  transition: left .3s ease, top .3s ease, width .3s ease, height .3s ease, opacity .2s ease;
+}
+
+.qaplay-cursor {
+  position: absolute;
+  z-index: 4;
+  width: 22px;
+  height: 22px;
+  margin: -3px 0 0 -3px;
+  pointer-events: none;
+  color: var(--primary);
+  transition: left .45s cubic-bezier(.4, 0, .2, 1), top .45s cubic-bezier(.4, 0, .2, 1);
+}
+
+.qaplay-ripple {
+  position: absolute;
+  z-index: 5;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border-radius: 999px;
+  border: 2px solid var(--primary);
+  pointer-events: none;
+  animation: qaplay-ping .7s ease-out forwards;
+}
+
+@keyframes qaplay-ping {
+  from { transform: scale(.4); opacity: .9; }
+  to { transform: scale(3.6); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qaplay-cursor { transition: none; }
+  .qaplay-ripple { animation: none; opacity: 0; }
+}
+
+/* ── Panel de pruebas (TestResultsView) ────────────────────────────────────
+   Lo que sigue vive aquí y no en línea porque son rejillas y consultas de
+   medio: un estilo en línea no puede decir «en móvil, dos columnas». */
+
+/* Los KPI, en columnas IGUALES. Con `auto-fit` y pantalla ancha, cuatro
+   tarjetas se repartían en dos filas de dos, cada una del ancho de media
+   pantalla para enseñar un número de dos cifras. */
+.qa-kpi-row {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+}
+
+/* `.kpi` trae `grid-column: span 3` del sistema (styles.css:900) porque está
+   pensado para una rejilla de doce columnas: cuatro tarjetas por fila. Aquí son
+   CINCO y la rejilla ya tiene cinco columnas, así que ese `span 3` hacía que
+   cada tarjeta ocupara tres de las cinco y las cinco se apilaran en vertical,
+   una debajo de otra y a media pantalla de ancho. Se anula sólo dentro de esta
+   fila; el `.kpi` del resto del sistema no se toca. */
+.qa-kpi-row > .kpi {
+  grid-column: auto;
+}
+
+/* Cuándo se corrió es lo primero que se mira, así que no va en gris pequeño. */
+.qa-corrida {
+  margin: 12px 0 0;
+  font-size: 12.5px;
+  color: var(--text-2);
+}
+
+/* Enlace de texto dentro de un aviso: es un botón porque cambia de pestaña,
+   pero se lee como enlace. */
+.qa-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--primary);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.qa-link:hover { color: var(--primary-2); }
+
+/* La barra de acciones de la cabecera. */
+.qa-acciones {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.qa-acciones-sep {
+  width: 1px;
+  align-self: stretch;
+  margin: 2px 2px;
+  background: var(--line);
+}
+
+/* El motor, con su etiqueta. El `select` necesita un ancho propio: la regla
+   global de `input, select { width: 100% }` lo estiraba a toda la fila y el
+   motor parecía el control principal de la pantalla. */
+.qa-motor {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.qa-motor-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.qa-motor select {
+  width: auto;
+  min-width: 168px;
+}
+
+@media (max-width: 1100px) {
+  .qa-kpi-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* Por DEBAJO de 520px manda el sistema, no esta hoja: `styles.css` declara
+   `.kpi { grid-column: 1 / -1 !important }` en su bloque móvil, así que cada
+   KPI ocupa la fila entera. Es a propósito y es igual en toda la aplicación —
+   un indicador de 150px de ancho en un teléfono no se lee—, así que aquí NO se
+   contrapesa: esta pantalla se comporta como las demás. La regla de dos
+   columnas de abajo sirve en la franja de 520 a 720px. */
+@media (max-width: 720px) {
+  .qa-kpi-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .qa-acciones { width: 100%; }
+  .qa-acciones-sep { display: none; }
+  .qa-motor { width: 100%; }
+  .qa-motor select { width: 100%; min-width: 0; }
+}
+
+/* Las donas quedaban pegadas al borde de arriba con media tarjeta vacía
+   debajo, porque la rejilla estira la tarjeta a la altura de la más alta (la
+   de los cuatro medidores) y el contenido no crecía con ella. */
+.qa-card-chart {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+/* Píldora del modal de la matriz minimizado. Flota abajo a la derecha para no
+   tapar la tabla de resultados, que es lo que se está mirando mientras corre. */
+.qa-minipanel {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel);
+  box-shadow: var(--shadow-lg);
+  cursor: pointer;
+  font: inherit;
+  color: var(--text);
+}
+
+.qa-minipanel:hover { border-color: var(--primary-border); }
+
+.qa-minipanel-aro {
+  display: block;
+  width: 64px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.qa-minipanel-relleno {
+  display: block;
+  height: 100%;
+  background: var(--primary);
+  transition: width .3s ease;
+}
+
+.qa-minipanel-txt { font-size: 12.5px; }
+
+/* La ejecución en curso, detrás del modal: se distingue del último reporte
+   importado, que es otra cosa y otra fecha. */
+.qa-corrida-viva {
+  margin-top: 2px;
+  color: var(--primary);
+}
+
+@media (max-width: 720px) {
+  .qa-minipanel { right: 10px; bottom: 10px; padding: 8px 12px; }
+  .qa-minipanel-aro { width: 44px; }
+}
+
+/* ── Cabecera del modal de la matriz ──────────────────────────────────────
+   El avance vivía en una línea de texto bajo los pasos y sólo aparecía en dos
+   de las fases. Lo que se quiere saber al abrir esto es cuánto falta, así que
+   la cifra manda: va primero, grande, y se queda toda la corrida. */
+.qa-run-cabecera {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 16px;
+  margin-bottom: 14px;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel-2);
+}
+
+.qa-run-cifra {
+  display: flex;
+  align-items: baseline;
+  gap: 2px;
+  color: var(--primary);
+  line-height: 1;
+}
+
+.qa-run-cifra strong {
+  font-size: clamp(30px, 4vw, 42px);
+  letter-spacing: -0.04em;
+}
+
+.qa-run-cifra span { font-size: 16px; font-weight: 700; }
+
+.qa-run-datos { flex: 1; min-width: 0; }
+
+.qa-run-barra {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.qa-run-relleno {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--primary);
+  transition: width .4s ease;
+}
+
+.qa-run-relleno.es-error { background: var(--danger); }
+
+/* Mientras corre, la barra respira: deja claro que esto sigue vivo aunque el
+   porcentaje tarde en moverse (hay casos que duran veinte segundos). */
+.qa-run-relleno.es-viva {
+  background: linear-gradient(90deg, var(--primary), var(--primary-2), var(--primary));
+  background-size: 200% 100%;
+  animation: qa-run-latido 1.6s linear infinite;
+}
+
+@keyframes qa-run-latido {
+  from { background-position: 0% 0; }
+  to { background-position: -200% 0; }
+}
+
+.qa-run-linea { margin: 8px 0 0; font-size: 12.5px; }
+
+.qa-run-marcas { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .qa-run-relleno.es-viva { animation: none; }
+}
+
+@media (max-width: 720px) {
+  .qa-run-cabecera { gap: 12px; padding: 12px; }
+}
