@@ -9,10 +9,11 @@ const cache = new Map();
 async function pedir(ruta, { method = 'GET', body, sinCache = false } = {}) {
   const url = `${API}${ruta}`;
   if (method === 'GET' && !sinCache && cache.has(url)) return cache.get(url);
+  const multipart = typeof FormData !== 'undefined' && body instanceof FormData;
   const p = fetch(url, {
     method,
-    headers: { Accept: 'application/json', ...(body ? { 'Content-Type': 'application/json' } : {}) },
-    body: body ? JSON.stringify(body) : undefined,
+    headers: { Accept: 'application/json', ...(body && !multipart ? { 'Content-Type': 'application/json' } : {}) },
+    body: multipart ? body : body ? JSON.stringify(body) : undefined,
   }).then(async (r) => {
     const data = await r.json().catch(() => ({}));
     if (!r.ok) {
@@ -36,7 +37,13 @@ export const api = {
     return pedir(`/public/tienda/productos${s ? `?${s}` : ''}`);
   },
   producto: (id) => pedir(`/public/tienda/productos/${id}`),
-  pedido: (body) => pedir('/public/tienda/pedido', { method: 'POST', body }),
+  // datos + voucher (Blob/File) → multipart: `datos` en JSON y el archivo aparte.
+  pedido: (datos, voucher) => {
+    const fd = new FormData();
+    fd.append('datos', JSON.stringify(datos));
+    if (voucher) fd.append('voucher', voucher, voucher.name || 'voucher.jpg');
+    return pedir('/public/tienda/pedido', { method: 'POST', body: fd });
+  },
   orden: (codigo, firma) => pedir(`/public/tienda/orden/${encodeURIComponent(codigo)}/${firma}`, { sinCache: true }),
 };
 

@@ -151,7 +151,13 @@ class TiendaController extends Controller
             'marcas'    => $marcas,
             'familias'  => $familias,
             'categorias' => $cats,
-            'pagos'     => ['yape', 'plin', 'transferencia', 'efectivo'],
+            'pagos'     => ['yape', 'transferencia'],
+            // Datos para pagar: se muestran en el checkout. Viven en la config
+            // de la tienda (vitrina.c{id}.json → pagos); vacío = no se ofrece.
+            'pago'      => [
+                'yape' => array_intersect_key((array) ($c['pagos']['yape'] ?? []), array_flip(['numero', 'titular'])),
+                'transferencia' => array_intersect_key((array) ($c['pagos']['transferencia'] ?? []), array_flip(['banco', 'cuenta', 'cci', 'titular'])),
+            ],
         ]);
     }
 
@@ -256,20 +262,26 @@ class TiendaController extends Controller
             RateLimiter::hit($k, $seg);
         }
 
-        // Trampa para robots: un campo que una persona no ve ni llena.
-        if (trim((string) $request->input('web', '')) !== '') return response()->json(['message' => 'No se pudo registrar.'], 422);
+        // El pedido llega como multipart: `datos` (JSON) + `voucher` (la foto o
+        // PDF del Yape o de la transferencia). Se acepta también JSON puro.
+        $d = json_decode((string) $request->input('datos', ''), true);
+        if (! is_array($d)) $d = $request->all();
+        $in = fn (string $k, $def = null) => data_get($d, $k, $def);
 
-        $cli = (array) $request->input('cliente', []);
+        // Trampa para robots: un campo que una persona no ve ni llena.
+        if (trim((string) $in('web', '')) !== '') return response()->json(['message' => 'No se pudo registrar.'], 422);
+
+        $cli = (array) $in('cliente', []);
         $nombre = mb_substr(trim((string) ($cli['nombre'] ?? '')), 0, 120);
         $tel = preg_replace('/\D/', '', (string) ($cli['telefono'] ?? ''));
         if (strlen($tel) === 11 && str_starts_with($tel, '51')) $tel = substr($tel, 2);
         $email = mb_substr(trim((string) ($cli['email'] ?? '')), 0, 120);
         $doc = preg_replace('/\D/', '', (string) ($cli['doc'] ?? ''));
-        $tipo = in_array($request->input('comprobante'), ['nota', 'boleta', 'factura'], true) ? $request->input('comprobante') : 'boleta';
-        $modalidad = $request->input('modalidad') === 'delivery' ? 'delivery' : 'recojo';
-        $direccion = mb_substr(trim((string) $request->input('direccion', '')), 0, 300);
-        $pago = in_array($request->input('pago'), ['yape', 'plin', 'transferencia', 'efectivo'], true) ? $request->input('pago') : 'yape';
-        $nota = mb_substr(trim((string) $request->input('nota', '')), 0, 300);
+        $tipo = in_array($in('comprobante'), ['nota', 'boleta', 'factura'], true) ? $in('comprobante') : 'boleta';
+        $modalidad = $in('modalidad') === 'delivery' ? 'delivery' : 'recojo';
+        $direccion = mb_substr(trim((string) $in('direccion', '')), 0, 300);
+        $pago = in_array($in('pago'), ['yape', 'plin', 'transferencia', 'efectivo'], true) ? $in('pago') : 'yape';
+        $nota = mb_substr(trim((string) $in('nota', '')), 0, 300);
 
         $errores = [];
         if (mb_strlen($nombre) < 2) $errores['nombre'] = 'Escribe tu nombre.';
@@ -278,12 +290,26 @@ class TiendaController extends Controller
         if ($tipo === 'factura' && strlen($doc) !== 11) $errores['doc'] = 'La factura necesita un RUC de 11 dígitos.';
         if ($tipo === 'boleta' && $doc !== '' && ! in_array(strlen($doc), [8, 11], true)) $errores['doc'] = 'El DNI tiene 8 dígitos.';
         if ($modalidad === 'delivery' && mb_strlen($direccion) < 6) $errores['direccion'] = 'Necesitamos la dirección de entrega.';
+
+        // Voucher obligatorio: el tipo se decide por el CONTENIDO, no por el
+        // nombre ni por lo que dice el navegador.
+        $voucher = $request->file('voucher');
+        $vExt = null;
+        if (! $voucher || ! $voucher->isValid()) {
+            $errores['voucher'] = 'Adjunta la captura de tu Yape o de tu transferencia.';
+        } elseif ($voucher->getSize() > 6 * 1024 * 1024) {
+            $errores['voucher'] = 'El archivo pesa más de 6 MB.';
+        } else {
+            $mime = (new \finfo(FILEINFO_MIME_TYPE))->file($voucher->getRealPath());
+            $vExt = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp', 'application/pdf' => 'pdf'][$mime] ?? null;
+            if (! $vExt) $errores['voucher'] = 'El voucher debe ser una foto (JPG, PNG, WebP) o un PDF.';
+        }
         if ($errores) return response()->json(['message' => 'Revisa los datos marcados.', 'errores' => $errores], 422);
 
         $ofertas = $this->ofertas($this->cfg($tid));
         $items = [];
         $total = 0.0;
-        foreach (collect((array) $request->input('items', []))->take(20) as $i) {
+        foreach (collect((array) $in('items', []))->take(20) as $i) {
             $pid = (int) ($i['id'] ?? 0);
             $q = max(1, min(20, (int) ($i['q'] ?? 0)));
             if (! $pid) continue;
@@ -317,6 +343,26 @@ class TiendaController extends Controller
             'created_at' => now(), 'updated_at' => now(),
         ]);
         $codigo = PedidoCodigo::asignar($tid, $id);
+
+        // El voucher va al almacén (Garage) con respaldo en disco local. Se
+        // guarda en las columnas de la captura de Yape: «Pedidos web» ya sabe
+        // mostrarla al confirmar el pago.
+        $clave = "vouchers/{$tid}/{$codigo}-" . bin2hex(random_bytes(4)) . ".{$vExt}";
+        $bin = file_get_contents($voucher->getRealPath());
+        $disco = null;
+        foreach (['s3', 'local'] as $dk) {
+            try {
+                if (\Illuminate\Support\Facades\Storage::disk($dk)->put($clave, $bin)) { $disco = $dk; break; }
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning("voucher {$codigo} en {$dk}: " . $e->getMessage());
+            }
+        }
+        if ($disco) {
+            DB::table('wa_pedidos')->where('id', $id)->update([
+                'yape_ruta' => $clave, 'yape_disco' => $disco,
+                'yape_mime' => $vExt === 'pdf' ? 'application/pdf' : 'image/' . ($vExt === 'jpg' ? 'jpeg' : $vExt),
+            ]);
+        }
 
         $lineas = implode("\n", array_map(fn ($it) => "• {$it['qty']} × {$it['nombre']}", $items));
         return response()->json([
@@ -388,7 +434,9 @@ class TiendaController extends Controller
             'codigo'     => $codigo,
             'fecha'      => (string) $p->created_at,
             'estado'     => $estado,
-            'etapa'      => self::ETAPAS[$estado] ?? null,
+            // Pedido web con voucher: ya está en «pago por confirmar».
+            'etapa'      => $estado === 'web' && ! empty($p->yape_ruta) ? 1 : (self::ETAPAS[$estado] ?? null),
+            'voucher'    => ! empty($p->yape_ruta),
             'cerrado'    => in_array($estado, ['rechazado', 'cancelado', 'vencido'], true) ? $estado : null,
             'motivo'     => $estado === 'rechazado' ? (string) ($p->rechazo_motivo ?? '') : null,
             'cliente'    => (string) ($p->nombre ?? ''),

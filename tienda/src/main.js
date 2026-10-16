@@ -10,6 +10,16 @@ import { revelar, partir, alScroll, rodarCodigo, transicion, QUIETO } from './an
 // ═══════════════════════════════════════════════════════════════════════════
 
 const app = document.getElementById('app');
+
+// ── Tema: claro por defecto; el oscuro se recuerda en este navegador ────────
+const temaActual = () => (document.documentElement.dataset.tema === 'oscuro' ? 'oscuro' : 'claro');
+function fijarTema(t) {
+  if (t === 'oscuro') document.documentElement.dataset.tema = 'oscuro';
+  else delete document.documentElement.dataset.tema;
+  try { localStorage.setItem('ik_tema', t); } catch { /* modo privado */ }
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', t === 'oscuro' ? '#0c0906' : '#faf6ee');
+  document.querySelectorAll('[data-tema-btn]').forEach((b) => b.setAttribute('aria-label', t === 'oscuro' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'));
+}
 let tienda = null;            // GET /public/tienda
 const GENEROS = { mujer: 'Para ella', hombre: 'Para él', unisex: 'Unisex' };
 
@@ -85,6 +95,10 @@ function armazon() {
       <a class="marca" href="${BASE}" aria-label="Inicio">${esc(nombreMarca())}</a>
       <div class="top-der">
         <a href="${L('pedidos')}" class="sm-oculto">Mis pedidos</a>
+        <button class="icono tema-btn" type="button" data-tema-btn aria-label="Cambiar a tema oscuro">
+          <svg class="sol" viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6" stroke="currentColor" stroke-width="1.4"/></svg>
+          <svg class="luna" viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
+        </button>
         <button class="icono" type="button" data-buscar aria-label="Buscar">
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="1.4"/></svg>
         </button>
@@ -107,6 +121,7 @@ function armazon() {
     </div>`;
   bolsa.cambio();
   pintarPie();
+  fijarTema(temaActual());
 
   const top = app.querySelector('.top');
   let ultimo = 0;
@@ -122,6 +137,7 @@ function armazon() {
     if (e.target.closest('[data-abrir-bolsa]')) abrirBolsa();
     if (e.target.closest('[data-cerrar-bolsa]')) cerrarBolsa();
     if (e.target.closest('[data-buscar]')) abrirBuscador();
+    if (e.target.closest('[data-tema-btn]')) fijarTema(temaActual() === 'oscuro' ? 'claro' : 'oscuro');
     if (e.target.closest('[data-cerrar-buscar]')) cerrarBuscador();
   });
   addEventListener('keydown', (e) => {
@@ -174,6 +190,7 @@ function tarjeta(p, i = 0) {
     <article class="card${agotado ? ' agotado' : ''}" data-rv style="--i:${i % 8}" data-genero="${esc(p.genero || '')}" data-busca="${esc(`${p.nombre} ${p.marca} ${p.familia || ''}`.toLowerCase())}">
       <a href="${href}" class="card-foto" aria-label="${esc(p.nombre)}">
         ${p.img ? `<img src="${img(p.img)}" alt="" loading="lazy" decoding="async" style="view-transition-name:pf-${p.id}" />` : `<span class="sin-foto">${esc((p.marca || p.nombre).slice(0, 1))}</span>`}
+        <span class="precio-tag">${soles(p.oferta ?? p.precio)}</span>
         ${p.oferta ? '<span class="sello">Oferta</span>' : agotado ? '<span class="sello gris">Agotado</span>' : ''}
       </a>
       <div class="card-txt">
@@ -330,10 +347,21 @@ async function vInicio(main) {
           <a class="btn linea claro" href="#catalogo" data-ir-catalogo="hombre">Él</a>
         </div>
       </div>
-      ${heroe ? `
-      <div class="heroe-nicho" data-rv>
-        <div class="nicho"><img src="${img(heroe.img)}" alt="${esc(heroe.nombre)}" fetchpriority="high" /></div>
-        <a class="nicho-pie" href="${L(`p/${heroe.id}-${slugify(heroe.nombre)}`)}"><small>${esc(heroe.marca || '')}</small>${esc(heroe.nombre)} <b>${soles(heroe.oferta ?? heroe.precio)}</b></a>
+      ${conFoto.length ? `
+      <div class="carrusel" data-carrusel aria-roledescription="carrusel" aria-label="Perfumes destacados">
+        <button class="car-flecha izq" type="button" data-car="-1" aria-label="Anterior">‹</button>
+        <div class="car-pista" data-car-pista tabindex="0">
+          ${conFoto.map((p) => `
+            <article class="car-item" data-car-item>
+              <a class="nicho" href="${L(`p/${p.id}-${slugify(p.nombre)}`)}" aria-label="${esc(p.nombre)}">
+                <img src="${img(p.img)}" alt="" loading="lazy" decoding="async" />
+                <span class="precio-tag">${soles(p.oferta ?? p.precio)}</span>
+              </a>
+              <div class="car-txt"><small>${esc(p.marca || '')}</small><b>${esc(p.nombre)}</b></div>
+              ${p.stock > 0 ? `<button class="card-comprar" type="button" data-poner="${p.id}"><span>Añadir</span><b>+</b></button>` : ''}
+            </article>`).join('')}
+        </div>
+        <button class="car-flecha der" type="button" data-car="1" aria-label="Siguiente">›</button>
       </div>` : ''}
       <div class="polvo" aria-hidden="true">${Array.from({ length: 14 }, (_, i) => `<i style="--x:${(i * 37) % 100}%;--d:${6 + (i % 5) * 2}s;--r:${(i * 0.7) % 5}s"></i>`).join('')}</div>
     </section>
@@ -411,11 +439,49 @@ async function vInicio(main) {
     if (a.dataset.irCatalogo !== undefined && a.dataset.irCatalogo !== '') fijarGenero(a.dataset.irCatalogo);
     cat.scrollIntoView({ behavior: QUIETO ? 'auto' : 'smooth', block: 'start' });
   }));
-  // Botón flotante: visible mientras el catálogo no está en pantalla.
+  // Botón flotante: solo entre la portada y el catálogo (en la portada ya
+  // están los botones; dentro del catálogo sobra).
   const flota = main.querySelector('[data-flota-cat]');
-  if ('IntersectionObserver' in window) {
-    new IntersectionObserver(([e]) => flota.classList.toggle('on', !e.isIntersecting && e.boundingClientRect.top > 0), { threshold: 0 }).observe(cat);
-    setTimeout(() => flota.classList.toggle('on', cat.getBoundingClientRect().top > innerHeight), 800);
+  const heroeEl = main.querySelector('[data-heroe]');
+  const verFlota = () => {
+    if (!flota.isConnected) { removeEventListener('scroll', verFlota); return; }
+    const pasoHeroe = heroeEl.getBoundingClientRect().bottom < innerHeight * 0.35;
+    const enCatalogo = cat.getBoundingClientRect().top < innerHeight * 0.6;
+    flota.classList.toggle('on', pasoHeroe && !enCatalogo);
+  };
+  addEventListener('scroll', verFlota, { passive: true });
+
+  // ── Carrusel de la portada: el del centro manda; avanza solo y se detiene
+  // cuando la persona lo toca o lo recorre.
+  const car = main.querySelector('[data-carrusel]');
+  if (car) {
+    const pista = car.querySelector('[data-car-pista]');
+    const items = [...pista.querySelectorAll('[data-car-item]')];
+    let activo = 0;
+    const marcar = () => {
+      const c = pista.getBoundingClientRect(); const medio = c.left + c.width / 2;
+      let mejor = 0, dist = Infinity;
+      items.forEach((it, i) => { const r = it.getBoundingClientRect(); const d = Math.abs(r.left + r.width / 2 - medio); if (d < dist) { dist = d; mejor = i; } });
+      activo = mejor;
+      items.forEach((it, i) => it.classList.toggle('activo', i === mejor));
+    };
+    const ir = (i) => {
+      const n = (i + items.length) % items.length;
+      const it = items[n];
+      pista.scrollTo({ left: it.offsetLeft - (pista.clientWidth - it.clientWidth) / 2, behavior: QUIETO ? 'auto' : 'smooth' });
+    };
+    let raf = 0;
+    pista.addEventListener('scroll', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(marcar); }, { passive: true });
+    car.querySelectorAll('[data-car]').forEach((b) => (b.onclick = () => { pausa(); ir(activo + Number(b.dataset.car)); }));
+    let reloj = null, quieto = 0;
+    const pausa = () => { quieto = Date.now(); };
+    ['pointerdown', 'wheel', 'touchstart', 'focusin'].forEach((ev) => pista.addEventListener(ev, pausa, { passive: true }));
+    car.addEventListener('pointerenter', pausa);
+    if (!QUIETO) reloj = setInterval(() => {
+      if (!car.isConnected) { clearInterval(reloj); return; }
+      if (Date.now() - quieto > 6000 && !car.matches(':hover') && document.visibilityState === 'visible') ir(activo + 1);
+    }, 3200);
+    requestAnimationFrame(() => { ir(Math.min(1, items.length - 1)); marcar(); });
   }
 
   const h = main.querySelector('[data-heroe]');
@@ -540,12 +606,52 @@ async function vProducto(main, id) {
   });
 }
 
+// Foto del voucher reducida en el teléfono antes de subir: una captura de 4 MB
+// pasa a ~300 KB y sube en segundos con datos móviles. Los PDF van tal cual.
+async function reducirFoto(file) {
+  if (!file || !/^image\/(jpeg|png|webp)$/.test(file.type) || file.size < 900 * 1024) return file;
+  try {
+    const bmp = await createImageBitmap(file);
+    const k = Math.min(1, 1800 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas');
+    c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.85));
+    return blob ? new File([blob], 'voucher.jpg', { type: 'image/jpeg' }) : file;
+  } catch { return file; }
+}
+
+function datosDePago(metodo) {
+  const pg = tienda.pago || {};
+  const wa = tienda.whatsapp ? `https://wa.me/${tienda.whatsapp}?text=${encodeURIComponent('Hola, ¿me pasas el número de Yape para pagar mi pedido?')}` : null;
+  const copiar = (v) => `<button type="button" class="copiar" data-copiar="${esc(v)}" aria-label="Copiar ${esc(v)}">Copiar</button>`;
+  if (metodo === 'transferencia') {
+    const t = pg.transferencia || {};
+    if (!t.cuenta && !t.cci) return '<p class="pago-nada">La cuenta para transferencias aún no está publicada.</p>';
+    return `<dl class="pago-datos">
+      ${t.banco ? `<div><dt>Banco</dt><dd>${esc(t.banco)}</dd></div>` : ''}
+      ${t.cuenta ? `<div><dt>Cuenta</dt><dd><span>${esc(t.cuenta)}</span>${copiar(t.cuenta)}</dd></div>` : ''}
+      ${t.cci ? `<div><dt>CCI</dt><dd><span>${esc(t.cci)}</span>${copiar(t.cci)}</dd></div>` : ''}
+      ${t.titular ? `<div><dt>Titular</dt><dd>${esc(t.titular)}</dd></div>` : ''}
+    </dl>`;
+  }
+  const y = pg.yape || {};
+  if (y.numero) {
+    return `<dl class="pago-datos">
+      <div><dt>Yape</dt><dd><span>${esc(y.numero)}</span>${copiar(y.numero)}</dd></div>
+      ${y.titular ? `<div><dt>Titular</dt><dd>${esc(y.titular)}</dd></div>` : ''}
+    </dl>`;
+  }
+  return `<p class="pago-nada">Pídenos el número de Yape ${wa ? `por <a href="${wa}" target="_blank" rel="noopener">WhatsApp</a>` : 'por WhatsApp'} y adjunta aquí la captura.</p>`;
+}
+
 function vPedido(main) {
   if (!bolsa.items.length) {
-    main.innerHTML = `<section class="sec angosta"><h1 class="titular grande">${partir('Tu bolsa está vacía')}</h1><a class="btn negro" href="${L('coleccion')}">Ver la colección</a></section>`;
+    main.innerHTML = `<section class="sec angosta"><h1 class="titular grande">${partir('Tu bolsa está vacía')}</h1><a class="btn negro" href="${BASE}#catalogo">Ver el catálogo</a></section>`;
     return;
   }
   const previo = leer('ik_cliente_v1', {});
+  const metodoInicial = (tienda.pago?.yape?.numero || !tienda.pago?.transferencia?.cuenta) ? 'yape' : 'transferencia';
   main.innerHTML = `
     <section class="sec checkout">
       <div class="sec-cab"><span class="eyebrow" data-rv>Último paso</span><h1 class="titular grande">${partir('Tu pedido')}</h1></div>
@@ -553,66 +659,97 @@ function vPedido(main) {
         <input type="text" name="web" tabindex="-1" autocomplete="off" class="trampa" aria-hidden="true" />
         <div class="co-form">
           <fieldset data-rv><legend>Tus datos</legend>
-            <label>Nombre y apellido<input name="nombre" autocomplete="name" required value="${esc(previo.nombre || '')}" /></label>
-            <label>Celular<input name="telefono" inputmode="tel" autocomplete="tel" placeholder="9XX XXX XXX" required value="${esc(previo.telefono || '')}" /></label>
-            <label>Correo <small>opcional</small><input name="email" type="email" autocomplete="email" value="${esc(previo.email || '')}" /></label>
-          </fieldset>
-          <fieldset data-rv><legend>Entrega</legend>
-            <div class="seg" role="radiogroup">
-              <label><input type="radio" name="modalidad" value="recojo" checked /><span>Recojo en tienda</span></label>
-              <label><input type="radio" name="modalidad" value="delivery" /><span>Delivery</span></label>
-            </div>
-            <label class="solo-delivery">Dirección de entrega<input name="direccion" autocomplete="street-address" placeholder="Calle, número, distrito y referencia" value="${esc(previo.direccion || '')}" /></label>
-            ${tienda.delivery ? `<small class="solo-delivery">${esc(tienda.delivery)}</small>` : ''}
-          </fieldset>
-          <fieldset data-rv><legend>Comprobante</legend>
-            <div class="seg" role="radiogroup">
-              <label><input type="radio" name="comprobante" value="boleta" checked /><span>Boleta</span></label>
-              <label><input type="radio" name="comprobante" value="factura" /><span>Factura</span></label>
-              <label><input type="radio" name="comprobante" value="nota" /><span>Nota de venta</span></label>
-            </div>
-            <label class="doc-campo"><span data-doc-label>DNI <small>opcional</small></span><input name="doc" inputmode="numeric" maxlength="11" /></label>
+            <label>Nombre y apellidos<input name="nombre" autocomplete="name" required value="${esc(previo.nombre || '')}" /></label>
+            <label>Número de celular<input name="telefono" inputmode="tel" autocomplete="tel" placeholder="9XX XXX XXX" required value="${esc(previo.telefono || '')}" /></label>
           </fieldset>
           <fieldset data-rv><legend>Pago</legend>
-            <div class="seg cuatro" role="radiogroup">
-              ${['yape', 'plin', 'transferencia', 'efectivo'].map((m, i) => `<label><input type="radio" name="pago" value="${m}"${i === 0 ? ' checked' : ''} /><span>${m[0].toUpperCase() + m.slice(1)}</span></label>`).join('')}
+            <div class="seg" role="radiogroup" aria-label="Medio de pago">
+              <label><input type="radio" name="pago" value="yape"${metodoInicial === 'yape' ? ' checked' : ''} /><span>Yape</span></label>
+              <label><input type="radio" name="pago" value="transferencia"${metodoInicial === 'transferencia' ? ' checked' : ''} /><span>Transferencia</span></label>
             </div>
-            <small>Al confirmar recibes tu número de orden. Pagas por ${tienda.whatsapp ? 'WhatsApp' : 'el medio elegido'} y validamos tu pago para emitir tu comprobante.</small>
+            <div class="pago-panel" data-pago-panel></div>
+            <p class="pago-monto">Monto a pagar: <b>${soles(bolsa.total())}</b></p>
+            <label class="voucher" data-voucher-caja>
+              <input type="file" name="voucher" accept="image/*,application/pdf" required />
+              <span class="voucher-vacio">
+                <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M4 15v4h16v-4" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
+                <b>Adjunta tu voucher</b><small>Captura del Yape o de la transferencia (foto o PDF)</small>
+              </span>
+              <span class="voucher-listo" hidden><img alt="" data-voucher-img /><span data-voucher-nombre></span><small>Toca para cambiarlo</small></span>
+            </label>
           </fieldset>
-          <label data-rv>Nota para la tienda <small>opcional</small><textarea name="nota" rows="2" maxlength="300"></textarea></label>
+          <details class="mas-opciones" data-rv>
+            <summary>Más opciones <small>factura, delivery o una nota</small></summary>
+            <div class="mas-cuerpo">
+              <div class="seg" role="radiogroup" aria-label="Comprobante">
+                <label><input type="radio" name="comprobante" value="boleta" checked /><span>Boleta</span></label>
+                <label><input type="radio" name="comprobante" value="factura" /><span>Factura</span></label>
+              </div>
+              <label class="doc-campo"><span data-doc-label>DNI <small>opcional</small></span><input name="doc" inputmode="numeric" maxlength="11" /></label>
+              <div class="seg" role="radiogroup" aria-label="Entrega">
+                <label><input type="radio" name="modalidad" value="recojo" checked /><span>Recojo en tienda</span></label>
+                <label><input type="radio" name="modalidad" value="delivery" /><span>Delivery</span></label>
+              </div>
+              <label class="solo-delivery">Dirección de entrega<input name="direccion" autocomplete="street-address" placeholder="Calle, número, distrito y referencia" value="${esc(previo.direccion || '')}" /></label>
+              <label>Nota para la tienda<textarea name="nota" rows="2" maxlength="300"></textarea></label>
+            </div>
+          </details>
         </div>
         <aside class="co-resumen" data-rv>
           <h2>Resumen</h2>
           <ul>${bolsa.items.map((i) => `<li>${i.img ? `<img src="${img(i.img)}" alt="" />` : ''}<span>${i.q} × ${esc(i.nombre)}</span><b>${soles(i.q * i.precio)}</b></li>`).join('')}</ul>
           <div class="fila-total"><span>Total</span><b>${soles(bolsa.total())}</b></div>
-          <button class="btn negro ancho" type="submit">Confirmar pedido</button>
+          <button class="btn negro ancho" type="submit">Enviar pedido</button>
           <p class="co-error" role="alert" hidden></p>
+          <small class="co-nota">Validamos tu voucher y emitimos tu comprobante. Recibes tu número de orden al instante.</small>
         </aside>
       </form>
     </section>`;
   const form = main.querySelector('form');
+  const panel = form.querySelector('[data-pago-panel]');
+  let voucher = null;
   const sync = () => {
+    panel.innerHTML = datosDePago(form.pago.value);
+    panel.querySelectorAll('[data-copiar]').forEach((b) => (b.onclick = async () => {
+      try { await navigator.clipboard.writeText(b.dataset.copiar); b.textContent = 'Copiado'; setTimeout(() => (b.textContent = 'Copiar'), 1600); } catch { /* sin portapapeles */ }
+    }));
     const del = form.modalidad.value === 'delivery';
     form.querySelectorAll('.solo-delivery').forEach((e) => (e.hidden = !del));
-    const tipo = form.comprobante.value;
-    form.querySelector('.doc-campo').hidden = tipo === 'nota';
-    form.querySelector('[data-doc-label]').innerHTML = tipo === 'factura' ? 'RUC' : 'DNI <small>opcional</small>';
+    form.querySelector('[data-doc-label]').innerHTML = form.comprobante.value === 'factura' ? 'RUC' : 'DNI <small>opcional</small>';
   };
-  form.addEventListener('change', sync); sync();
+  form.addEventListener('change', (e) => { if (e.target.name !== 'voucher') sync(); });
+  sync();
+  form.voucher.addEventListener('change', async () => {
+    const f = form.voucher.files[0];
+    const caja = form.querySelector('[data-voucher-caja]');
+    caja.classList.remove('mal');
+    if (!f) return;
+    voucher = await reducirFoto(f);
+    caja.querySelector('.voucher-vacio').hidden = true;
+    caja.querySelector('.voucher-listo').hidden = false;
+    const im = caja.querySelector('[data-voucher-img]');
+    if (/^image\//.test(voucher.type)) { im.hidden = false; im.src = URL.createObjectURL(voucher); } else im.hidden = true;
+    caja.querySelector('[data-voucher-nombre]').textContent = /pdf/.test(voucher.type) ? f.name : 'Voucher listo';
+  });
   form.onsubmit = async (e) => {
     e.preventDefault();
     const fd = new FormData(form);
     const err = form.querySelector('.co-error'); err.hidden = true;
     form.querySelectorAll('.mal').forEach((x) => x.classList.remove('mal'));
-    const btn = form.querySelector('[type=submit]'); btn.disabled = true; btn.textContent = 'Confirmando…';
-    const cliente = { nombre: fd.get('nombre'), telefono: fd.get('telefono'), email: fd.get('email'), doc: fd.get('doc') };
+    if (!voucher) {
+      form.querySelector('[data-voucher-caja]').classList.add('mal');
+      err.hidden = false; err.textContent = 'Adjunta la captura de tu Yape o de tu transferencia.';
+      return;
+    }
+    const btn = form.querySelector('[type=submit]'); btn.disabled = true; btn.textContent = 'Enviando…';
+    const cliente = { nombre: fd.get('nombre'), telefono: fd.get('telefono'), doc: fd.get('doc') };
     try {
       const r = await api.pedido({
         web: fd.get('web'), cliente, items: bolsa.items.map((i) => ({ id: i.id, q: i.q })),
         modalidad: fd.get('modalidad'), direccion: fd.get('direccion'), comprobante: fd.get('comprobante'),
         pago: fd.get('pago'), nota: fd.get('nota'),
-      });
-      guardar('ik_cliente_v1', { nombre: cliente.nombre, telefono: cliente.telefono, email: cliente.email, direccion: fd.get('direccion') });
+      }, voucher);
+      guardar('ik_cliente_v1', { nombre: cliente.nombre, telefono: cliente.telefono, direccion: fd.get('direccion') });
       const mios = leer('ik_pedidos_v1', []);
       mios.unshift({ codigo: r.codigo, firma: r.firma, total: r.total, fecha: new Date().toISOString() });
       guardar('ik_pedidos_v1', mios.slice(0, 30));
@@ -620,10 +757,11 @@ function vPedido(main) {
       bolsa.vaciar();
       ir(`orden/${r.codigo}?k=${r.firma}`);
     } catch (ex) {
-      btn.disabled = false; btn.textContent = 'Confirmar pedido';
+      btn.disabled = false; btn.textContent = 'Enviar pedido';
       err.hidden = false; err.textContent = ex.message;
-      Object.keys(ex.data?.errores || {}).forEach((k) => form.querySelector(`[name=${k}]`)?.closest('label')?.classList.add('mal'));
-      form.querySelector('.mal input')?.focus();
+      const errs = ex.data?.errores || {};
+      Object.keys(errs).forEach((k) => (k === 'voucher' ? form.querySelector('[data-voucher-caja]') : form.querySelector(`[name=${k}]`)?.closest('label'))?.classList.add('mal'));
+      if (errs.doc || errs.direccion) form.querySelector('.mas-opciones').open = true;
     }
   };
 }
@@ -646,8 +784,8 @@ async function vOrden(main, codigo, firma) {
         <div class="confirmado">
           <span class="eyebrow">Pedido confirmado</span>
           <div class="codigo-grande" data-codigo aria-label="${esc(o.codigo)}">${esc(o.codigo)}</div>
-          <p>Guarda este número: es tu orden. ${wa ? 'Envíanos tu pago por WhatsApp y lo validamos al momento.' : ''}</p>
-          <div class="heroe-cta">${wa ? `<a class="btn negro" href="${wa}" target="_blank" rel="noopener">Enviar por WhatsApp</a>` : ''}<button class="btn linea" type="button" data-imprimir>Descargar orden</button></div>
+          <p>Guarda este número: es tu orden. ${o.voucher ? 'Recibimos tu voucher: validamos el pago y te enviamos tu comprobante.' : (wa ? 'Envíanos tu pago por WhatsApp y lo validamos al momento.' : '')}</p>
+          <div class="heroe-cta">${wa ? `<a class="btn negro" href="${wa}" target="_blank" rel="noopener">Escribir por WhatsApp</a>` : ''}<button class="btn linea" type="button" data-imprimir>Descargar orden</button></div>
         </div>` : ''}
       <article class="reporte" data-rv>
         <header class="rep-cab">

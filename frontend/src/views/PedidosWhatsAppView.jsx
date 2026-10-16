@@ -426,12 +426,14 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
 
             {/* Captura del Yape + lo que leyó la visión */}
             <div>
-              <strong style={{ fontSize: 12.5 }}>{p.origen === 'web' ? 'Pago declarado' : 'Captura del pago'}</strong>
+              <strong style={{ fontSize: 12.5 }}>{p.origen === 'web' ? (p.captura ? `Voucher · ${PAGO[p.pago_metodo] || ''}` : 'Pago declarado') : 'Captura del pago'}</strong>
               {p.origen === 'web' && !p.captura ? (
                 <div style={{ marginTop: 6, border: '1.5px solid var(--warning-border)', background: 'var(--warning-bg)', borderRadius: 10, padding: '9px 11px', fontSize: 12.5 }}>
                   <strong>{PAGO[p.pago_metodo] || 'Sin elegir'}</strong> por {soles(p.total)}
                   <div className="muted" style={{ marginTop: 4 }}>El cliente lo eligió en la tienda web; no hay captura. Revisa tu app o la caja antes de confirmar.</div>
                 </div>
+              ) : p.captura && p.captura.startsWith('data:application/pdf') ? (
+                <a href={p.captura} download={`voucher-${p.codigo}.pdf`} className="btn" style={{ display: 'inline-block', marginTop: 6 }}>Descargar voucher (PDF)</a>
               ) : p.captura ? (
                 <a href={p.captura} target="_blank" rel="noreferrer" title="Abrir en grande">
                   <img src={p.captura} alt="Captura del Yape" style={{ width: '100%', borderRadius: 10, border: '1px solid var(--line,#dde4ec)', marginTop: 6 }} />
