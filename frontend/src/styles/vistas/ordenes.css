@@ -66,6 +66,16 @@
 .ord-pie { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; width: 100%; }
 @media (max-width: 760px) {
   .ord-detalle { grid-template-columns: minmax(0, 1fr); }
-  .ord-pie > * { flex: 1 1 calc(50% - 8px); }
-  .ord-pie > :last-child { flex-basis: 100%; }
+  /* Pie en dos filas compactas: [Cancelar] [🖨] [Anular] y debajo Confirmar a lo ancho. */
+  .ord-pie { display: grid; grid-template-columns: 1fr 48px 1fr; gap: 8px; }
+  .ord-pie > * { min-height: 42px; min-width: 0; padding-inline: 8px; white-space: nowrap; }
+  .ord-pie > :last-child { grid-column: 1 / -1; min-height: 46px; }
+  .ord-txt-pc { display: none; }
+}
+
+/* El pie del detalle no se encoge: en el teléfono el modal es una columna
+   flexible y le quitaba alto, cortando la fila de Confirmar. */
+.ord-modal-pie { flex-shrink: 0; overflow: visible; }
+@media (max-width: 760px) {
+  .ord-modal-pie { padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px)); }
 }
