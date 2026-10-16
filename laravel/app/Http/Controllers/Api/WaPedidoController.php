@@ -41,7 +41,15 @@ class WaPedidoController extends Controller
 
         $q = DB::table('wa_pedidos')->where('company_id', $tid);
         $estado = trim((string) $request->query('estado', ''));
-        if ($estado === 'en_curso') {
+        // Grupos del semáforo (tienda web): verde / amarillo / rojo.
+        $grupos = [
+            'g_pagado' => ['pagado', 'en_camino', 'por_recoger', 'entregado'],
+            'g_pendiente' => ['web', 'por_validar'],
+            'g_rechazado' => ['rechazado', 'cancelado', 'vencido'],
+        ];
+        if (isset($grupos[$estado])) {
+            $q->whereIn('estado', $grupos[$estado]);
+        } elseif ($estado === 'en_curso') {
             $q->whereIn('estado', ['web', 'armando', 'modalidad', 'ubicacion', 'comprobante', 'doc', 'pago_opcion', 'pago']);
         } elseif ($estado !== '') {
             $q->where('estado', $estado);

@@ -43,15 +43,16 @@ const ESTADOS = {
 const ES_TIENDA = () => getActiveVertical()?.id === 'perfumeria';
 const ESTADOS_TIENDA = { web: { label: 'Por confirmar pago', color: '#c2780a' } };
 const FILTROS_TIENDA = [
-  ['web', 'Por confirmar'],
-  ['pagado', 'Pagados'],
-  ['en_camino', 'En camino'],
-  ['entregado', 'Entregados'],
-  ['vencido', 'Vencidos'],
-  ['cancelado', 'Anulados'],
-  ['rechazado', 'Rechazados'],
-  ['', 'Todos'],
+  ['', 'Todos', null],
+  ['g_pendiente', 'Por confirmar', 'amarillo'],
+  ['g_pagado', 'Pagados', 'verde'],
+  ['g_rechazado', 'Rechazados', 'rojo'],
 ];
+const GRUPO_ESTADOS = {
+  g_pendiente: ['web', 'por_validar'],
+  g_pagado: ['pagado', 'en_camino', 'por_recoger', 'entregado'],
+  g_rechazado: ['rechazado', 'cancelado', 'vencido'],
+};
 const PAGO = { yape: 'Yape', plin: 'Plin', transferencia: 'Transferencia', efectivo: 'Efectivo' };
 
 function ChipEstado({ estado }) {
@@ -79,7 +80,7 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
 
   const esTienda = ES_TIENDA();
   const filtros = esTienda ? FILTROS_TIENDA : FILTROS;
-  const [filtro, setFiltro] = useState(esTienda ? 'web' : 'por_validar');
+  const [filtro, setFiltro] = useState(esTienda ? '' : 'por_validar');
   // Buscador: lo que se escribe y lo que de verdad se consulta (con pausa de 300 ms).
   const [busca, setBusca] = useState('');
   const [buscaQ, setBuscaQ] = useState('');
@@ -274,6 +275,11 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
   const p = detalle;
   const cuadra = p && p.yape_monto != null && p.total != null ? Math.abs(p.yape_monto - p.total) < 0.1 : null;
 
+  // Semáforo de la orden: verde = pago validado, amarillo = falta validar, rojo = rechazada/anulada/vencida.
+  const semaforo = (x) => (['rechazado', 'cancelado', 'vencido'].includes(x.estado) ? 'rojo'
+    : ['pagado', 'en_camino', 'por_recoger', 'entregado'].includes(x.estado) ? 'verde' : 'amarillo');
+  const tituloSemaforo = { rojo: 'Rechazada o anulada', amarillo: 'Falta validar el pago', verde: 'Pago validado' };
+  const punto = (x) => { const c = semaforo(x); return <span className={`ord-punto ${c}`} title={tituloSemaforo[c]} aria-label={tituloSemaforo[c]} />; };
   const esPendiente = (x) => x.estado === 'por_validar' || (esTienda && x.estado === 'web');
   const comprobanteDe = (x) => (x.comprobante_numero
     ? <strong className="ord-mono">{x.comprobante_numero}</strong>
@@ -347,14 +353,17 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
       )}
 
       {/* ── Filtros: una fila compacta (se desliza en el teléfono) + buscador ── */}
-      <div className="ord-barra">
+      <div className={`ord-barra${esTienda ? ' seg' : ''}`}>
         <div className="ord-chips" role="tablist" aria-label="Filtrar por estado">
-          {filtros.map(([k, label]) => {
-            const n = k ? Number(conteos[k] || 0) : Object.values(conteos).reduce((a, v) => a + Number(v || 0), 0);
+          {filtros.map(([k, label, color]) => {
+            const suma = (estados) => estados.reduce((a, e) => a + Number(conteos[e] || 0), 0);
+            const n = !k ? Object.values(conteos).reduce((a, v) => a + Number(v || 0), 0)
+              : GRUPO_ESTADOS[k] ? suma(GRUPO_ESTADOS[k]) : Number(conteos[k] || 0);
             return (
               <button key={k || 'todos'} type="button" role="tab" aria-selected={filtro === k && !buscaQ}
                 className={`ord-chip ${filtro === k && !buscaQ ? 'on' : ''}`} onClick={() => { setFiltro(k); setBusca(''); }}>
-                {label}{n > 0 && <span className="ord-n">{intFmt(n)}</span>}
+                {color && <span className={`ord-punto ${color}`} aria-hidden="true" />}
+                {label}<span className="ord-n">{intFmt(n)}</span>
               </button>
             );
           })}
@@ -394,7 +403,7 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
               {items.map((x) => (
                 <tr key={x.id} style={x.estado === 'por_validar' || (esTienda && x.estado === 'web') ? { background: 'var(--warning-bg)' } : undefined}>
                   <td>
-                    <strong style={{ fontFamily: 'ui-monospace, Menlo, monospace', fontSize: 12.5 }}>{x.codigo}</strong>
+                    <strong style={{ fontFamily: 'ui-monospace, Menlo, monospace', fontSize: 12.5, display: 'inline-flex', alignItems: 'center', gap: 8 }}>{esTienda && punto(x)}{x.codigo}</strong>
                     <div className="muted" style={{ fontSize: 11 }}>{(x.creado_at || '').slice(0, 16).replace('T', ' ')}</div>
                   </td>
                   <td>
@@ -420,7 +429,7 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
             <li key={x.id} className={`ord-card${esPendiente(x) ? ' pendiente' : ''}`}>
               <div className="ord-card-top">
                 <div>
-                  <strong className="ord-mono ord-codigo">{x.codigo}</strong>
+                  <strong className="ord-mono ord-codigo">{punto(x)}{x.codigo}</strong>
                   <span className="muted ord-fecha">{(x.creado_at || '').slice(0, 16).replace('T', ' ')}</span>
                 </div>
                 <ChipEstado estado={x.estado} />

@@ -5,7 +5,10 @@ import {
 } from '../core/shared.jsx';
 import { printSaleTicket } from '../core/impresion.js';
 
-const todayStr = () => new Date().toISOString().split('T')[0];
+// Fecha local (no UTC): de noche en Lima, toISOString ya daba «mañana».
+const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const todayStr = () => ymd(new Date());
+const inicioMesStr = () => { const d = new Date(); return ymd(new Date(d.getFullYear(), d.getMonth(), 1)); };
 
 const PAYMENT_OPTS = [
   { value: '', label: 'TODOS' },
@@ -43,7 +46,8 @@ const DEFAULTS = {
   cashier: '',
   customer: '',
   search: '',
-  date_from: todayStr(),
+  // El mes en curso: con «solo hoy» el reporte salía en 0 la mayoría de las veces.
+  date_from: inicioMesStr(),
   date_to: todayStr(),
   per_page: 10,
 };

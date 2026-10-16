@@ -79,3 +79,27 @@
 @media (max-width: 760px) {
   .ord-modal-pie { padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px)); }
 }
+
+/* Semáforo de la orden */
+.ord-punto { display: inline-block; flex: none; width: 10px; height: 10px; border-radius: 50%; vertical-align: middle; }
+.ord-punto.verde { background: var(--success); box-shadow: 0 0 0 3px color-mix(in srgb, var(--success) 18%, transparent); }
+.ord-punto.amarillo { background: var(--warning); box-shadow: 0 0 0 3px color-mix(in srgb, var(--warning) 20%, transparent); }
+.ord-punto.rojo { background: var(--danger); box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 18%, transparent); }
+.ord-codigo { display: flex; align-items: center; gap: 8px; }
+.ord-fecha { display: block; margin-top: 2px; }
+
+/* Tienda: filtros como control segmentado compacto (Todos · Por confirmar · Pagados · Rechazados) */
+.ord-barra.seg .ord-chips {
+  display: inline-flex; gap: 2px; padding: 3px; width: max-content; max-width: 100%;
+  background: var(--panel-2); border: 1.5px solid var(--line); border-radius: 999px; -webkit-mask-image: none; mask-image: none; flex-wrap: nowrap;
+}
+.ord-barra.seg .ord-chip { height: 30px; padding: 0 12px; border: 0; background: transparent; gap: 7px; font-size: 12.5px; }
+.ord-barra.seg .ord-chip:hover { background: var(--panel); }
+.ord-barra.seg .ord-chip.on { background: var(--panel); color: var(--text); box-shadow: var(--shadow-sm); }
+.ord-barra.seg .ord-chip.on .ord-n { background: var(--panel-2); color: var(--text-2); }
+.ord-barra.seg .ord-punto { width: 8px; height: 8px; box-shadow: none; }
+@media (max-width: 760px) {
+  .ord-barra.seg .ord-chips { display: grid; grid-template-columns: auto repeat(3, 1fr); width: 100%; }
+  .ord-barra.seg .ord-chip { padding: 0 6px; gap: 5px; font-size: 11.5px; justify-content: center; min-width: 0; }
+  .ord-barra.seg .ord-chip .ord-n { display: none; }
+}
