@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { asArray, IGV, money } from '../lib/format.js';
 import { Button, Field, Modal, SearchableSelect } from './ui.jsx';
+import { BUILD_BUSINESS_MODE } from '../core/businessMode.js';
 import { apiFetch, productSelectLabel, productSelectMeta, providerSelectLabel, providerSelectMeta } from '../core/shared.jsx';
 
 /* ══════════════════════════════════════════════════
@@ -9,6 +10,10 @@ import { apiFetch, productSelectLabel, productSelectMeta, providerSelectLabel, p
    Inspirada en las imágenes: proveedor, nro factura,
    fecha, productos con lote/vencimiento, total y pago.
 ══════════════════════════════════════════════════ */
+// Perfumería: sin lotes ni vencimientos (capabilities.lots = false); la compra
+// entra al stock por producto.
+const CON_LOTES = BUILD_BUSINESS_MODE !== 'perfumeria';
+
 function normalizePurchaseLine(item = {}) {
   return {
     _key: item._key || `${Date.now()}-${Math.random()}`,
@@ -145,8 +150,6 @@ function PurchaseFastModal({
     const targetKey = key || items[items.length - 1]?._key;
     if (!targetKey) return;
     updateItem(targetKey, 'product_id', String(product.id));
-    setQuery('');
-    setSearchOpen(null);
   };
 
   const subtotal = items.reduce((sum, item) => sum + Number(item.qty || 0) * Number(item.price || 0), 0);
@@ -246,8 +249,8 @@ function PurchaseFastModal({
                     <th style={{padding:'10px 8px',textAlign:'left',fontWeight:800,color:'var(--muted)',fontSize:12}}>PRODUCTO</th>
                     <th style={{padding:'10px 8px',textAlign:'center',fontWeight:800,color:'var(--muted)',fontSize:12,width:88}}>CANTIDAD</th>
                     <th style={{padding:'10px 8px',textAlign:'right',fontWeight:800,color:'var(--muted)',fontSize:12,width:118}}>{isOrder ? 'PRECIO EST.' : 'P. COMPRA'}</th>
-                    {!isOrder && <th style={{padding:'10px 8px',textAlign:'left',fontWeight:800,color:'var(--muted)',fontSize:12,width:118}}>LOTE</th>}
-                    {!isOrder && <th style={{padding:'10px 8px',textAlign:'left',fontWeight:800,color:'var(--muted)',fontSize:12,width:132}}>VENCIMIENTO</th>}
+                    {!isOrder && CON_LOTES && <th style={{padding:'10px 8px',textAlign:'left',fontWeight:800,color:'var(--muted)',fontSize:12,width:118}}>LOTE</th>}
+                    {!isOrder && CON_LOTES && <th style={{padding:'10px 8px',textAlign:'left',fontWeight:800,color:'var(--muted)',fontSize:12,width:132}}>VENCIMIENTO</th>}
                     <th style={{padding:'10px 8px',textAlign:'right',fontWeight:800,color:'var(--muted)',fontSize:12,width:120}}>SUBTOTAL</th>
                     <th style={{padding:'10px 8px',textAlign:'center',fontWeight:800,color:'var(--muted)',fontSize:12,width:36}}></th>
                   </tr>
@@ -275,12 +278,12 @@ function PurchaseFastModal({
                         <td style={{padding:'8px',textAlign:'right'}}>
                           <input type="number" min="0" step="0.01" value={item.price} onChange={e => updateItem(item._key, 'price', e.target.value)} style={{width:'98px',padding:'8px 8px',borderRadius:10,border:'1.5px solid var(--border)',textAlign:'right',fontSize:13}} />
                         </td>
-                        {!isOrder && (
+                        {!isOrder && CON_LOTES && (
                           <td style={{padding:'8px'}}>
                             <input value={item.lot} onChange={e => updateItem(item._key, 'lot', e.target.value)} placeholder="Lote" style={{width:'100%',padding:'8px 8px',borderRadius:10,border:'1.5px solid var(--border)',fontSize:13,boxSizing:'border-box'}} />
                           </td>
                         )}
-                        {!isOrder && (
+                        {!isOrder && CON_LOTES && (
                           <td style={{padding:'8px'}}>
                             <input type="date" value={item.expiry} onChange={e => updateItem(item._key, 'expiry', e.target.value)} style={{width:'100%',padding:'8px 8px',borderRadius:10,border:'1.5px solid var(--border)',fontSize:13,boxSizing:'border-box'}} />
                           </td>
@@ -309,7 +312,7 @@ function PurchaseFastModal({
               <button type="button" onClick={addItem} style={{padding:'8px 12px',borderRadius:10,border:'1.5px dashed var(--border)',background:'#fff',cursor:'pointer',fontSize:13,color:'var(--primary)',fontWeight:700}}>
                 + Agregar fila
               </button>
-              <div style={{color:'var(--muted)',fontSize:12}}>Busca por nombre, código DIGEMID, IFA, lote o registro sanitario.</div>
+              <div style={{color:'var(--muted)',fontSize:12}}>{CON_LOTES ? 'Busca por nombre, código DIGEMID, IFA, lote o registro sanitario.' : 'Busca por nombre, marca o código.'}</div>
             </div>
           </div>
         </section>
@@ -387,7 +390,7 @@ function PurchaseFastModal({
                       <strong style={{color:'var(--text)'}}>{money(subtotal)}</strong>
                     </div>
                     <div style={{display:'flex',justifyContent:'space-between',gap:10,fontSize:14,color:'var(--muted)'}}>
-                      <span>IGV ({Math.round(igvPct * 100)}.00% incluido):</span>
+                      <span>IGV ({Math.round(igvPct * 100)}%):</span>
                       <strong style={{color:'var(--text)'}}>{money(igv)}</strong>
                     </div>
                   </>

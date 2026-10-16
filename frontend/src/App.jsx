@@ -1898,16 +1898,17 @@ function App() {
         activeCompany={activeCompany}
         currentUser={effectiveUser}
       />
-    ) : PURCHASE_VIEW_TABS[safeView] ? (
+    ) : (PURCHASE_VIEW_TABS[safeView] || PURCHASE_VIEW_TABS[logicalView]) ? (
+      /* Por URI propia (purchase_orders) o por la lógica de un vertical (pf_purchases → purchases). */
       <PurchasesView
         {...sharedProps}
-        initialTab={PURCHASE_VIEW_TABS[safeView]}
+        initialTab={PURCHASE_VIEW_TABS[safeView] || PURCHASE_VIEW_TABS[logicalView]}
         activeCompany={activeCompany}
       />
-    ) : PERSONAL_VIEW_TABS[safeView] ? (
+    ) : (PERSONAL_VIEW_TABS[safeView] || PERSONAL_VIEW_TABS[logicalView]) ? (
       <PersonalView
         {...sharedProps}
-        initialTab={PERSONAL_VIEW_TABS[safeView]}
+        initialTab={PERSONAL_VIEW_TABS[safeView] || PERSONAL_VIEW_TABS[logicalView]}
         activeCompany={activeCompany}
       />
     ) : logicalView === "catalog" ? (

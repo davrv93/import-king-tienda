@@ -3,7 +3,11 @@ import * as Shared from "../core/shared.jsx";
 import { TrackingTimeline, trackingTone } from '../components/tracking/TrackingTimeline.jsx';
 import { QuickPurchaseModal, QuickOrderModal } from '../components/PurchaseFastModal.jsx';
 import { SpreadsheetImportModal } from "../components/imports/SpreadsheetImportModal.jsx";
-import { MICRO_MODE } from "../core/microMode.js";
+import { MICRO_MODE as MICRO_BUILD } from "../core/microMode.js";
+import { BUILD_BUSINESS_MODE } from "../core/businessMode.js";
+// La perfumería usa la Compras simple del plan micro (compra, historial,
+// recepción, devoluciones): en el build normal la pestaña `guide` no pinta nada.
+const MICRO_MODE = MICRO_BUILD || BUILD_BUSINESS_MODE === "perfumeria";
 const {
   React,
   useCallback,
@@ -1377,6 +1381,16 @@ function PurchasesView({
         ? f.providers.filter((x) => x !== id)
         : [...f.providers, id],
     }));
+  // El formulario de proveedor vive en un modal: «+ Nuevo proveedor» y «Editar» lo abren.
+  const [providerModal, setProviderModal] = useState(false);
+  const newProvider = () => {
+    setProviderForm({
+      id: null, name: "", ruc: "", fiscal_address: "", contact: "", commercial_contact: "",
+      email: "", phone: "", payment_terms: "Crédito 15 días", delivery_days: 3, credit_limit: 0,
+      quality_score: 85, on_time_rate: 80, status: "activo", notes: "",
+    });
+    setProviderModal(true);
+  };
   const saveProvider = () =>
     runApiAction(
       providerForm.id ? "Actualizar proveedor" : "Proveedor",
@@ -1406,6 +1420,7 @@ function PurchasesView({
             body: JSON.stringify(payload),
           },
         );
+        setProviderModal(false);
         setProviderForm({
           id: null,
           name: "",
@@ -1444,6 +1459,7 @@ function PurchasesView({
       notes: r.notes || "",
     });
     setTab("providers");
+    setProviderModal(true);
   };
   const deactivateProvider = (r) =>
     runApiAction("Desactivar proveedor", async () => {
@@ -2526,7 +2542,8 @@ function PurchasesView({
             {[
               ["historial", "Historial", "Lo que ya compraste"],
               ["recepcion", "Recepción", "Llegó el pedido: revísalo antes de guardar"],
-              ["devoluciones", "Devoluciones", "Lo que puedes devolver al proveedor"],
+              // Devoluciones trabaja por lote: la perfumería no lleva lotes.
+              ...(BUILD_BUSINESS_MODE === "perfumeria" ? [] : [["devoluciones", "Devoluciones", "Lo que puedes devolver al proveedor"]]),
             ].map(([key, label, hint]) => (
               <button
                 key={key}
@@ -2951,11 +2968,110 @@ function PurchasesView({
 
         {tab === "providers" && (
           <div className="grid-12 ops-grid">
-            <section className="panel span-4">
-              <h3>
-                {providerForm.id ? "Editar proveedor" : "Nuevo proveedor real"}
-              </h3>
-              <div className="form-grid one">
+            <section className="panel span-12">
+              <DataTable
+                actions={<Button variant="primary" onClick={newProvider}>+ Nuevo proveedor</Button>}
+                movil={{ tituloCol: 'name', subCol: 'contact_email', valorCol: 'credit_limit', valorEtiqueta: 'crédito', bordeCol: 'status' }}
+                title="Proveedores"
+                rows={providers}
+                pageSize={10}
+                columns={[
+                  {
+                    key: "name",
+                    label: "Proveedor",
+                    render: (r) => (
+                      <>
+                        <strong>{r.name}</strong>
+                        <small>{r.ruc || "Sin RUC"}</small>
+                      </>
+                    ),
+                  },
+                  {
+                    key: "contact_email",
+                    label: "Email",
+                    render: (r) => r.contact_email || r.email,
+                  },
+                  { key: "payment_terms", label: "Pago" },
+                  {
+                    key: "credit_limit",
+                    label: "Crédito",
+                    render: (r) => money(r.credit_limit || 0),
+                  },
+                  {
+                    key: "delivery_days",
+                    label: "Lead",
+                    render: (r) => `${r.delivery_days || 0}d`,
+                  },
+                  {
+                    key: "quality_score",
+                    label: "Calidad",
+                    render: (r) => `${r.quality_score || 0}%`,
+                  },
+                  {
+                    key: "status",
+                    label: "Estado",
+                    render: (r) => (
+                      <Badge
+                        type={
+                          (r.status ||
+                            (r.active === false ? "inactivo" : "activo")) ===
+                          "activo"
+                            ? "success"
+                            : "warning"
+                        }
+                      >
+                        {r.status ||
+                          (r.active === false ? "inactivo" : "activo")}
+                      </Badge>
+                    ),
+                  },
+                  {
+                    key: "actions",
+                    label: "Acciones",
+                    render: (r) => (
+                      <div className="btn-row">
+                        <Button
+                          size="sm"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            editProvider(r);
+                          }}
+                        >
+                          Editar
+                        </Button>
+                        <Button
+                          size="sm"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            deactivateProvider(r);
+                          }}
+                        >
+                          Desactivar
+                        </Button>
+                      </div>
+                    ),
+                  },
+                ]}
+              />
+            </section>
+          </div>
+        )}
+
+        <Modal
+          open={providerModal}
+          width="md"
+          title={providerForm.id ? "Editar proveedor" : "Nuevo proveedor"}
+          onClose={loading ? undefined : () => setProviderModal(false)}
+          footer={
+            <>
+              <Button onClick={() => setProviderModal(false)} disabled={loading}>Cancelar</Button>
+              <Button variant="primary" onClick={saveProvider} disabled={loading || !String(providerForm.name || "").trim()}>
+                {providerForm.id ? "Actualizar proveedor" : "Guardar proveedor"}
+              </Button>
+            </>
+          }
+        >
+          <div className="form-grid">
                 <Field label="Nombre *">
                   <input
                     value={providerForm.name}
@@ -3059,126 +3175,8 @@ function PurchasesView({
                     <option value="inactivo">Inactivo</option>
                   </select>
                 </Field>
-                <Button
-                  variant="primary"
-                  onClick={saveProvider}
-                  disabled={loading}
-                >
-                  {providerForm.id
-                    ? "Actualizar proveedor"
-                    : "Guardar proveedor"}
-                </Button>
-                {providerForm.id && (
-                  <Button
-                    onClick={() =>
-                      setProviderForm({
-                        id: null,
-                        name: "",
-                        ruc: "",
-                        contact: "",
-                        email: "",
-                        phone: "",
-                        payment_terms: "Crédito 15 días",
-                        delivery_days: 3,
-                        quality_score: 85,
-                        on_time_rate: 80,
-                        status: "activo",
-                        notes: "",
-                      })
-                    }
-                  >
-                    Cancelar
-                  </Button>
-                )}
-              </div>
-            </section>
-            <section className="panel span-8">
-              <DataTable
-                movil={{ tituloCol: 'name', subCol: 'contact_email', valorCol: 'credit_limit', valorEtiqueta: 'crédito', bordeCol: 'status' }}
-                title="Proveedores"
-                rows={providers}
-                pageSize={10}
-                columns={[
-                  {
-                    key: "name",
-                    label: "Proveedor",
-                    render: (r) => (
-                      <>
-                        <strong>{r.name}</strong>
-                        <small>{r.ruc || "Sin RUC"}</small>
-                      </>
-                    ),
-                  },
-                  {
-                    key: "contact_email",
-                    label: "Email",
-                    render: (r) => r.contact_email || r.email,
-                  },
-                  { key: "payment_terms", label: "Pago" },
-                  {
-                    key: "credit_limit",
-                    label: "Crédito",
-                    render: (r) => money(r.credit_limit || 0),
-                  },
-                  {
-                    key: "delivery_days",
-                    label: "Lead",
-                    render: (r) => `${r.delivery_days || 0}d`,
-                  },
-                  {
-                    key: "quality_score",
-                    label: "Calidad",
-                    render: (r) => `${r.quality_score || 0}%`,
-                  },
-                  {
-                    key: "status",
-                    label: "Estado",
-                    render: (r) => (
-                      <Badge
-                        type={
-                          (r.status ||
-                            (r.active === false ? "inactivo" : "activo")) ===
-                          "activo"
-                            ? "success"
-                            : "warning"
-                        }
-                      >
-                        {r.status ||
-                          (r.active === false ? "inactivo" : "activo")}
-                      </Badge>
-                    ),
-                  },
-                  {
-                    key: "actions",
-                    label: "Acciones",
-                    render: (r) => (
-                      <div className="btn-row">
-                        <Button
-                          size="sm"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            editProvider(r);
-                          }}
-                        >
-                          Editar
-                        </Button>
-                        <Button
-                          size="sm"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            deactivateProvider(r);
-                          }}
-                        >
-                          Desactivar
-                        </Button>
-                      </div>
-                    ),
-                  },
-                ]}
-              />
-            </section>
           </div>
-        )}
+        </Modal>
 
         {tab === "prices" && (
           <div className="grid-12 ops-grid">
