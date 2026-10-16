@@ -17,6 +17,19 @@ import NavIcon from '../components/NavIcon.jsx';
 import { getTicketCfg } from '../core/shared.jsx';
 
 const soles = (v) => 'S/ ' + Number(v || 0).toFixed(2);
+
+// wa.me con el mensaje ya escrito: el operario lo revisa y lo envía desde su WhatsApp.
+function enlaceWhatsApp(o) {
+  let tel = String(o?.numero || '').replace(/\D/g, '');
+  if (tel.length === 9) tel = '51' + tel;
+  if (tel.length < 10) return '';
+  const nombre = String(o.nombre || '').trim().split(/\s+/)[0] || '';
+  const cuerpo = [
+    `Hola${nombre ? ' ' + nombre : ''}, te escribimos de Import King por tu orden ${o.codigo || ''} (${soles(o.total)}).`,
+    o.url_orden ? `Puedes verla aquí: ${o.url_orden}` : '',
+  ].filter(Boolean).join('\n');
+  return `https://wa.me/${tel}?text=${encodeURIComponent(cuerpo)}`;
+}
 const NAVY = '#0d2340';
 
 const ESTADOS = {
@@ -198,6 +211,25 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
       aviso('Pedido rechazado; el cliente fue avisado.', 'success');
       setDetalle(null); cargar(page);
     } catch (e) { aviso(e.message || 'No se pudo rechazar.', 'danger'); }
+    finally { setAccionando(false); }
+  };
+
+  // Orden sin venta (pendiente, anulada, vencida o de prueba): se borra del todo.
+  // Con comprobante emitido el backend se niega: primero se anula la venta.
+  const eliminar = async () => {
+    if (! waCan('wa:validar')) { aviso('Tu rol no puede eliminar órdenes (wa:validar).', 'warning'); return; }
+    const ok = await dialog.confirm({
+      title: `¿Eliminar la orden ${detalle?.codigo || ''}?`,
+      text: 'Se borra la orden y su voucher. El cliente ya no podrá verla y no se puede deshacer.',
+      danger: true, confirmText: 'Eliminar',
+    });
+    if (! ok) return;
+    setAccionando(true);
+    try {
+      await apiFetch(`/botica/wa-pedidos/${detalle.id}`, { method: 'DELETE' });
+      aviso(`Orden ${detalle.codigo || ''} eliminada.`, 'success');
+      setDetalle(null); cargar(page);
+    } catch (e) { aviso(e.message || 'No se pudo eliminar.', 'danger'); }
     finally { setAccionando(false); }
   };
 
@@ -491,6 +523,11 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 10 }}>
                 <ChipEstado estado={p.estado} />
                 <span className="muted" style={{ fontSize: 12 }}>+{p.numero}{p.nombre ? ` · ${p.nombre}` : ''}{p.email ? ` · ${p.email}` : ''}</span>
+                {enlaceWhatsApp(p) && (
+                  <a className="ord-wa" href={enlaceWhatsApp(p)} target="_blank" rel="noreferrer" title="Abrir WhatsApp con un mensaje para el cliente">
+                    <NavIcon name="message" size={15} /> WhatsApp
+                  </a>
+                )}
               </div>
 
               <table className="std-table" style={{ minWidth: 0, width: '100%', tableLayout: 'fixed' }}>
@@ -523,7 +560,7 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
                 <div><strong>Comprobante:</strong> {etiquetaComprobante(p.comprobante_tipo)}{p.doc_cliente ? ` · ${p.comprobante_tipo === 'factura' ? 'RUC' : 'DNI'} ${p.doc_cliente}` : ''}</div>
                 {p.sale_id && <div><strong>Comprobante:</strong> {p.comprobante_numero || `venta #${p.sale_id}`} (emitido)</div>}
                 {p.nota && <div className="muted" style={{ fontSize: 12 }}>{p.nota}</div>}
-                {p.rechazo_motivo && <div style={{ color: '#dc2626' }}><strong>Rechazo:</strong> {p.rechazo_motivo}</div>}
+                {p.rechazo_motivo && <div style={{ color: 'var(--danger)' }}><strong>Rechazo:</strong> {p.rechazo_motivo}</div>}
                 {esTienda && p.estado === 'web' && (
                   <div style={{ marginTop: 10, border: '1.5px solid var(--primary-border)', background: 'var(--primary-bg)', borderRadius: 10, padding: '10px 12px', display: 'grid', gap: 8 }}>
                     <strong style={{ fontSize: 12.5 }}>Convertir en</strong>
@@ -548,6 +585,12 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
                   </div>
                 )}
               </div>
+
+              {esTienda && !p.sale_id && (
+                <button type="button" className="ord-eliminar" onClick={eliminar} disabled={accionando}>
+                  <NavIcon name="trash" size={14} /> Eliminar orden
+                </button>
+              )}
             </div>
 
             {/* Captura del Yape + lo que leyó la visión */}

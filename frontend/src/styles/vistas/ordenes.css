@@ -103,3 +103,13 @@
   .ord-barra.seg .ord-chip { padding: 0 6px; gap: 5px; font-size: 11.5px; justify-content: center; min-width: 0; }
   .ord-barra.seg .ord-chip .ord-n { display: none; }
 }
+
+/* Detalle: abrir WhatsApp del cliente y eliminar una orden sin venta. */
+.ord-wa { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px;
+  border: 1.5px solid var(--success); color: var(--success); font-size: 12px; font-weight: 600; text-decoration: none; }
+.ord-wa:hover { background: var(--success); color: #fff; }
+.ord-wa:focus-visible { outline: none; box-shadow: var(--focus); }
+.ord-eliminar { margin-top: 14px; display: inline-flex; align-items: center; gap: 6px; padding: 4px 0; border: 0;
+  background: none; color: var(--danger); font-size: 12px; font-weight: 600; cursor: pointer; }
+.ord-eliminar:hover { text-decoration: underline; }
+.ord-eliminar:disabled { opacity: .5; cursor: default; }

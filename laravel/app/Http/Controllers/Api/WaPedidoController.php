@@ -175,6 +175,35 @@ class WaPedidoController extends Controller
         ]);
     }
 
+    /**
+     * Elimina una orden que no llegó a venta (pendiente, rechazada, vencida o
+     * de prueba). Si ya tiene comprobante emitido no se borra: la venta es
+     * contable y se anula desde Ventas; borrar solo la orden dejaría una venta
+     * sin su pedido y al cliente con un enlace muerto.
+     * El número de orden no se reutiliza (la secuencia no retrocede).
+     */
+    public function eliminar(Request $request, $id)
+    {
+        $tid = $this->tenantId();
+        if (! $tid || ! $this->hay()) return response()->json(['message' => 'No disponible.'], 400);
+        $p = DB::table('wa_pedidos')->where('company_id', $tid)->where('id', (int) $id)->first();
+        if (! $p) return response()->json(['message' => 'Pedido no encontrado.'], 404);
+
+        if ($p->sale_id) {
+            $venta = DB::table('sales')->where('company_id', $tid)->where('id', $p->sale_id)->first(['number', 'status']);
+            if ($venta && ! in_array($venta->status, ['anulado', 'anulada'], true)) {
+                return response()->json(['message' => "Esta orden ya tiene emitida la {$venta->number}. Anula primero esa venta en Ventas y luego elimina la orden."], 422);
+            }
+        }
+
+        DB::table('wa_pedidos')->where('id', $p->id)->delete();
+        if ($p->yape_ruta && $p->yape_disco) {
+            try { Storage::disk($p->yape_disco)->delete($p->yape_ruta); } catch (\Throwable $e) { /* el archivo huérfano no impide borrar */ }
+        }
+        Log::info('wa_pedidos: orden eliminada', ['company_id' => $tid, 'id' => $p->id, 'codigo' => $p->codigo ?? null, 'user_id' => optional($request->user())->id]);
+        return response()->json(['ok' => true]);
+    }
+
     // ═════════════════ Repartidores (CRUD del menú) ═════════════════
 
     public function repartidores(Request $request)

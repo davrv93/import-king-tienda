@@ -1799,6 +1799,7 @@ Route::middleware(['oauth', 'tenant'])->group(function () {
     Route::match(['get', 'post'], '/botica/wa-pedidos/config', 'Api\WaPedidoController@config');
     Route::get('/botica/wa-pedidos/{id}',           'Api\WaPedidoController@show');
     Route::post('/botica/wa-pedidos/{id}/validar',  'Api\WaPedidoController@validar')->middleware('puede:wa:validar');
+    Route::delete('/botica/wa-pedidos/{id}',        'Api\WaPedidoController@eliminar')->middleware('puede:wa:validar');
     Route::post('/botica/wa-pedidos/{id}/cobrar',   'Api\WaPedidoController@cobrar')->middleware('puede:wa:cobrar');
     Route::post('/botica/wa-pedidos/{id}/despachar', 'Api\WaPedidoController@despachar')->middleware('puede:wa:despachar');
     Route::get('/botica/wa-pedidos/{id}/tracking',   'Api\WaPedidoController@tracking');
