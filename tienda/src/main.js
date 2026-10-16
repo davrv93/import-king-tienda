@@ -92,8 +92,8 @@ function armazon() {
   app.innerHTML = `
     <header class="top" id="top">
       <nav class="top-izq" aria-label="Principal">
-        <a href="${BASE}#catalogo" data-nav-cat>Catálogo</a>
-        <a href="${L('pedidos')}" class="sm-oculto">Mis pedidos</a>
+        <a href="${BASE}" class="sm-oculto">Inicio</a>
+        <a href="${L('catalogo')}" data-nav-cat>Catálogo</a>
       </nav>
       <a class="marca" href="${BASE}" aria-label="Inicio">${esc(nombreMarca())}</a>
       <div class="top-der">
@@ -115,7 +115,7 @@ function armazon() {
     <nav class="dock" aria-label="Navegación rápida">
       <div class="dock-nav">
         <a href="${BASE}" data-dock="inicio"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><span>Inicio</span></a>
-        <a href="${BASE}#catalogo" data-dock="catalogo"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>Catálogo</span></a>
+        <a href="${L('catalogo')}" data-dock="catalogo"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>Catálogo</span></a>
         <a href="${L('pedidos')}" data-dock="pedidos"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 8h6M9 12h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>Pedidos</span></a>
       </div>
       <button type="button" class="dock-bolsa" data-abrir-bolsa aria-label="Ver bolsa">
@@ -338,53 +338,10 @@ function categoriasConPerfumes(todos) {
   return (tienda.categorias || []).filter((c) => usadas.has(c.id));
 }
 
-async function vInicio(main) {
-  const todos = await catalogoCompleto();
-  recordar(todos);
-  const cats = categoriasConPerfumes(todos);
-  const conFoto = todos.filter((p) => p.img).sort((a, b) => (b.stock > 0) - (a.stock > 0) || b.precio - a.precio);
-  const destacados = todos.filter((p) => p.destacado && p.img);
-  const estrellas = (destacados.length ? destacados : conFoto).slice(0, 3);
-  const heroe = estrellas[0];
-  const lineas = [...new Set(todos.map((p) => (p.nombre.match(/^(Club de Nuit|Odyssey|[A-Z][a-z]+)/) || [])[0]).filter(Boolean))];
-  const titulo = tienda.titulo || 'El lujo del perfume árabe';
-  const bajada = tienda.bajada || `${todos.length} fragancias originales${(tienda.marcas || []).length ? ` de ${tienda.marcas.join(', ')}` : ''}. Elige, añade y recibe tu número de orden al instante.`;
-
-  main.innerHTML = `
-    <section class="heroe" data-heroe>
-      <div class="arabesco" aria-hidden="true"></div>
-      <span class="caligrafia" aria-hidden="true">عطور</span>
-      <div class="heroe-txt">
-        <span class="eyebrow" data-rv>Perfumería árabe · originales</span>
-        <h1 class="titular gigante">${partir(titulo)}</h1>
-        <p class="bajada" data-rv>${esc(bajada)}</p>
-        <div class="heroe-cta" data-rv>
-          <a class="btn oro" href="#catalogo" data-ir-catalogo>Ver catálogo completo</a>
-          ${cats.slice(0, 3).map((c) => `<a class="btn linea claro" href="#catalogo" data-ir-catalogo="${c.id}">${esc(c.nombre)}</a>`).join('')}
-        </div>
-      </div>
-      ${conFoto.length ? `
-      <div class="carrusel" data-carrusel aria-roledescription="carrusel" aria-label="Perfumes destacados">
-        <button class="car-flecha izq" type="button" data-car="-1" aria-label="Anterior">‹</button>
-        <div class="car-pista" data-car-pista tabindex="0">
-          ${conFoto.map((p) => `
-            <article class="car-item" data-car-item>
-              <a class="nicho" href="${L(`p/${p.id}-${slugify(p.nombre)}`)}" aria-label="${esc(p.nombre)}">
-                <img src="${img(p.img)}" alt="" loading="lazy" decoding="async" />
-              </a>
-              <div class="car-txt"><small>${esc(p.marca || '')}</small><b>${esc(p.nombre)}</b><span class="car-precio">${soles(p.oferta ?? p.precio)}</span></div>
-              ${p.stock > 0 ? `<button class="card-comprar" type="button" data-poner="${p.id}"><span>Añadir</span><b>+</b></button>` : ''}
-            </article>`).join('')}
-        </div>
-        <button class="car-flecha der" type="button" data-car="1" aria-label="Siguiente">›</button>
-      </div>` : ''}
-      <div class="polvo" aria-hidden="true">${Array.from({ length: 14 }, (_, i) => `<i style="--x:${(i * 37) % 100}%;--d:${6 + (i % 5) * 2}s;--r:${(i * 0.7) % 5}s"></i>`).join('')}</div>
-    </section>
-
-    ${lineas.length ? `<div class="cinta" aria-hidden="true"><div>${Array(4).fill(lineas.map((l) => `<span>${esc(l)}</span>`).join('<i>✦</i>')).join('<i>✦</i>')}</div></div>` : ''}
-
-    <section class="sec catalogo" id="catalogo">
-      <div class="sec-cab fila"><div><span class="eyebrow" data-rv>Todo el catálogo</span><h2 class="titular">${partir('Elige tu fragancia')}</h2></div><span class="cuenta-cat" data-cuenta-cat>${todos.length} perfumes</span></div>
+// ── Catálogo reutilizable (portada y página Catálogo) ─────────────────────
+function catalogoHTML(todos, cats, { eyebrow = 'Todo el catálogo', titulo = 'Elige tu fragancia' } = {}) {
+  return `    <section class="sec catalogo" id="catalogo">
+      <div class="sec-cab fila"><div><span class="eyebrow" data-rv>${esc(eyebrow)}</span><h2 class="titular">${partir(titulo)}</h2></div><span class="cuenta-cat" data-cuenta-cat>${todos.length} perfumes</span></div>
       <div class="barra-cat" role="toolbar" aria-label="Filtrar catálogo">
         <div class="chips">${[['', 'Todo'], ...cats.map((c) => [String(c.id), c.nombre])].map(([g, l]) => `<button type="button" class="chip${g ? '' : ' on'}" data-cat-f="${g}">${esc(l)}</button>`).join('')}</div>
         <input type="search" class="busca-cat" placeholder="Buscar en el catálogo" aria-label="Buscar en el catálogo" data-busca-cat />
@@ -398,28 +355,29 @@ async function vInicio(main) {
       <div class="grilla" data-grilla-cat>${todos.map(tarjeta).join('')}</div>
       <p class="vacio" data-vacio-cat hidden>Nada con ese filtro.</p>
     </section>
+`;
+}
 
-    ${estrellas.length > 1 ? `
-    <section class="relato" style="--n:${estrellas.length}" data-relato>
-      <div class="relato-pega">
-        <div class="relato-num"><span data-relato-i>01</span> / ${String(estrellas.length).padStart(2, '0')}</div>
-        ${estrellas.map((p, i) => `
-          <article class="relato-item${i === 0 ? ' on' : ''}" data-relato-item>
-            <div class="relato-foto"><div class="relato-disco"><img src="${img(p.img)}" alt="" loading="lazy" /></div></div>
-            <div class="relato-txt">
-              <span class="eyebrow">${esc(p.marca || 'Selección')}</span>
-              <h3>${esc(p.nombre)}</h3>
-              <p>${esc([p.conc, p.ml ? `${p.ml} ml` : '', p.familia].filter(Boolean).join(' · '))}</p>
-              <div class="relato-cta"><b>${soles(p.oferta ?? p.precio)}</b><button class="btn oro" type="button" data-poner="${p.id}">Añadir a la bolsa</button></div>
-            </div>
-          </article>`).join('')}
-      </div>
-    </section>` : ''}
+// Tarjetas de marca: foto de un perfume de la marca, nombre y cuántos hay.
+function marcasHTML(todos, cats, enCatalogo) {
+  if (!cats.length) return '';
+  const tarjetas = cats.map((c) => {
+    const suyos = todos.filter((p) => p.cat === c.id);
+    const foto = suyos.find((p) => p.img);
+    const href = enCatalogo ? '#catalogo' : L(`catalogo?cat=${c.id}`);
+    return `<a class="marca-card" data-rv href="${href}"${enCatalogo ? ` data-ir-catalogo="${c.id}"` : ''}>
+      ${foto ? `<img src="${img(foto.img)}" alt="" loading="lazy" />` : ''}
+      <span><b>${esc(c.nombre)}</b><small>${suyos.length} perfume${suyos.length === 1 ? '' : 's'}</small></span>
+    </a>`;
+  }).join('');
+  return `<section class="sec marcas">
+      <div class="sec-cab fila"><div><span class="eyebrow" data-rv>Marcas</span><h2 class="titular">${partir('Elige tu marca')}</h2></div><span class="cuenta-cat">${cats.length} marca${cats.length === 1 ? '' : 's'}</span></div>
+      <div class="marcas-grilla" data-rv-grupo>${tarjetas}</div>
+    </section>`;
+}
 
-    <section class="sec info-local">${bloqueLocal()}</section>
-    <a class="flota-cat" href="#catalogo" data-ir-catalogo data-flota-cat>Ver catálogo</a>`;
-
-  // ── Catálogo: filtro, búsqueda y orden en el navegador (instantáneos) ──
+// Filtro, búsqueda y orden en el navegador (instantáneos). Devuelve fijarCat(id).
+function montarCatalogo(main, todos) {
   const grilla = main.querySelector('[data-grilla-cat]');
   const tarjetas = [...grilla.children];
   const porId = new Map(todos.map((p, i) => [tarjetas[i], p]));
@@ -448,6 +406,86 @@ async function vInicio(main) {
   botonesCat.forEach((b) => (b.onclick = () => fijarCat(b.dataset.catF)));
   main.querySelector('[data-busca-cat]').oninput = (e) => { estado.f = e.target.value.trim().toLowerCase(); aplicar(); };
   main.querySelector('[data-orden-cat]').onchange = (e) => { estado.o = e.target.value; aplicar(); };
+  return fijarCat;
+}
+
+async function vCatalogo(main, q) {
+  const todos = await catalogoCompleto();
+  recordar(todos);
+  const cats = categoriasConPerfumes(todos);
+  main.innerHTML = `${marcasHTML(todos, cats, true)}${catalogoHTML(todos, cats, { eyebrow: 'Catálogo', titulo: 'Todos los perfumes' })}`;
+  const fijarCat = montarCatalogo(main, todos);
+  const cat = main.querySelector('#catalogo');
+  main.querySelectorAll('[data-ir-catalogo]').forEach((a) => (a.onclick = (e) => {
+    e.preventDefault();
+    fijarCat(a.dataset.irCatalogo || '');
+    cat.scrollIntoView({ behavior: QUIETO ? 'auto' : 'smooth', block: 'start' });
+  }));
+  if (q.get('cat')) { fijarCat(q.get('cat')); setTimeout(() => cat.scrollIntoView(), 60); }
+}
+
+async function vInicio(main) {
+  const todos = await catalogoCompleto();
+  recordar(todos);
+  const cats = categoriasConPerfumes(todos);
+  const conFoto = todos.filter((p) => p.img).sort((a, b) => (b.stock > 0) - (a.stock > 0) || b.precio - a.precio);
+  const destacados = todos.filter((p) => p.destacado && p.img);
+  const estrellas = (destacados.length ? destacados : conFoto).slice(0, 3);
+  const heroe = estrellas[0];
+  const lineas = [...new Set(todos.map((p) => (p.nombre.match(/^(Club de Nuit|Odyssey|[A-Z][a-z]+)/) || [])[0]).filter(Boolean))];
+  const titulo = tienda.titulo || 'El lujo del perfume árabe';
+
+  main.innerHTML = `
+    <section class="heroe" data-heroe>
+      <div class="arabesco" aria-hidden="true"></div>
+      <span class="caligrafia" aria-hidden="true">عطور</span>
+      <div class="heroe-txt">
+        <span class="eyebrow" data-rv>Perfumería árabe · originales</span>
+        <h1 class="titular gigante">${partir(titulo)}</h1>
+      </div>
+      ${conFoto.length ? `
+      <div class="carrusel" data-carrusel aria-roledescription="carrusel" aria-label="Perfumes destacados">
+        <button class="car-flecha izq" type="button" data-car="-1" aria-label="Anterior">‹</button>
+        <div class="car-pista" data-car-pista tabindex="0">
+          ${conFoto.map((p) => `
+            <article class="car-item" data-car-item>
+              <a class="nicho" href="${L(`p/${p.id}-${slugify(p.nombre)}`)}" aria-label="${esc(p.nombre)}">
+                <img src="${img(p.img)}" alt="" loading="lazy" decoding="async" />
+              </a>
+              <div class="car-txt"><small>${esc(p.marca || '')}</small><b>${esc(p.nombre)}</b><span class="car-precio">${soles(p.oferta ?? p.precio)}</span></div>
+              ${p.stock > 0 ? `<button class="card-comprar" type="button" data-poner="${p.id}"><span>Añadir</span><b>+</b></button>` : ''}
+            </article>`).join('')}
+        </div>
+        <button class="car-flecha der" type="button" data-car="1" aria-label="Siguiente">›</button>
+      </div>` : ''}
+      <div class="polvo" aria-hidden="true">${Array.from({ length: 14 }, (_, i) => `<i style="--x:${(i * 37) % 100}%;--d:${6 + (i % 5) * 2}s;--r:${(i * 0.7) % 5}s"></i>`).join('')}</div>
+    </section>
+
+    ${lineas.length ? `<div class="cinta" aria-hidden="true"><div>${Array(4).fill(lineas.map((l) => `<span>${esc(l)}</span>`).join('<i>✦</i>')).join('<i>✦</i>')}</div></div>` : ''}
+
+    ${marcasHTML(todos, cats, false)}
+${catalogoHTML(todos, cats)}
+    ${estrellas.length > 1 ? `
+    <section class="relato" style="--n:${estrellas.length}" data-relato>
+      <div class="relato-pega">
+        <div class="relato-num"><span data-relato-i>01</span> / ${String(estrellas.length).padStart(2, '0')}</div>
+        ${estrellas.map((p, i) => `
+          <article class="relato-item${i === 0 ? ' on' : ''}" data-relato-item>
+            <div class="relato-foto"><div class="relato-disco"><img src="${img(p.img)}" alt="" loading="lazy" /></div></div>
+            <div class="relato-txt">
+              <span class="eyebrow">${esc(p.marca || 'Selección')}</span>
+              <h3>${esc(p.nombre)}</h3>
+              <p>${esc([p.conc, p.ml ? `${p.ml} ml` : '', p.familia].filter(Boolean).join(' · '))}</p>
+              <div class="relato-cta"><b>${soles(p.oferta ?? p.precio)}</b><button class="btn oro" type="button" data-poner="${p.id}">Añadir a la bolsa</button></div>
+            </div>
+          </article>`).join('')}
+      </div>
+    </section>` : ''}
+
+    <section class="sec info-local">${bloqueLocal()}</section>
+    <a class="flota-cat" href="#catalogo" data-ir-catalogo data-flota-cat>Ver catálogo</a>`;
+
+  const fijarCat = montarCatalogo(main, todos);
   const cat = main.querySelector('#catalogo');
   main.querySelectorAll('[data-ir-catalogo]').forEach((a) => (a.onclick = (e) => {
     e.preventDefault();
@@ -963,6 +1001,7 @@ async function render(conTransicion = false) {
     const tmp = document.createElement('div');
     try {
       if (path === '/') await vInicio(tmp);
+      else if (path === '/catalogo') await vCatalogo(tmp, q);
       else if (path === '/coleccion') await vColeccion(tmp, q);
       else if (/^\/p\/\d+/.test(path)) await vProducto(tmp, Number(path.split('/')[2].split('-')[0]));
       else if (path === '/pedido') vPedido(tmp);
@@ -978,7 +1017,7 @@ async function render(conTransicion = false) {
     main.replaceChildren(...tmp.childNodes);
     main.dataset.vista = path.split('/')[1] || 'inicio';
     document.querySelectorAll('[data-dock]').forEach((a) => a.classList.toggle('on',
-      (a.dataset.dock === 'pedidos' && main.dataset.vista === 'pedidos') || (a.dataset.dock === 'inicio' && main.dataset.vista === 'inicio')));
+      a.dataset.dock === main.dataset.vista || (a.dataset.dock === 'pedidos' && main.dataset.vista === 'orden')));
     document.body.dataset.vista = main.dataset.vista;
     const ancla = location.hash && document.getElementById(location.hash.slice(1));
     if (ancla) ancla.scrollIntoView(); else scrollTo({ top: 0, behavior: 'instant' });
