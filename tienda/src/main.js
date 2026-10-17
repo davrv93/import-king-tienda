@@ -359,13 +359,12 @@ function catalogoHTML(todos, cats, { eyebrow = 'Todo el catálogo', titulo = 'El
 }
 
 // Tarjetas de marca: foto de un perfume de la marca, nombre y cuántos hay.
-function marcasHTML(todos, cats, enCatalogo) {
+function marcasHTML(todos, cats) {
   if (!cats.length) return '';
   const tarjetas = cats.map((c) => {
     const suyos = todos.filter((p) => p.cat === c.id);
     const foto = suyos.find((p) => p.img);
-    const href = enCatalogo ? '#catalogo' : L(`catalogo?cat=${c.id}`);
-    return `<a class="marca-card" data-rv href="${href}"${enCatalogo ? ` data-ir-catalogo="${c.id}"` : ''}>
+    return `<a class="marca-card" data-rv href="${L(`catalogo?cat=${c.id}`)}">
       ${foto ? `<img src="${img(foto.img)}" alt="" loading="lazy" />` : ''}
       <span><b>${esc(c.nombre)}</b><small>${suyos.length} perfume${suyos.length === 1 ? '' : 's'}</small></span>
     </a>`;
@@ -413,15 +412,11 @@ async function vCatalogo(main, q) {
   const todos = await catalogoCompleto();
   recordar(todos);
   const cats = categoriasConPerfumes(todos);
-  main.innerHTML = `${marcasHTML(todos, cats, true)}${catalogoHTML(todos, cats, { eyebrow: 'Catálogo', titulo: 'Todos los perfumes' })}`;
+  // Directo a los perfumes: las tarjetas de marca viven en Inicio; aquí la marca
+  // se elige con los botones del filtro.
+  main.innerHTML = catalogoHTML(todos, cats, { eyebrow: 'Catálogo', titulo: 'Todos los perfumes' });
   const fijarCat = montarCatalogo(main, todos);
-  const cat = main.querySelector('#catalogo');
-  main.querySelectorAll('[data-ir-catalogo]').forEach((a) => (a.onclick = (e) => {
-    e.preventDefault();
-    fijarCat(a.dataset.irCatalogo || '');
-    cat.scrollIntoView({ behavior: QUIETO ? 'auto' : 'smooth', block: 'start' });
-  }));
-  if (q.get('cat')) { fijarCat(q.get('cat')); setTimeout(() => cat.scrollIntoView(), 60); }
+  if (q.get('cat')) fijarCat(q.get('cat'));
 }
 
 async function vInicio(main) {
@@ -463,7 +458,7 @@ async function vInicio(main) {
 
     ${lineas.length ? `<div class="cinta" aria-hidden="true"><div>${Array(4).fill(lineas.map((l) => `<span>${esc(l)}</span>`).join('<i>✦</i>')).join('<i>✦</i>')}</div></div>` : ''}
 
-    ${marcasHTML(todos, cats, false)}
+    ${marcasHTML(todos, cats)}
 ${catalogoHTML(todos, cats)}
     ${estrellas.length > 1 ? `
     <section class="relato" style="--n:${estrellas.length}" data-relato>
