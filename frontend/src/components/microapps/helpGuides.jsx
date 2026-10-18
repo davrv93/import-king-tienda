@@ -12,7 +12,7 @@ import { Modal } from '../ui.jsx';
 
 const GUIDES = {
   'analytics-360': {
-    icon: '📊', name: 'Analítica 360', tagline: 'El diagnóstico integral de tu botica: qué va bien, dónde pierdes plata y qué hacer primero.',
+    icon: '📊', name: 'Analítica 360', tagline: 'El diagnóstico integral de tu negocio: qué va bien, dónde pierdes plata y qué hacer primero.',
     steps: [
       { icon: '📥', title: 'Alimenta tus datos', text: 'La app analiza automáticamente tus ventas, productos e inventario reales. Mientras más historia tengas cargada (ideal: 1 año o más), más precisas las conclusiones.' },
       { icon: '🤖', title: 'Lee las Conclusiones', text: 'La pestaña "Conclusiones" resume tu negocio en frases con cifras: crecimiento, margen, capital atrapado. "Qué hacer primero" ordena las 3 acciones de mayor impacto.' },
@@ -40,7 +40,7 @@ const GUIDES = {
       { tone: 'var(--success)', label: '▲ verde', text: 'subió vs el periodo anterior' },
       { tone: 'var(--danger)', label: '▼ rojo', text: 'bajó vs el periodo anterior' },
       { tone: 'var(--info)', label: 'Ticket promedio', text: 'venta ÷ tickets: si sube, cada cliente compra más por visita' },
-      { tone: 'var(--warning)', label: 'Margen', text: 'utilidad ÷ ingreso: sano en botica ≈ 25–35%' },
+      { tone: 'var(--warning)', label: 'Margen', text: 'utilidad ÷ ingreso: sano en una tienda ≈ 25–35%' },
     ],
     source: 'Tus ventas reales (excluye anuladas). Horarios usan la hora exacta de cada ticket.',
   },

@@ -533,7 +533,7 @@ function PosHistorialModoPanel({ toast, isAdmin }) {
       <h2>¿Cómo se ve el historial de ventas en el POS?</h2>
       <p className="muted">
         Es el listado de ventas que el cajero consulta sin salir del Punto de Venta.
-        El <strong>administrador</strong> ve el historial completo de la botica;
+        El <strong>administrador</strong> ve el historial completo de la tienda;
         el <strong>cajero</strong> solo sus propias ventas. Aplica a{' '}
         <strong>toda la empresa</strong>.
       </p>
@@ -1791,8 +1791,8 @@ useEffect(() => {
               {certStatusBadge(editingCompany.certStatus)}
             </div>
             <div className="form-grid">
-              <Field label="Razón social (SUNAT) *"><input value={editingCompany.razonSocial} onChange={e=>sf('razonSocial',e.target.value)} placeholder={showPharma ? "FARMACIA EJEMPLO E.I.R.L." : "FRIGORIFICO EJEMPLO E.I.R.L."} disabled={sunatFieldsLocked} /></Field>
-              <Field label="Nombre comercial"><input value={editingCompany.nombreComercial} onChange={e=>sf('nombreComercial',e.target.value)} placeholder={showPharma ? "BOTICA CENTRAL" : "FRIGORIFICO CENTRAL"} /></Field>
+              <Field label="Razón social (SUNAT) *"><input value={editingCompany.razonSocial} onChange={e=>sf('razonSocial',e.target.value)} placeholder={showPharma ? "FARMACIA EJEMPLO E.I.R.L." : "MI EMPRESA E.I.R.L."} disabled={sunatFieldsLocked} /></Field>
+              <Field label="Nombre comercial"><input value={editingCompany.nombreComercial} onChange={e=>sf('nombreComercial',e.target.value)} placeholder={showPharma ? "BOTICA CENTRAL" : "MI TIENDA"} /></Field>
               <Field label="RUC (11 dígitos) *"><input value={editingCompany.ruc} onChange={e=>sf('ruc',e.target.value.replace(/\D/g,'').slice(0,11))} placeholder="20123456789" maxLength={11} disabled={sunatFieldsLocked} /></Field>
               <Field label="Tipo de contribuyente">
                 <select value={editingCompany.tipoContribuyente} onChange={e=>sf('tipoContribuyente',e.target.value)} disabled={sunatFieldsLocked}>
@@ -2221,7 +2221,7 @@ useEffect(() => {
                   </select>
                 </Field>
                 <Field label="RUC emisor"><input value={editingCompany.ruc} onChange={e => sf('ruc', e.target.value.replace(/\D/g, '').slice(0, 11))} placeholder="20123456789" maxLength={11} /></Field>
-                <Field label="Razón social SUNAT"><input value={editingCompany.razonSocial} onChange={e => sf('razonSocial', e.target.value)} placeholder="BOTICA MATRIZ E.I.R.L." /></Field>
+                <Field label="Razón social SUNAT"><input value={editingCompany.razonSocial} onChange={e => sf('razonSocial', e.target.value)} placeholder="MI EMPRESA E.I.R.L." /></Field>
                 <Field label="Ubigeo SUNAT"><input value={editingCompany.ubigeo} onChange={e => sf('ubigeo', e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="150101" maxLength={6} /></Field>
                 <Field label="Establecimiento SUNAT"><input value={editingCompany.establecimiento} onChange={e => sf('establecimiento', e.target.value.toUpperCase())} placeholder="0001" maxLength={4} /></Field>
                 <Field label="Serie boleta"><input value={editingCompany.serieBoleta} onChange={e => sf('serieBoleta', e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4))} maxLength={4} /></Field>
@@ -2231,7 +2231,7 @@ useEffect(() => {
                 <Field label="Serie guía remisión"><input value={editingCompany.serieGuiaRemision || 'T001'} onChange={e => sf('serieGuiaRemision', e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4))} maxLength={4} /></Field>
                 <Field label="Usuario SOL"><input value={editingCompany.sunatSolUser || ''} onChange={e => sf('sunatSolUser', e.target.value)} placeholder="CORPGRANDA" /></Field>
                 <Field label="Clave SOL"><input type="password" value={editingCompany.sunatSolPassword || ''} onChange={e => sf('sunatSolPassword', e.target.value)} placeholder="Clave SOL" /></Field>
-                <Field label="Usuario secundario"><input value={editingCompany.sunatSecondaryUser || ''} onChange={e => sf('sunatSecondaryUser', e.target.value)} placeholder="BOTICACM" /></Field>
+                <Field label="Usuario secundario"><input value={editingCompany.sunatSecondaryUser || ''} onChange={e => sf('sunatSecondaryUser', e.target.value)} placeholder="MIUSUARIO" /></Field>
                 <Field label="Clave secundaria"><input type="password" value={editingCompany.sunatSecondaryPassword || ''} onChange={e => sf('sunatSecondaryPassword', e.target.value)} placeholder="Clave secundaria" /></Field>
                 <Field label="Clave certificado"><input type="password" value={editingCompany.sunatCertificatePassword || ''} onChange={e => sf('sunatCertificatePassword', e.target.value)} placeholder="Contraseña del .pfx" /></Field>
               </div>
@@ -2588,7 +2588,7 @@ useEffect(() => {
                 <Field label="Almacén principal">
                   <input value={editingCompany.default_warehouse || 'ALMACEN-PRINCIPAL'}
                     onChange={e=>{ sf('default_warehouse',e.target.value); if (!editingCompany.default_receiving_warehouse) sf('default_receiving_warehouse', e.target.value); }}
-                    placeholder={showPharma ? "Ej: ALMACEN-PRINCIPAL, DEPOSITO-01, BOTICA-LIMA" : "Ej: ALMACEN-PRINCIPAL, DEPOSITO-01, CAMARA-FRIO"}/>
+                    placeholder={showPharma ? "Ej: ALMACEN-PRINCIPAL, DEPOSITO-01, BOTICA-LIMA" : "Ej: ALMACEN-PRINCIPAL, DEPOSITO-01, TIENDA-02"}/>
                 </Field>
                 <Field label="Ingreso de mercadería">
                   <input value={editingCompany.default_receiving_warehouse || editingCompany.default_warehouse || 'ALMACEN-PRINCIPAL'}
@@ -2912,7 +2912,7 @@ useEffect(() => {
             <div className="settings-section-head"><div><h2>Vista previa del ticket</h2><p>Simula cómo saldrá impreso en el ancho seleccionado.</p></div></div>
             <div className="ticket-preview-wrap">
               <div className="ticket-preview-frame" style={{width:`${Number(editingCompany.anchoMM||80)*2.5}px`,maxWidth:'100%'}}>
-                <div className="tp-center tp-big">{editingCompany.nombreComercial||(showPharma ? 'MI FARMACIA' : 'MI FRIGORIFICO')}</div>
+                <div className="tp-center tp-big">{editingCompany.nombreComercial||(showPharma ? 'MI FARMACIA' : 'MI TIENDA')}</div>
                 {logoSrcDeEmpresa(editingCompany) && (
                   <div className="tp-center" style={{marginBottom:6}}>
                     <img src={logoSrcDeEmpresa(editingCompany)} alt="Logo" style={{maxHeight:48, maxWidth:140, objectFit:'contain'}} />

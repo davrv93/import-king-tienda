@@ -60,7 +60,7 @@ function StoreHeader({ query, onQueryChange, counts, loading, onRefresh }) {
         <span className="store-header__icon">🧩</span>
         <div>
           <h1>Tienda de Aplicaciones</h1>
-          <p>Descubre herramientas para potenciar tu botica</p>
+          <p>Descubre herramientas para potenciar tu negocio</p>
         </div>
       </div>
 
@@ -351,7 +351,7 @@ function ConfigModal({ app, onClose, onSave, saving }) {
             <label className="muted" style={{ fontSize: 12, display: 'block', marginBottom: 4 }}>
               Sucursales habilitadas (ids o nombres, separados por comas)
             </label>
-            <input type="text" value={branchesText} placeholder="ej: 1, 2  ó  BOTICA-01, BOTICA-02"
+            <input type="text" value={branchesText} placeholder="ej: 1, 2  ó  TIENDA-01, TIENDA-02"
               onChange={e => setBranchesText(e.target.value)}
               style={{ width: '100%' }} />
           </div>

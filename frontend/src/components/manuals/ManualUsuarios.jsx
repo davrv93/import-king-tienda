@@ -23,8 +23,8 @@ export function ManualUsuarios({ toast }) {
           <MockTable
             columns={['Nombre', 'Email', 'DNI', 'Rol', 'Estado', 'Acciones']}
             rows={[
-              ['David Roncal', 'david@botica.pe', '44112233', <MockBadge tone="info">Administrador</MockBadge>, <MockBadge tone="ok">Activo</MockBadge>, <MockButton demo={demo} small>Editar</MockButton>],
-              ['Ana Vega', 'ana@botica.pe', '45998877', <MockBadge>Vendedor</MockBadge>, <MockBadge tone="ok">Activo</MockBadge>, <MockButton demo={demo} small>Editar</MockButton>],
+              ['David Roncal', 'david@mitienda.pe', '44112233', <MockBadge tone="info">Administrador</MockBadge>, <MockBadge tone="ok">Activo</MockBadge>, <MockButton demo={demo} small>Editar</MockButton>],
+              ['Ana Vega', 'ana@mitienda.pe', '45998877', <MockBadge>Vendedor</MockBadge>, <MockBadge tone="ok">Activo</MockBadge>, <MockButton demo={demo} small>Editar</MockButton>],
             ]}
           />
         </Maqueta>
@@ -34,7 +34,7 @@ export function ManualUsuarios({ toast }) {
         <Maqueta caption="Formulario de usuario.">
           <MockForm cols={2}>
             <MockField label="Nombre completo *" value="Ana Vega" demo={demo} />
-            <MockField label="Email *" value="ana@botica.pe" demo={demo} />
+            <MockField label="Email *" value="ana@mitienda.pe" demo={demo} />
             <MockField label="DNI" value="45998877" demo={demo} />
             <MockField label="Número de teléfono" value="987112233" demo={demo} />
             <MockField label="Contraseña *" type="password" value="••••••••" demo={demo} hint="Al editar: dejar vacío para no cambiarla" />
@@ -53,7 +53,7 @@ export function ManualUsuarios({ toast }) {
         </p>
         <Lista items={[
           { t: 'Administrador', d: 'acceso total.' },
-          { t: 'Q. Farmacéutico', d: 'operación, catálogo, cumplimiento y reportes.' },
+          { t: 'Encargado', d: 'operación, catálogo, cumplimiento y reportes.' },
           { t: 'Vendedor', d: 'POS, caja, clientes y catálogo.' },
           { t: 'Compras', d: 'abastecimiento, proveedores e inventario.' },
           { t: 'Visualizador', d: 'solo lectura de reportes y analítica.' },

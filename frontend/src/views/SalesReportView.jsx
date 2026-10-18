@@ -326,7 +326,7 @@ function ReenviarComprobanteModal({ open, onClose, toast, activeCompany, seedSal
   const reqRef = useRef(0);
 
   const marca = activeCompany?.nombreComercial || activeCompany?.nombre_comercial
-    || activeCompany?.razonSocial || activeCompany?.razon_social || "Tu botica";
+    || activeCompany?.razonSocial || activeCompany?.razon_social || "Tu tienda";
 
   useEffect(() => {
     if (!open) return undefined;

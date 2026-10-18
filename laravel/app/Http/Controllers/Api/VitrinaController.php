@@ -380,7 +380,7 @@ class VitrinaController extends Controller
         $co = DB::table('companies')->where('id', $tid)->first();
         if (! $co) return response('No encontrado.', 404);
         $c = $this->cfg($tid);
-        $marca = ($c['titulo'] ?? '') ?: ($co->nombre_comercial ?? $co->razon_social ?? 'Botica');
+        $marca = ($c['titulo'] ?? '') ?: ($co->nombre_comercial ?? $co->razon_social ?? 'Tienda');
 
         // El cartel imprimible para la puerta se mantiene: QR grande y listo.
         if ($request->boolean('cartel')) {

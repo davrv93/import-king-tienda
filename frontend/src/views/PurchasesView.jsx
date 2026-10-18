@@ -3703,7 +3703,7 @@ function PurchasesView({
                     const v = e.target.value;
                     const labels = {
                       supplier_confirmed: "Proveedor confirmó la orden",
-                      in_transit: "Pedido en tránsito a botica",
+                      in_transit: "Pedido en tránsito a la tienda",
                       customs_hold: "Pedido observado / retenido",
                       quality_checked: "Control de calidad conforme",
                     };
@@ -3741,7 +3741,7 @@ function PurchasesView({
                       location: e.target.value,
                     }))
                   }
-                  placeholder="Proveedor, ruta, almacén, botica"
+                  placeholder="Proveedor, ruta, almacén, tienda"
                 />
               </Field>
               <Field label="Responsable">

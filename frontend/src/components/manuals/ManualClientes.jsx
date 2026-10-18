@@ -12,7 +12,7 @@ export function ManualClientes({ toast }) {
   return (
     <div>
       <Callout tone="info" title="En una frase">
-        Clientes es el directorio de tu botica: registra datos, historial de compras y la línea de
+        Clientes es el directorio de tu tienda: registra datos, historial de compras y la línea de
         crédito. El POS usa estos datos para ventas al crédito y fidelidad.
       </Callout>
 
@@ -28,7 +28,7 @@ export function ManualClientes({ toast }) {
             columns={['Tipo doc', 'N° Documento', 'Nombre completo', 'Celular', 'Compras', 'Total gastado', 'Estado', 'Acciones']}
             rows={[
               ['DNI', '44556677', 'TORRES QUISPE, MARÍA', '987654321', '23', 'S/ 620.00', <MockBadge tone="ok">Activo</MockBadge>, <MockButton demo={demo} small>Editar</MockButton>],
-              ['RUC', '20512345678', 'BOTICA SAN JOSÉ EIRL', '01-4567890', '5', 'S/ 1,240.00', <MockBadge tone="ok">Activo</MockBadge>, <MockButton demo={demo} small>Editar</MockButton>],
+              ['RUC', '20512345678', 'COMERCIAL SAN JOSÉ EIRL', '01-4567890', '5', 'S/ 1,240.00', <MockBadge tone="ok">Activo</MockBadge>, <MockButton demo={demo} small>Editar</MockButton>],
             ]}
           />
         </Maqueta>

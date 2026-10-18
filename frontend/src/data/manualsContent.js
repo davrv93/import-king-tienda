@@ -38,7 +38,7 @@ export const MANUAL_GROUP_ORDER = [
 const CORE_MANUALS = [
   {
     id: 'dashboard', icon: '📈', title: 'Dashboard', group: 'Operación',
-    summary: 'La pantalla de inicio: el pulso de la botica del día en un vistazo.',
+    summary: 'La pantalla de inicio: el pulso de la tienda del día en un vistazo.',
     features: [
       { t: 'KPIs del día', d: 'Ventas, tickets, caja, stock bajo y alertas activas, actualizados en vivo.' },
       { t: 'Accesos rápidos', d: 'Saltos directos a vender, abrir caja o revisar alertas sin pasar por el menú.' },
@@ -48,7 +48,7 @@ const CORE_MANUALS = [
   },
   {
     id: 'pos', icon: '🛒', title: 'Punto de venta', group: 'Operación',
-    summary: 'El corazón de la botica: vender, cobrar y emitir el comprobante.',
+    summary: 'El corazón de la tienda: vender, cobrar y emitir el comprobante.',
     features: [
       { t: 'Buscar y agregar', d: 'Por nombre, principio activo o escaneando el código de barras (incluye códigos de balanza).' },
       { t: 'Selección de lote por FEFO', d: 'El sistema descuenta primero el lote que vence antes; excluye lotes bloqueados o vencidos.' },
@@ -249,7 +249,7 @@ const CORE_MANUALS = [
     id: 'users_roles', icon: '🔑', title: 'Equipo y accesos', group: 'Sistema',
     summary: 'Personas, roles disponibles y accesos del sistema.',
     features: [
-      { t: 'Usuarios', d: 'Alta, edición y desactivación de usuarios de la botica.' },
+      { t: 'Usuarios', d: 'Alta, edición y desactivación de usuarios de la tienda.' },
       { t: 'Roles', d: 'Activa los roles disponibles para asignarlos al equipo.' },
       { t: 'Accesos y roles', d: 'Configura módulos, acciones, alcances y condiciones por rol.' },
       { t: 'Simulador', d: 'Comprueba qué ve y qué puede hacer cada rol.' },
@@ -257,7 +257,7 @@ const CORE_MANUALS = [
   },
   {
     id: 'microhub', icon: '🧩', title: 'Tienda de Apps', group: 'Sistema',
-    summary: 'Explora e instala herramientas para potenciar tu botica.',
+    summary: 'Explora e instala herramientas para potenciar tu negocio.',
     features: [
       { t: 'Catálogo', d: 'Explora las apps disponibles con su descripción, categoría y estado.' },
       { t: 'Instalar / activar', d: 'Instala una app y actívala; su acceso aparece en el menú al instante.' },
@@ -299,7 +299,7 @@ const CORE_MANUALS = [
     summary: 'Recorridos interactivos que te guían sobre la pantalla real.',
     features: [
       { t: 'Tours por misión', d: 'Paso a paso sobre la interfaz para aprender haciendo.' },
-      { t: 'Guía inicial', d: 'Onboarding para nuevos usuarios de la botica.' },
+      { t: 'Guía inicial', d: 'Onboarding para nuevos usuarios de la tienda.' },
     ],
     tips: ['A diferencia de los manuales, los tutoriales te llevan de la mano dentro de cada pantalla.'],
   },

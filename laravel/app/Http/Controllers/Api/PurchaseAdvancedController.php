@@ -268,7 +268,7 @@ class PurchaseAdvancedController extends Controller
             ['code'=>'po_created', 'title'=>'Orden de compra creada', 'done'=>!!$po, 'date'=>$po->created_at ?? null],
             ['code'=>'approved', 'title'=>'OC aprobada', 'done'=>in_array($status, ['approved','partially_received','received','invoiced','paid','closed']) || $hasCode('approved'), 'date'=>$po->approved_at ?? $eventDate('approved')],
             ['code'=>'supplier_confirmed', 'title'=>'Confirmación del proveedor', 'done'=>$hasCode(['supplier_confirmed','in_transit']) || in_array($tracking, ['supplier_confirmed','in_transit','received','partially_received']), 'date'=>$eventDate(['supplier_confirmed','in_transit'])],
-            ['code'=>'in_transit', 'title'=>'En tránsito a botica', 'done'=>$hasCode('in_transit') || in_array($tracking, ['in_transit','received','partially_received']), 'date'=>$eventDate('in_transit')],
+            ['code'=>'in_transit', 'title'=>'En tránsito a la tienda', 'done'=>$hasCode('in_transit') || in_array($tracking, ['in_transit','received','partially_received']), 'date'=>$eventDate('in_transit')],
             ['code'=>'received', 'title'=>$pending > 0 && $received > 0 ? 'Recepción parcial' : 'Recepción total', 'done'=>$isReceived, 'date'=>$eventDate(['received_partial','received_total','receipt_created'])],
             ['code'=>'quality', 'title'=>'Control de calidad / lote / vencimiento', 'done'=>$hasCode('quality_checked') || $isReceived, 'date'=>$eventDate('quality_checked')],
             ['code'=>'supplier_bill', 'title'=>'Factura proveedor / triple verificación', 'done'=>in_array($status, ['invoiced','paid','closed','triple_observed']) || $hasCode('supplier_bill'), 'date'=>$eventDate('supplier_bill')],
@@ -598,7 +598,7 @@ class PurchaseAdvancedController extends Controller
     {
         $titles = [
             'supplier_confirmed' => 'Proveedor confirmó la orden',
-            'in_transit' => 'Pedido en tránsito a botica',
+            'in_transit' => 'Pedido en tránsito a la tienda',
             'customs_hold' => 'Pedido observado / retenido',
             'received_partial' => 'Recepción parcial registrada',
             'received_total' => 'Recepción total registrada',

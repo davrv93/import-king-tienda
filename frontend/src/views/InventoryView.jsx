@@ -907,7 +907,7 @@ function InventoryView({ products, setProducts, toast, activeCompany, navigate, 
       {tab==='new' && (
         <div className="grid-12">
           <section className="panel span-5">
-            <div className="inv-section-head"><div><h2>Ingreso de productos</h2><p>Registra lo que llega a la botica: producto, lote, vencimiento, cantidad y ubicación.</p></div></div>
+            <div className="inv-section-head"><div><h2>Ingreso de productos</h2><p>Registra lo que llega a la tienda: producto, lote, vencimiento, cantidad y ubicación.</p></div></div>
             <div className="form-grid">
               <Field label="Producto *"><select value={lotForm.product_id} onChange={e=>setLotForm(f=>({...f,product_id:e.target.value}))}>{allProducts.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>
               <Field label="Modo de ingreso"><select value={lotMode} onChange={e=>setLotMode(e.target.value)}><option value="new">Crear lote nuevo</option><option value="existing">Sumar a lote existente</option></select></Field>

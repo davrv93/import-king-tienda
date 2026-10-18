@@ -238,7 +238,7 @@ export function buildEscPosTicket(sale, cashier, cfg) {
   // ── Cabecera emisor ──
   p(ESCPOS.CENTER);
   p(ESCPOS.DOUBLE_BOTH);
-  t(truncate(cfg.nombreComercial || "MI FARMACIA", 20));
+  t(truncate(cfg.nombreComercial || "MI TIENDA", 20));
   p(ESCPOS.NORMAL_SIZE);
   p(ESCPOS.BOLD_ON);
   t(truncate(cfg.razonSocial || "", cols));
@@ -824,12 +824,12 @@ function buildTestBuffer(cfg) {
   const p = (...b) => parts.push(cmd(...b));
   const t = (text) => parts.push(textLine(text));
   p(ESCPOS.INIT, ESCPOS.CENTER, ESCPOS.BOLD_ON);
-  t("*** PRUEBA PJG Farma v63 ***");
+  t("*** PRUEBA DE IMPRESORA ***");
   p(ESCPOS.BOLD_OFF);
   t(`Ancho: ${cfg.anchoMM || 80}mm`);
   t(`Fecha: ${fmtDate(new Date().toISOString())}`);
   t(`Hora: ${nowTime()}`);
-  t(`Empresa: ${cfg.nombreComercial || "MI FARMACIA"}`);
+  t(`Empresa: ${cfg.nombreComercial || "MI TIENDA"}`);
   t(`RUC: ${cfg.ruc || "00000000000"}`);
   parts.push(separator("-", 42));
   t("Impresora operativa OK");

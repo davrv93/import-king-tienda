@@ -136,8 +136,8 @@ export function ManualMetasVentas({ toast }) {
           <MockTable
             columns={['Nombres', 'Rol', 'Sucursal', 'Ventas del usuario', 'Estado', 'Meta mensual']}
             rows={[
-              ['Ana Vega', 'Vendedor', 'Botica Lima', 'S/ 4,200', <MockBadge tone="warning">En proceso</MockBadge>, 'S/ 6,000'],
-              ['Luis Ramos', 'Vendedor', 'Botica Lima', 'S/ 3,100', <MockBadge tone="ok">Cumplida</MockBadge>, 'S/ 3,000'],
+              ['Ana Vega', 'Vendedor', 'Tienda principal', 'S/ 4,200', <MockBadge tone="warning">En proceso</MockBadge>, 'S/ 6,000'],
+              ['Luis Ramos', 'Vendedor', 'Tienda principal', 'S/ 3,100', <MockBadge tone="ok">Cumplida</MockBadge>, 'S/ 3,000'],
             ]}
           />
         </Maqueta>

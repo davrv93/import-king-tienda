@@ -225,7 +225,7 @@ class RespuestaReclamoAviso implements Aviso
     private static function marca($co): string
     {
         $m = trim((string) ($co->nombre_comercial ?? '')) ?: trim((string) ($co->razon_social ?? ''));
-        return $m !== '' ? $m : 'tu botica';
+        return $m !== '' ? $m : 'tu tienda';
     }
 
     private static function nombrePila(string $nombre): string

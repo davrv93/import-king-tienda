@@ -12,7 +12,7 @@ export function ManualConfiguracion({ toast }) {
   return (
     <div>
       <Callout tone="info" title="En una frase">
-        Configuración reúne los ajustes de tu botica: datos de la empresa, módulos visibles, impresora,
+        Configuración reúne los ajustes de tu negocio: datos de la empresa, módulos visibles, impresora,
         apariencia y el modo offline. Se organiza en pestañas.
       </Callout>
 
@@ -29,8 +29,8 @@ export function ManualConfiguracion({ toast }) {
         </p>
         <Maqueta caption="Formulario de datos de la empresa.">
           <MockForm cols={2}>
-            <MockField label="Razón social (SUNAT) *" value="FARMACIA EJEMPLO E.I.R.L." demo={demo} />
-            <MockField label="Nombre comercial" value="BOTICA CENTRAL" demo={demo} />
+            <MockField label="Razón social (SUNAT) *" value="MI EMPRESA E.I.R.L." demo={demo} />
+            <MockField label="Nombre comercial" value="MI TIENDA" demo={demo} />
             <MockField label="RUC (11 dígitos) *" value="20123456789" demo={demo} />
             <MockField label="Tipo de contribuyente" type="select" value="Persona jurídica (RUC 20…)" demo={demo} />
             <MockField label="Dirección *" value="Av. Tacna 1234" demo={demo} />
@@ -41,7 +41,7 @@ export function ManualConfiguracion({ toast }) {
 
       <Paso n={3} titulo="Módulos (lo más útil del día a día)">
         <Lista items={[
-          { t: 'Visibilidad de módulos', d: 'oculta del menú lo que tu botica no usa (no borra nada).' },
+          { t: 'Visibilidad de módulos', d: 'oculta del menú lo que tu negocio no usa (no borra nada).' },
           { t: 'POS offline (PWA)', d: 'activa o desactiva el modo sin internet en este equipo.' },
           { t: 'Instalar como aplicación', d: 'instala el POS como app con ícono propio.' },
         ]} />

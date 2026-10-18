@@ -1449,7 +1449,7 @@ class PurchaseProfilesController extends Controller
             'canasta' => ['productos' => $canasta, 'ticket_p25' => round($q25, 2), 'ticket_mediana' => round($medT, 2), 'ticket_p75' => round($q75, 2), 'p_reposicion' => (int) round($pReposicion * 100), 'p_volver' => (int) round($pVolver * 100), 'captura_pct' => (int) round($captura * 100)],
             'valor' => ['mensual' => round($vm, 2), 'esperado_90d' => round($esp90, 2), 'en_riesgo_90d' => round($var90, 2), 'esperado_6m' => round($esp6m, 2), 'rango_6m' => [round($esp6m * (1 - $spread), 2), round($esp6m * (1 + $spread), 2)], 'percentil_valor' => $pctValor, 'percentil_frecuencia' => $pctFrecuencia, 'pares' => $paresInfo],
             'decision' => ['escenarios' => $esc, 'mejor' => $mejor['clave'], 'cuadrante' => $cuadrante, 'por_que' => $porQue, 'margen_pct' => (int) round($margen * 100), 'margen_estimado' => ($p['margen_pct'] ?? null) === null, 'contactable' => $contactable,
-                'nota' => 'Las tasas de respuesta (+' . round($liftContacto * 100) . '% con recordatorio, +' . round($liftDescuento * 100) . '% con descuento sobre los que no volverían) son valores típicos, no medidos aún en esta botica.'],
+                'nota' => 'Las tasas de respuesta (+' . round($liftContacto * 100) . '% con recordatorio, +' . round($liftDescuento * 100) . '% con descuento sobre los que no volverían) son valores típicos, no medidos aún en esta tienda.'],
         ];
     }
 

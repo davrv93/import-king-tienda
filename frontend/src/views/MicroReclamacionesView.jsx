@@ -839,7 +839,7 @@ para denunciar ante el Indecopi.</p>
             {url
               ? <div className="rec-qr-url" title={url}>{url}</div>
               : <div className="rec-qr-url" style={{ color: 'var(--muted)', whiteSpace: 'normal' }}>
-                  Esta botica no tiene alias público configurado; pide que se le asigne uno.
+                  Esta tienda no tiene alias público configurado; pide que se le asigne uno.
                 </div>}
 
             <div className="rec-qr-btns">

@@ -27,7 +27,7 @@ export function ManualAplicaciones({ toast }) {
   return (
     <div>
       <Callout tone="info" title="En una frase">
-        Aplicaciones es la tienda de módulos (microapps) que puedes instalar en tu botica. Cada app
+        Aplicaciones es la tienda de módulos (microapps) que puedes instalar en tu negocio. Cada app
         instalada aparece como un acceso nuevo en el menú y tiene su propio manual aquí.
       </Callout>
 
@@ -47,7 +47,7 @@ export function ManualAplicaciones({ toast }) {
 
       <Paso n={2} titulo="Instalar, activar y pausar">
         <Lista items={[
-          { t: 'Instalar', d: 'agrega la app a tu botica.' },
+          { t: 'Instalar', d: 'agrega la app a tu negocio.' },
           { t: 'Activar', d: 'la enciende; su acceso aparece en el menú al instante.' },
           { t: 'Pausar', d: 'la apaga temporalmente sin desinstalarla.' },
           { t: 'Desinstalar', d: 'la retira por completo.' },

@@ -136,7 +136,7 @@ class ValidacionPedido
         ]);
         self::avisar($cid, $p->numero,
             "Tu pedido *" . \App\Support\Botica\PedidoCodigo::de($p) . "* no pudo confirmarse" . ($motivo ? ": {$motivo}" : '.')
-            . "\nSi ya pagaste, responde este mensaje y la botica lo revisa contigo. 🙏");
+            . "\nSi ya pagaste, responde este mensaje y la tienda lo revisa contigo. 🙏");
         return ['ok' => true];
     }
 
@@ -151,7 +151,7 @@ class ValidacionPedido
 
         $destino = $p->lat !== null
             ? "https://maps.google.com/?q={$p->lat},{$p->lng}"
-            : ($p->direccion_texto ?: 'la dirección coordinada con la botica');
+            : ($p->direccion_texto ?: 'la dirección coordinada con la tienda');
         self::avisar($cid, $numero,
             ($nombre ? "Hola, {$nombre}. " : '') . "🛵 *Pedido " . \App\Support\Botica\PedidoCodigo::de($p) . "* para entregar\n"
             . "Cliente: +{$p->numero}" . ($p->nombre ? " ({$p->nombre})" : '') . "\n"

@@ -9,7 +9,7 @@ export function ManualDashboard({ toast }) {
   return (
     <div>
       <Callout tone="info" title="En una frase">
-        El Dashboard es tu pantalla de inicio: muestra cómo va la botica hoy en un vistazo, con accesos
+        El Dashboard es tu pantalla de inicio: muestra cómo va la tienda hoy en un vistazo, con accesos
         rápidos a lo más usado.
       </Callout>
 

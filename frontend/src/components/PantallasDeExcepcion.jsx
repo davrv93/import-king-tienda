@@ -83,7 +83,7 @@ function NoCompanyLanding({ onCreateCompany, onOpenAdmin }) {
         </div>
 
         <p style={{ margin: '0 0 20px', fontSize: 15, lineHeight: 1.65, color: '#475569' }}>
-          Este dominio todavía no tiene una empresa asociada. Primero crea la botica en SuperAdmin, amárrala al subdominio o dominio alias y después podrás entrar al login normal.
+          Este dominio todavía no tiene una empresa asociada. Primero crea la empresa en SuperAdmin, amárrala al subdominio o dominio alias y después podrás entrar al login normal.
         </p>
 
         <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>

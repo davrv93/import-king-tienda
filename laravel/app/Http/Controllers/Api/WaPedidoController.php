@@ -662,7 +662,7 @@ class WaPedidoController extends Controller
         if (! $p) return response('Enlace no válido.', 404);
 
         $co = DB::table('companies')->where('id', $p->company_id)->first();
-        $marca = htmlspecialchars((string) ($co->nombre_comercial ?? $co->razon_social ?? 'Tu botica'), ENT_QUOTES, 'UTF-8');
+        $marca = htmlspecialchars((string) ($co->nombre_comercial ?? $co->razon_social ?? 'Tu tienda'), ENT_QUOTES, 'UTF-8');
         $codigo = \App\Support\Botica\PedidoCodigo::de($p);
         $datosUrl = '/api/public/pedido/' . (int) $p->id . '/' . htmlspecialchars((string) $sig, ENT_QUOTES, 'UTF-8') . '/datos';
 
@@ -708,7 +708,7 @@ class WaPedidoController extends Controller
         + '<p class="aviso" style="margin-top:8px">Tu pedido fue entregado. ¡Gracias por tu compra! 💚</p>';
     } else if (d.estado !== 'en_camino') {
       h = '<span class="estado" style="color:#2b7fd4"><span class="punto" style="background:#2b7fd4"></span>En preparación</span>'
-        + '<p class="aviso" style="margin-top:8px">Tu pedido está en la botica. Cuando salga el repartidor, aquí verás su trayecto y el tiempo de llegada.</p>';
+        + '<p class="aviso" style="margin-top:8px">Tu pedido está en la tienda. Cuando salga el repartidor, aquí verás su trayecto y el tiempo de llegada.</p>';
     } else {
       h = '<span class="estado" style="color:#c2780a"><span class="punto" style="background:#c2780a"></span>En camino 🛵</span>';
       if (d.eta) {

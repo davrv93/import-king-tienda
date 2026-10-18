@@ -15,7 +15,7 @@ const nf = (n) => new Intl.NumberFormat('es-PE').format(Math.round((Number(n) ||
 const pct = (n) => `${nf(n)} %`;
 const clamp = (v) => Math.max(0, Math.min(100, Number(v) || 0));
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
-const ROLES = { admin: 'Administrador', vendedor: 'Vendedor', cajero: 'Cajero', quimico: 'Químico farmacéutico', supervisor: 'Supervisor' };
+const ROLES = { admin: 'Administrador', vendedor: 'Vendedor', cajero: 'Cajero', quimico: 'Encargado', supervisor: 'Supervisor' };
 const rolTxt = (r) => ROLES[String(r || '').toLowerCase()] || (r ? String(r)[0].toUpperCase() + String(r).slice(1) : 'Sin rol');
 
 /* Día del mes que cuenta para el ritmo. El tablero trae su mes («2026-10»):

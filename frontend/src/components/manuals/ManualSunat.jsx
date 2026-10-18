@@ -45,7 +45,7 @@ export function ManualSunat({ toast }) {
             columns={['Documento', 'Cliente', 'Fecha', 'Total', 'SUNAT', 'Origen']}
             rows={[
               ['B001-1314', 'Cliente varios', '21/07', 'S/ 7.20', <MockBadge tone="ok">Aceptado SUNAT</MockBadge>, 'POS'],
-              ['F001-0221', 'BOTICA SAN JOSÉ', '21/07', 'S/ 1,240.00', <MockBadge tone="warning">Pendiente</MockBadge>, 'POS'],
+              ['F001-0221', 'COMERCIAL SAN JOSÉ', '21/07', 'S/ 1,240.00', <MockBadge tone="warning">Pendiente</MockBadge>, 'POS'],
               ['B001-1315', 'Cliente varios', '21/07', 'S/ 12.50', <MockBadge tone="danger">Error envío</MockBadge>, 'POS'],
             ]}
           />

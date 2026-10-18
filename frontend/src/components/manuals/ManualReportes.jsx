@@ -49,7 +49,7 @@ export function ManualReportes({ toast }) {
             columns={['Fecha', 'Comprobante', 'Cliente', 'Cajero', 'Estado', 'Total']}
             rows={[
               ['21/07', 'B001-1314', 'Cliente varios', 'David R.', 'Aceptado', 'S/ 7.20'],
-              ['21/07', 'F001-0221', 'BOTICA SAN JOSÉ', 'David R.', 'Pendiente', 'S/ 1,240.00'],
+              ['21/07', 'F001-0221', 'COMERCIAL SAN JOSÉ', 'David R.', 'Pendiente', 'S/ 1,240.00'],
             ]}
           />
         </Maqueta>

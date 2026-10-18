@@ -30,8 +30,8 @@ export function ManualCaja({ toast }) {
         <Maqueta caption="Apertura de caja.">
           <MockForm cols={2}>
             <MockField label="Turno" type="select" value="Mañana" demo={demo} />
-            <MockField label="Sede" value="Botica Lima" demo={demo} />
-            <MockField label="Terminal (único por caja)" value="BOTICA-02" demo={demo} />
+            <MockField label="Sede" value="Tienda principal" demo={demo} />
+            <MockField label="Terminal (único por caja)" value="CAJA-02" demo={demo} />
             <MockField label="Fondo inicial S/" value="100.00" demo={demo} />
           </MockForm>
           <div style={{ marginTop: 10 }}><MockButton demo={demo} variant="primary">Aperturar nueva caja</MockButton></div>

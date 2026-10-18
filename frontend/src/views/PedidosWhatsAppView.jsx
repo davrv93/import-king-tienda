@@ -897,14 +897,14 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
                 </Button>
               </div>
               <p className="muted" style={{ margin: 0, fontSize: 12 }}>
-                Encendido, cualquier cliente que escriba al WhatsApp de la botica recibe el menú de
+                Encendido, cualquier cliente que escriba al WhatsApp de la tienda recibe el menú de
                 pedidos. El titular conserva su asistente de gerencia aparte, y apagar el canal no
                 borra los pedidos ya registrados.
               </p>
               {!config.whatsapp_ok && (
                 <p style={{ margin: 0, fontSize: 12, color: '#c2780a', fontWeight: 600 }}>
-                  El WhatsApp de la botica no está vinculado: el bot no podrá responder. Vincúlalo en
-                  «Avisos por WhatsApp» (código QR) y vuelve aquí.
+                  El WhatsApp de la tienda no está vinculado: el bot no podrá responder. Vincúlalo en
+                  Tienda → WhatsApp → Conectar (código QR) y vuelve aquí.
                 </p>
               )}
             </div>
@@ -915,7 +915,7 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 10 }}>
                 <ConfigCampo label="Número de Yape (donde paga el cliente)" valor={config.yape} placeholder="999888777"
                   onGuardar={(v) => guardarConfig({ yape: v })} guardando={confGuardando} />
-                <ConfigCampo label="Titular (aparece en el mensaje de pago)" valor={config.yape_nombre} placeholder="Botica Lima S.A.C."
+                <ConfigCampo label="Titular (aparece en el mensaje de pago)" valor={config.yape_nombre} placeholder="Mi Empresa S.A.C."
                   onGuardar={(v) => guardarConfig({ yape_nombre: v })} guardando={confGuardando} />
               </div>
               <p className="muted" style={{ margin: 0, fontSize: 12 }}>

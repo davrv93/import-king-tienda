@@ -833,10 +833,10 @@ class CashSessionController extends Controller
         }
         $diffClass = abs((float) $p['difference']) <= 0.05 ? 'ok' : 'bad';
         return '<main class="ticket cash-close-ticket">'
-            .'<div class="center"><div class="big">BOTICA MATRIZ</div><div class="medium">CIERRE DE CAJA</div><div class="small">'.$this->h($p['ticket_number']).'</div></div>'
+            .'<div class="center"><div class="big">'.$this->h($this->nombreNegocio()).'</div><div class="medium">CIERRE DE CAJA</div><div class="small">'.$this->h($p['ticket_number']).'</div></div>'
             .'<hr class="line"><table>'
             .'<tr><td>Caja</td><td class="right bold">'.$this->h($p['code']).'</td></tr>'
-            .'<tr><td>Terminal</td><td class="right">'.$this->h($p['terminal_code'] ?: 'BOTICA-01').'</td></tr>'
+            .'<tr><td>Terminal</td><td class="right">'.$this->h($p['terminal_code'] ?: 'CAJA-01').'</td></tr>'
             .'<tr><td>Turno</td><td class="right">'.$this->h($p['shift'] ?: '-').'</td></tr>'
             .'<tr><td>Apertura</td><td class="right">'.$this->h($p['opened_at'] ?: '-').'</td></tr>'
             .'<tr><td>Cierre</td><td class="right">'.$this->h($p['closed_at'] ?: '-').'</td></tr>'
@@ -859,6 +859,14 @@ class CashSessionController extends Controller
     }
 
     private function h($v) { return htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8'); }
+
+    /** Nombre del negocio para la cabecera del ticket de cierre (antes decía «BOTICA MATRIZ» fijo). */
+    private function nombreNegocio(): string
+    {
+        $t = app()->bound('tenant') ? app('tenant') : null;
+        $n = trim((string) ($t->nombre_comercial ?? '')) ?: trim((string) ($t->razon_social ?? ''));
+        return $n !== '' ? mb_strtoupper($n) : 'MI NEGOCIO';
+    }
     private function sol($n) { return 'S/ ' . number_format((float) $n, 2); }
     private function methodLabel($m)
     {

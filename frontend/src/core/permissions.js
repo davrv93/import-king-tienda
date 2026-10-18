@@ -9,7 +9,7 @@ import { defaults as defaultsContrato } from 'virtual:contrato-accesos-defaults'
 // Role definitions — what each role can access
 export const ROLES = {
   admin:        { label: 'Administrador',   color: '#dc2626', badge: '#fef2f2', border: '#fecaca' },
-  farmaceutico: { label: 'Q. Farmacéutico', color: '#7c3aed', badge: '#f5f3ff', border: '#ddd6fe' },
+  farmaceutico: { label: 'Encargado',       color: '#7c3aed', badge: '#f5f3ff', border: '#ddd6fe' },
   // Dr. (Médico): rol NUEVO para la futura historia clínica (recetará y enviará
   // a la botica bajo convenio). Hoy su dashboard es un placeholder «próximamente»
   // y NO ve nada de la operación/finanzas de la botica.

@@ -267,7 +267,7 @@ class AvisosController extends Controller
         $instancia = $this->instanciaEmpresa($tid);
         if ($motor === WhatsApp::motorDe($instancia)) {
             return $this->estadoVinculacion($instancia, $this->infoInstancia($instancia), [
-                'message' => 'Esta botica ya usa ese motor.',
+                'message' => 'Esta tienda ya usa ese motor.',
             ]);
         }
 
@@ -279,7 +279,7 @@ class AvisosController extends Controller
             return response()->json([
                 'requiere_confirmacion' => true,
                 'message' => 'La sesión de WhatsApp no se puede pasar de un motor a otro: al cambiarlo, esta '
-                    . 'botica dejará de enviar avisos hasta que vuelvas a escanear el QR con el celular. '
+                    . 'tienda dejará de enviar avisos hasta que vuelvas a escanear el QR con el celular. '
                     . 'Confirma para cambiar de motor y volver a vincular.',
             ], 409);
         }
@@ -290,8 +290,8 @@ class AvisosController extends Controller
         return $this->estadoVinculacion($instancia, $this->infoInstancia($instancia), [
             'requiere_vinculacion' => true,
             'message' => $motor === 'go'
-                ? 'Esta botica ahora usa Evolution Go. Vincula el teléfono otra vez para volver a enviar avisos.'
-                : 'Esta botica volvió al servidor de siempre. Vincula el teléfono otra vez para seguir enviando avisos.',
+                ? 'Esta tienda ahora usa Evolution Go. Vincula el teléfono otra vez para volver a enviar avisos.'
+                : 'Esta tienda volvió al servidor de siempre. Vincula el teléfono otra vez para seguir enviando avisos.',
         ]);
     }
 
@@ -427,7 +427,7 @@ class AvisosController extends Controller
         if (! $infoPrevia['existe'] && ! $numero) {
             return response()->json([
                 'requiere_numero' => true,
-                'message' => 'Escribe el celular con el que se va a vincular esta botica. '
+                'message' => 'Escribe el celular con el que se va a vincular esta tienda. '
                     . 'Hace falta desde el inicio para poder darte también el código de ocho caracteres.',
             ], 422);
         }
@@ -480,7 +480,7 @@ class AvisosController extends Controller
             if (! $request->boolean('confirmar')) {
                 return response()->json([
                     'requiere_confirmacion' => true,
-                    'message' => 'Para dar el código de ocho caracteres hay que rehacer la conexión de esta botica. '
+                    'message' => 'Para dar el código de ocho caracteres hay que rehacer la conexión de esta tienda. '
                         . 'Confirma para continuar.',
                 ], 409);
             }
@@ -652,7 +652,7 @@ class AvisosController extends Controller
         if (! $request->boolean('confirmar')) {
             return response()->json([
                 'requiere_confirmacion' => true,
-                'message' => 'Al desvincular, esta botica deja de enviar avisos hasta que se vincule otro teléfono. Confirma para continuar.',
+                'message' => 'Al desvincular, esta tienda deja de enviar avisos hasta que se vincule otro teléfono. Confirma para continuar.',
             ], 409);
         }
 
@@ -1046,7 +1046,7 @@ class AvisosController extends Controller
                             $bot = ['respuestas' => ["¡Confirmado! Te esperamos el *" . \App\Http\Controllers\Api\AgendaCitaController::fechaHumanaEstatica($cita->fecha) . " a las {$cita->hora}*. 💚"],
                                     'sello' => substr(md5($numero . '|cita1|' . $cita->id), 0, 10), 'escalar' => false, 'paso' => 'agenda'];
                         } else {
-                            $bot = ['respuestas' => ['Listo, la botica te escribe en un momento para coordinar otra hora. 🙏'],
+                            $bot = ['respuestas' => ['Listo, la tienda te escribe en un momento para coordinar otra hora. 🙏'],
                                     'sello' => substr(md5($numero . '|cita2|' . $cita->id), 0, 10), 'escalar' => true, 'paso' => 'agenda'];
                         }
                     }

@@ -2110,7 +2110,7 @@ function POSView({ toast, products, setProducts, cashSession, setCashSession, sa
     // El PDF lo arma y lo manda el servidor con el WhatsApp de la botica: esto
     // no se puede encolar como una venta offline, así que se avisa igual que en
     // la nota de crédito en vez de dejar al cajero esperando un envío que no va.
-    if (!requireOnline('Enviar la boleta por WhatsApp', 'El PDF se genera y se envía desde el servidor con el WhatsApp de la botica; sin conexión no hay forma de adjuntarlo ni de confirmar que llegó.')) return;
+    if (!requireOnline('Enviar la boleta por WhatsApp', 'El PDF se genera y se envía desde el servidor con el WhatsApp de la tienda; sin conexión no hay forma de adjuntarlo ni de confirmar que llegó.')) return;
     // Reabrir no debe borrar lo que el cajero ya escribió: solo devuelve el foco.
     if (waSend.open) { waPhoneRef.current?.focus(); return; }
     setWaSend({ ...WA_SEND_VACIO, open: true, phone: telefonoDeVenta(sale) });
@@ -2119,7 +2119,7 @@ function POSView({ toast, products, setProducts, cashSession, setCashSession, sa
 
   const submitWhatsappSend = async (sale) => {
     if (!sale?.id || waSend.sending) return;
-    if (!requireOnline('Enviar la boleta por WhatsApp', 'El PDF se genera y se envía desde el servidor con el WhatsApp de la botica; sin conexión no hay forma de adjuntarlo ni de confirmar que llegó.')) return;
+    if (!requireOnline('Enviar la boleta por WhatsApp', 'El PDF se genera y se envía desde el servidor con el WhatsApp de la tienda; sin conexión no hay forma de adjuntarlo ni de confirmar que llegó.')) return;
     const phone = String(waSend.phone || '').trim();
     setWaSend(s => ({ ...s, sending: true, error: '', blocked: '' }));
     try {
@@ -3905,7 +3905,7 @@ function POSView({ toast, products, setProducts, cashSession, setCashSession, sa
         {modal?.type === 'ticket' && waSend.open && (
           <div id="pos-wa-form" className="state-card info" style={{ marginTop: 12 }}>
             <strong>Enviar la boleta por WhatsApp</strong>
-            <p style={{ margin: '2px 0 8px' }}>La botica manda el PDF adjunto desde su propio WhatsApp; el cliente se lo queda en el teléfono.</p>
+            <p style={{ margin: '2px 0 8px' }}>La tienda manda el PDF adjunto desde su propio WhatsApp; el cliente se lo queda en el teléfono.</p>
             <div className="field">
               <label htmlFor="pos-wa-telefono">Celular del cliente</label>
               <input
@@ -3945,7 +3945,7 @@ function POSView({ toast, products, setProducts, cashSession, setCashSession, sa
             )}
             {waSend.blocked && (
               <div className="state-card warning" role="alert" style={{ marginTop: 8 }}>
-                <strong>WhatsApp no está listo en esta botica</strong>
+                <strong>WhatsApp no está listo en esta tienda</strong>
                 <p>{waSend.blocked}</p>
                 <p>No es un fallo tuyo ni del cobro: la venta ya quedó registrada. Avisa al administrador y entrega el ticket impreso mientras tanto.</p>
               </div>

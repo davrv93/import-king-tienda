@@ -133,7 +133,7 @@ function TablaPerfiles({ rows, cargando, conAccion, abrir, vacio }) {
                 <td>{fecha(p.ultima_compra)}<div className="muted" style={{ fontSize: 11.5 }}>hace {p.dias_sin_comprar} d{p.proxima_esperada && p.estado !== 'perdido' ? ` · esperada ${fecha(p.proxima_esperada)}` : ''}</div></td>
                 <td><EstadoBadge estado={p.estado} atraso={p.dias_atraso} /></td>
                 <td className="r"><strong>{money(p.valor_mensual)}</strong><div className="muted" style={{ fontSize: 11.5 }}>{money(p.total)} total</div></td>
-                {conAccion && <td style={{ whiteSpace: 'normal', minWidth: 260, fontSize: 12 }}>{p.accion}{p.telefono && <div><a className="pc-wa" href={`https://wa.me/51${p.telefono}?text=${encodeURIComponent('Hola, le escribimos de la botica. ' + (p.accion.split(': ')[1] || ''))}`} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>WhatsApp {p.telefono}</a></div>}</td>}
+                {conAccion && <td style={{ whiteSpace: 'normal', minWidth: 260, fontSize: 12 }}>{p.accion}{p.telefono && <div><a className="pc-wa" href={`https://wa.me/51${p.telefono}?text=${encodeURIComponent('Hola, le escribimos de la tienda. ' + (p.accion.split(': ')[1] || ''))}`} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>WhatsApp {p.telefono}</a></div>}</td>}
                 <td><Button size="sm" onClick={(e) => { e.stopPropagation(); abrir(p.id); }}>Ver</Button></td>
               </tr>
             );
@@ -590,7 +590,7 @@ function DetallePerfil({ id, months, volver, irProducto, onExcluir }) {
                 ))}</tbody>
               </table>
             </div>
-            <div className="state-card" style={{ margin: '8px 0 0' }}><strong>{dec.por_que}</strong><p style={{ margin: '4px 0 0' }}>{p.accion}</p>{p.telefono && <a className="pc-wa" href={`https://wa.me/51${p.telefono}?text=${encodeURIComponent('Hola, le escribimos de la botica. ' + (p.accion.split(': ')[1] || ''))}`} target="_blank" rel="noreferrer">Abrir WhatsApp</a>}</div>
+            <div className="state-card" style={{ margin: '8px 0 0' }}><strong>{dec.por_que}</strong><p style={{ margin: '4px 0 0' }}>{p.accion}</p>{p.telefono && <a className="pc-wa" href={`https://wa.me/51${p.telefono}?text=${encodeURIComponent('Hola, le escribimos de la tienda. ' + (p.accion.split(': ')[1] || ''))}`} target="_blank" rel="noreferrer">Abrir WhatsApp</a>}</div>
             <div className="muted" style={{ fontSize: 11, marginTop: 6 }}>{dec.nota}{dec.margen_estimado ? ' El margen es un estimado (30%) porque sus productos no tienen costo registrado.' : ` Margen del perfil: ${dec.margen_pct}%.`}</div>
           </div>
           <div>
@@ -670,7 +670,7 @@ export function PerfilesCompraView({ toast: tp, navigate, routeParams }) {
   const irProducto = useCallback((pid) => navigate?.('customers_repurchase', { id: 'perfiles', ...f, producto: String(pid), estado: '', page: '1' }), [navigate, f]);
 
   const excluir = useCallback(async (p) => {
-    const motivo = await dialog.prompt({ title: 'Excluir del análisis', label: `¿Por qué ${p.etiqueta} no es un cliente? (dueño, personal, cuenta interna…)`, placeholder: 'dueño de la botica' });
+    const motivo = await dialog.prompt({ title: 'Excluir del análisis', label: `¿Por qué ${p.etiqueta} no es un cliente? (dueño, personal, cuenta interna…)`, placeholder: 'dueño de la tienda' });
     if (motivo === null) return;
     try { await excludeProfile(p.id, motivo || 'personal'); toast('Perfil excluido. Se recalculan los perfiles sin él.', 'success'); navigate?.('customers_repurchase', { id: 'resumen', months: String(months) }); cargarResumen(false); }
     catch (e) { toast(e.message || 'No se pudo excluir.', 'warning'); }

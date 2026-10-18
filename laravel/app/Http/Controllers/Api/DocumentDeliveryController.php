@@ -319,14 +319,14 @@ class DocumentDeliveryController extends Controller
             if (! $cfg['configurado'] || ! $cfg['enabled']) {
                 return response()->json([
                     'ok' => false, 'code' => 'canal_apagado',
-                    'message' => 'El envío por WhatsApp no está activado para esta botica.',
+                    'message' => 'El envío por WhatsApp no está activado para esta tienda.',
                 ]);
             }
             $estado = \App\Support\WhatsApp::estado($this->tenantId());
             if ($estado !== 'open') {
                 return response()->json([
                     'ok' => false, 'code' => 'sesion_caida',
-                    'message' => 'El teléfono de la botica no está vinculado a WhatsApp. Avisa al administrador.',
+                    'message' => 'El teléfono de la tienda no está vinculado a WhatsApp. Avisa al administrador.',
                 ]);
             }
 

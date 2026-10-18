@@ -134,7 +134,7 @@ export function ProductoMovil({ open, onClose, producto, nombreDeLote, unidad = 
           <p>
             Se cobra el precio del <strong>lote más caro con stock</strong>, no el del que vence antes.
             {haySegundo ? ' El que vence antes es el que sale primero del estante.' : ''}
-            {' '}Es la regla de la botica, y la pantalla la dice en vez de que el cajero la adivine.
+            {' '}Es la regla de la tienda, y la pantalla la dice en vez de que el cajero la adivine.
           </p>
         </div>
       )}

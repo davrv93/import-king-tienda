@@ -3067,7 +3067,7 @@ function SalesView({
                 onChange={(e) =>
                   setDispatchForm((f) => ({ ...f, location: e.target.value }))
                 }
-                placeholder="Botica, ruta, cliente, almacén"
+                placeholder="Tienda, ruta, cliente, almacén"
               />
             </Field>
             <Field label="Recibe">

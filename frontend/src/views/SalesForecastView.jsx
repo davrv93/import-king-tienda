@@ -75,7 +75,7 @@ function ForecastChart({ history = [], forecast = [], plan = null }) {
 
 
 const PALANCAS = [
-  { key: 'trafico_pct', label: 'Más clientes en el día', max: 40, hint: 'Promociones, volanteo, delivery, avisos por WhatsApp, horario. Sube el número de tickets.', tacticas: ['Campaña de WhatsApp a clientes identificados con una oferta concreta', 'Delivery sin costo por compras mayores a S/ 30 en el barrio', 'Promoción de temporada visible en la vitrina y en la caja', 'Alianza con el consultorio: receta atendida = descuento en la botica'] },
+  { key: 'trafico_pct', label: 'Más clientes en el día', max: 40, hint: 'Promociones, volanteo, delivery, avisos por WhatsApp, horario. Sube el número de tickets.', tacticas: ['Campaña de WhatsApp a clientes identificados con una oferta concreta', 'Delivery sin costo por compras mayores a S/ 30 en el barrio', 'Promoción de temporada visible en la vitrina y en la caja', 'Alianza con un negocio vecino: sus clientes tienen descuento en la tienda'] },
   { key: 'ticket_pct', label: 'Ticket promedio', max: 25, hint: 'Venta cruzada y sugerida en caja: complementos, presentaciones grandes, packs.', tacticas: ['Sugerir el complemento habitual en cada venta (Venta cruzada)', 'Ofrecer la caja completa en lugar del blíster cuando el tratamiento es de un mes', 'Packs de temporada (antigripal + vitamina C) con precio redondo'] },
   { key: 'recuperacion_pct', label: 'Recuperar a los que se están yendo', max: 60, hint: 'Perfiles que ya pasaron su ritmo de recompra. Qué porcentaje de su venta mensual esperas recuperar.', tacticas: ['Llamar o escribir esta semana a los identificados que están perdiendo fidelización', 'En mostrador: preguntar por el tratamiento habitual y registrar DNI o celular', 'Asegurar stock de los tratamientos con más pacientes por volver'] },
   { key: 'descuento_pct', label: 'Descuento promedio', max: 15, hint: 'Lo que cedes de margen para mover las otras palancas. Baja la utilidad, no la venta.', tacticas: ['Descuento solo en productos con margen alto o próximos a vencer', 'Descuento por recompra (segunda caja) en vez de descuento general'] },
@@ -162,7 +162,7 @@ function PlanAccionPanel({ data, horizonte, navigate, toast }) {
       {dialogEl}
       <div className="state-card" style={{ margin: 0 }}>
         <strong>Tu estrategia para los próximos {horizonte} días</strong>
-        <p style={{ margin: '4px 0 0' }}>La línea punteada es lo que pasará si no cambias nada. Mueve las palancas para ver cuánto puedes revertir, fija una meta y reparte las acciones. {persistencia ? 'El plan se guarda para toda la botica.' : 'Este servidor aún no tiene la tabla del plan: falta correr la migración; mientras, la simulación funciona pero no se guarda.'}</p>
+        <p style={{ margin: '4px 0 0' }}>La línea punteada es lo que pasará si no cambias nada. Mueve las palancas para ver cuánto puedes revertir, fija una meta y reparte las acciones. {persistencia ? 'El plan se guarda para toda la tienda.' : 'Este servidor aún no tiene la tabla del plan: falta correr la migración; mientras, la simulación funciona pero no se guarda.'}</p>
       </div>
 
       <div className="agenda-reporte-kpis">

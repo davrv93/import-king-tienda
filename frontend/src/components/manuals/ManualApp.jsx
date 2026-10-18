@@ -96,7 +96,7 @@ export function ManualApp({ manual, toast }) {
 
       <Paso n={1} titulo="Cómo se abre">
         <Lista items={[
-          'Esta es una aplicación instalable. Aparece en el menú porque está instalada y activa en tu botica.',
+          'Esta es una aplicación instalable. Aparece en el menú porque está instalada y activa en tu negocio.',
           { t: 'Desde el menú lateral', d: `entra a "${manual.title}" en la sección de Análisis.` },
           { t: 'Gestión', d: 'puedes pausarla o desinstalarla desde Aplicaciones (MicroHub).' },
         ]} />

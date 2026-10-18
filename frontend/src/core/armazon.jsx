@@ -115,7 +115,9 @@ const COMPANY_TEMPLATE = {
   email:           '',
   web:             '',
   // Actividad económica
-  actividadEconomica: _showPharma ? 'Venta al por menor de productos farmacéuticos' : 'Venta al por menor de carnes rojas, aves y pescados',
+  actividadEconomica: _showPharma ? 'Venta al por menor de productos farmacéuticos'
+    : BUILD_BUSINESS_MODE === 'perfumeria' ? 'Venta al por menor de perfumes y artículos de tocador'
+    : 'Venta al por menor de carnes rojas, aves y pescados',
   ciiu:            '4773',
   // Licencias y permisos farmacéuticos (DIGEMID)
   qfResponsable:   '',
@@ -2046,7 +2048,7 @@ function AppShell({ view, setView, routeParams, theme, setTheme, currentUser, on
   const railIniciales = railNombre.replace(/^botica\s+/i, '').split(/\s+/).filter(Boolean).map(w => w[0]).slice(0, 2).join('').toUpperCase();
   const railUsuario = (() => {
     const nombre = String(currentUser?.name || 'Usuario').trim();
-    const ROLES = { admin: 'Administrador', vendedor: 'Vendedor', cajero: 'Cajero', contador: 'Contador', farmaceutico: 'Químico farmacéutico', dr: 'Médico', almacen: 'Almacén', superadmin: 'Superadministrador' };
+    const ROLES = { admin: 'Administrador', vendedor: 'Vendedor', cajero: 'Cajero', contador: 'Contador', farmaceutico: 'Encargado', dr: 'Médico', almacen: 'Almacén', superadmin: 'Superadministrador' };
     const rol = ROLES[currentUser?.role] || (currentUser?.role ? String(currentUser.role).replace(/_/g, ' ') : '');
     const iniciales = nombre.split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase() || '?';
     return { nombre, rol, iniciales };

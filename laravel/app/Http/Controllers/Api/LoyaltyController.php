@@ -199,7 +199,7 @@ class LoyaltyController extends Controller
         }
 
         $tenant = app()->bound('tenant') ? app('tenant') : null;
-        $store  = trim((string) ($tenant->nombre_comercial ?? '')) ?: trim((string) ($tenant->razon_social ?? '')) ?: 'tu botica';
+        $store  = trim((string) ($tenant->nombre_comercial ?? '')) ?: trim((string) ($tenant->razon_social ?? '')) ?: 'tu tienda';
 
         $cfg = LoyaltyCard::config($tid);
         $bal = LoyaltyCard::balance($tid, (int) $customerId, $cfg);
