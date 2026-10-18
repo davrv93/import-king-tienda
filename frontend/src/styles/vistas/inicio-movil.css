@@ -57,3 +57,21 @@
 .mv-inicio-atencion-texto { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
 .mv-inicio-atencion-titulo { font-size: 14.5px; font-weight: 600; color: var(--text); }
 .mv-inicio-atencion-detalle { font-size: 12.5px; color: var(--muted); margin-top: 1px; }
+
+/* Utilidad: hoy en el pie de «Vendido hoy» y el mes en su propia tarjeta. */
+.mv-inicio-pie .mv-pos { color: var(--success); }
+.mv-inicio-pie .mv-neg, .mv-mes-cifras .mv-neg { color: var(--danger); }
+.mv-inicio-mes { display: grid; gap: 12px; }
+.mv-mes-cifras { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0; }
+.mv-mes-cifras > div + div { border-left: 1.5px solid var(--line); padding-left: 12px; }
+.mv-mes-cifras dt { font-size: 12px; color: var(--muted); }
+.mv-mes-cifras dd { margin: 2px 0 0; font-size: 21px; font-weight: 800; letter-spacing: -0.02em; color: var(--text); font-variant-numeric: tabular-nums; }
+.mv-mes-cifras dd.mv-pos { color: var(--success); }
+.mv-mes-cifras small { font-size: 12px; color: var(--muted); }
+.mv-mes-barra { display: flex; height: 8px; border-radius: 99px; overflow: hidden; background: var(--panel-2); }
+.mv-mes-barra i { display: block; height: 100%; }
+.mv-mes-barra .costo { background: var(--muted-2); }
+.mv-mes-barra .util { background: var(--success); }
+.mv-mes-ley { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+.mv-mes-ley b { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--muted-2); margin-right: 5px; }
+.mv-mes-link { border: 0; background: none; padding: 4px 0; color: var(--primary); font: 700 12.5px var(--font); cursor: pointer; }

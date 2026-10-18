@@ -669,6 +669,8 @@ export default function DashboardView({ currentUser } = {}) {
   const hoy = periods.today || {};
   const mes = periods.month || {};
   const ventaHoy = Number(hoy.sales_total || 0);
+  const utilHoy = Number(hoy.gross_profit || 0);
+  const margenHoy = Number(hoy.gross_margin_pct || 0);
   const ticketsHoy = Number(hoy.tickets || 0);
   // Sin ventas hoy: la tarjeta dice cuándo fue la última (si no, parece vacía
   // aunque el negocio venda; p. ej. ventas migradas de días anteriores).
@@ -952,6 +954,14 @@ export default function DashboardView({ currentUser } = {}) {
                   <dd className={avanceDia !== null && avanceDia >= 100 ? 'is-arriba' : ''}>
                     {avanceDia === null ? '—' : pct(avanceDia)}
                   </dd>
+                </div>
+                <div>
+                  <dt>Utilidad de hoy</dt>
+                  <dd className={utilHoy < 0 ? 'is-abajo' : 'is-arriba'}>{ventaHoy > 0 ? money(utilHoy) : '—'}</dd>
+                </div>
+                <div>
+                  <dt>Margen de hoy</dt>
+                  <dd>{ventaHoy > 0 ? pct(margenHoy) : '—'}</dd>
                 </div>
               </dl>
             </div>

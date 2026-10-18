@@ -111,6 +111,16 @@ export function InicioMovil({ currentUser, cashSession, digemidAlerts = [], navi
   const vendido = Number(hoy?.sales_total || 0);
   const tickets = Number(hoy?.tickets || 0);
   const promedio = tickets > 0 ? vendido / tickets : null;
+  // Utilidad = venta − costo de lo vendido (el costo sale de la ficha de cada producto;
+  // sin costo cargado cuenta como 0, por eso la utilidad sale alta hasta completarlos).
+  const utilHoy = Number(hoy?.gross_profit || 0);
+  const mes = datos?.periods?.month || null;
+  const ventasMes = Number(mes?.sales_total || 0);
+  const utilMes = Number(mes?.gross_profit || 0);
+  const costoMes = Number(mes?.cogs || 0);
+  const margenMes = Number(mes?.gross_margin_pct || 0);
+  const ticketsMes = Number(mes?.tickets || 0);
+  const pctCosto = ventasMes > 0 ? Math.min(100, Math.max(0, (costoMes / ventasMes) * 100)) : 0;
   const tendencia = Array.isArray(datos?.lists?.sales_trend_day) ? datos.lists.sales_trend_day : [];
 
   // Ayer: el penúltimo día de la tendencia semanal, si el backend la manda.
@@ -186,10 +196,25 @@ export function InicioMovil({ currentUser, cashSession, digemidAlerts = [], navi
             <div className="mv-inicio-pie">
               <div><strong>{entero(tickets)}</strong><span>{tickets === 1 ? 'ticket' : 'tickets'}</span></div>
               <div><strong>{promedio !== null ? money(promedio) : '—'}</strong><span>ticket promedio</span></div>
+              <div><strong className={utilHoy < 0 ? 'mv-neg' : 'mv-pos'}>{money(utilHoy)}</strong><span>utilidad</span></div>
             </div>
           </>
         )}
       </section>
+
+      {(estado === 'listo' || estado === 'copia') && ventasMes > 0 && (
+        <section className="mv-inicio-tarjeta mv-inicio-mes" aria-label="Este mes">
+          <div className="mv-inicio-etiqueta">Este mes · {MESES[ahora.getMonth()]}</div>
+          <dl className="mv-mes-cifras">
+            <div><dt>Ventas</dt><dd>{money(ventasMes)}</dd><small>{entero(ticketsMes)} {ticketsMes === 1 ? 'venta' : 'ventas'}</small></div>
+            <div><dt>Utilidad bruta</dt><dd className={utilMes < 0 ? 'mv-neg' : 'mv-pos'}>{money(utilMes)}</dd><small>margen {margenMes.toLocaleString('es-PE', { maximumFractionDigits: 1 })}%</small></div>
+          </dl>
+          <div className="mv-mes-barra" role="img" aria-label={`Costo ${Math.round(pctCosto)}% y utilidad ${Math.round(100 - pctCosto)}% de lo vendido`}>
+            <i className="costo" style={{ width: `${pctCosto}%` }} /><i className="util" style={{ width: `${Math.max(0, 100 - pctCosto)}%` }} />
+          </div>
+          <div className="mv-mes-ley"><span><b className="costo" />{costoMes > 0 ? `Costo ${money(costoMes)}` : 'Sin costos cargados: la utilidad aún no es real'}</span><button type="button" className="mv-mes-link" onClick={() => ir('profitability')}>Ver rentabilidad →</button></div>
+        </section>
+      )}
 
       <section className="mv-inicio-seccion">
         <div className="mv-inicio-seccion-cab">
@@ -200,7 +225,7 @@ export function InicioMovil({ currentUser, cashSession, digemidAlerts = [], navi
           <div className="mv-inicio-esqueleto" aria-hidden="true"><i style={{ height: 64 }} /><i style={{ height: 64 }} /></div>
         )}
         {estado !== 'cargando' && atenciones.length === 0 && (
-          <div className="mv-inicio-tranquilo">Nada urgente. Sin alertas DIGEMID, sin lotes por vencer en 30 días y sin productos en cero.</div>
+          <div className="mv-inicio-tranquilo">Nada urgente por ahora: sin productos en cero ni alertas pendientes.</div>
         )}
         {atenciones.map((a) => (
           <Atencion key={a.titulo} icono={a.icono} tono={a.tono} titulo={a.titulo} detalle={a.detalle} onClick={() => ir(a.vista)} />
