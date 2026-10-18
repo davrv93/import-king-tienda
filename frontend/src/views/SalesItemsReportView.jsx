@@ -18,6 +18,10 @@ import {
 } from "../core/shared.jsx";
 import { Kpi } from "../components/ui.jsx";
 import { useRouteQuery } from '../core/routeState.js';
+import { getActiveVertical } from '../verticals/index.js';
+
+// En perfumería la categoría del producto es la marca (Armaf…).
+const ETQ_CATEGORIA = () => (getActiveVertical()?.id === 'perfumeria' ? 'Marca' : 'Categoría');
 
 const todayStr = () => new Date().toISOString().split("T")[0];
 const monthStartStr = () => {
@@ -30,6 +34,7 @@ const GROUP_OPTIONS = [
   { value: "day", label: "Por día" },
   { value: "product", label: "Por producto" },
   { value: "product_lot", label: "Producto + lote" },
+  { value: "category", label: `Por ${ETQ_CATEGORIA().toLowerCase()}` },
   { value: "payment_method", label: "Por pago" },
   { value: "document_type", label: "Por comprobante" },
   { value: "cashier", label: "Por cajero" },
@@ -44,6 +49,7 @@ const DEFAULTS = {
   payment_method: "",
   status: "",
   lot: "",
+  category_id: "",
   group_by: "none",
 };
 
@@ -64,6 +70,11 @@ function SalesItemsReportView({ toast, marketMode = false, navigate, routeParams
   const [report, setReport] = useState(null);
   const [loading, setLoading] = useState(false);
   const [notice, setNotice] = useState("");
+
+  const [categorias, setCategorias] = useState([]);
+  useEffect(() => {
+    apiFetch('/categories').then((r) => setCategorias(asArray(r?.data ?? r))).catch(() => setCategorias([]));
+  }, []);
 
   const rows = asArray(report?.rows);
   const groups = asArray(report?.groups);
@@ -149,7 +160,7 @@ function SalesItemsReportView({ toast, marketMode = false, navigate, routeParams
       { key: "fecha_hora", label: "Fecha", render: (r) => (<><strong>{r.fecha}</strong><small>{r.hora}</small></>) },
       { key: "comprobante", label: "Comprobante", render: (r) => (<><strong>{r.comprobante || "-"}</strong><small>{tipoComprobante(r.tipo_comprobante) || r.tipo_comprobante || "-"}</small></>) },
       { key: "cliente", label: "Cliente", render: (r) => (<><strong>{r.cliente || "Cliente varios"}</strong><small>{r.documento_cliente || "-"}</small></>) },
-      { key: "producto", label: "Producto", render: (r) => (<><strong>{r.producto || "Producto"}</strong>{!marketMode && <small>{r.lote || "-"}</small>}</>) },
+      { key: "producto", label: "Producto", render: (r) => (<><strong>{r.producto || "Producto"}</strong>{r.categoria ? <small>{r.categoria}</small> : (!marketMode && <small>{r.lote || "-"}</small>)}</>) },
       { key: "cantidad", label: "Cant.", render: (r) => intFmt(r.cantidad || 0) },
       { key: "precio_unitario", label: "P. unit.", render: (r) => money(r.precio_unitario || 0) },
       { key: "total", label: "Total", render: (r) => money(r.total || 0) },
@@ -206,6 +217,12 @@ function SalesItemsReportView({ toast, marketMode = false, navigate, routeParams
             <option value="anulado">Anulado</option>
           </select>
         </Field>
+        {categorias.length > 0 && <Field label={ETQ_CATEGORIA()}>
+          <select value={filters.category_id} onChange={(e) => { const n = { ...filters, category_id: e.target.value }; setFilters(n); loadReport(n); }}>
+            <option value="">Todas</option>
+            {categorias.map((c) => <option key={c.id} value={String(c.id)}>{c.name}</option>)}
+          </select>
+        </Field>}
         {!marketMode && <Field label="Lote">
           <input value={filters.lot} onChange={(e) => patch({ lot: e.target.value })} placeholder="Núm. lote..." />
         </Field>}

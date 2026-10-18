@@ -2546,8 +2546,15 @@ class ReportController extends Controller
             ->leftJoin('users as u', 'u.id', '=', 's.user_id')
             ->leftJoin('cash_sessions as cs', 'cs.id', '=', 's.cash_session_id')
             ->selectRaw("si.id as item_id, si.sale_id, s.created_at, s.number as comprobante, s.document_type as tipo_comprobante, COALESCE(NULLIF(s.customer_name,''),'Cliente varios') as cliente, s.customer_document as documento_cliente, s.payment_method as metodo_pago, s.status as estado, COALESCE(u.name,'Cajero') as cajero, cs.code as caja, si.product_id, COALESCE(si.product_name, p.name, 'Producto') as producto, si.lot as lote, COALESCE(si.sanitary_registry, p.sanitary_registry, p.rs) as registro_sanitario, si.qty as cantidad, si.unit_price as precio_unitario, si.total as total_linea, s.total as total_comprobante");
+        // Categoría del producto (en perfumería es la marca: Armaf…), para filtrar y agrupar.
+        $conCategoria = $this->table('categories') && $this->col('products', 'category_id');
+        if ($conCategoria) {
+            $q->leftJoin('categories as cat', 'cat.id', '=', 'p.category_id')
+              ->addSelect(DB::raw('p.category_id as category_id'), DB::raw('cat.name as categoria'));
+        }
         $q->whereBetween('s.created_at', [$from, $to]);
         $this->applySalesTenantScope($q, 's');
+        if ($conCategoria && $request->filled('category_id')) $q->where('p.category_id', (int) $request->query('category_id'));
 
         if ($request->filled('document_type')) $q->where('s.document_type', $request->query('document_type'));
         if ($request->filled('payment_method')) $q->where('s.payment_method', $request->query('payment_method'));
@@ -2599,6 +2606,8 @@ class ReportController extends Controller
                 'caja' => $r->caja,
                 'product_id' => $r->product_id,
                 'producto' => $r->producto,
+                'category_id' => isset($r->category_id) ? (int) $r->category_id : null,
+                'categoria' => $r->categoria ?? null,
                 'lote' => $r->lote,
                 'registro_sanitario' => $r->registro_sanitario,
                 'cantidad' => $qty,
@@ -2638,7 +2647,7 @@ class ReportController extends Controller
 
     private function salesItemReportGroups(array $rows, $groupBy)
     {
-        $allowed = ['day', 'product', 'product_lot', 'payment_method', 'document_type', 'cashier', 'status'];
+        $allowed = ['day', 'product', 'product_lot', 'category', 'payment_method', 'document_type', 'cashier', 'status'];
         if (! in_array($groupBy, $allowed)) return [];
         $map = [];
         foreach ($rows as $r) {
@@ -2647,6 +2656,7 @@ class ReportController extends Controller
             if ($groupBy === 'day') $key = $r['fecha'];
             elseif ($groupBy === 'product') $key = $r['producto'];
             elseif ($groupBy === 'product_lot') $key = $r['producto'] . ' / Lote ' . ($r['lote'] ?: '-');
+            elseif ($groupBy === 'category') $key = $r['categoria'] ?? 'Sin categoría';
             elseif ($groupBy === 'payment_method') $key = $r['metodo_pago'] ?: '-';
             elseif ($groupBy === 'document_type') $key = $r['tipo_comprobante'] ?: '-';
             elseif ($groupBy === 'cashier') $key = $r['cajero'] ?: '-';
