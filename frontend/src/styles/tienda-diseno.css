@@ -1,0 +1,13 @@
+.vitrina-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(240px, 300px); gap: 16px; align-items: start; }
+.vitrina-layout > * { min-width: 0; }
+.tienda-diseno-panel { display: grid; gap: 14px; padding: 16px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--panel); }
+.tienda-diseno-panel h3 { margin: 0; font-size: 15px; }
+.tienda-diseno-panel p { margin: 6px 0 0; font-size: 12px; line-height: 1.6; }
+.tienda-diseno-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.tienda-diseno-panel input, .tienda-diseno-panel select, .tienda-diseno-panel textarea { width: 100%; min-width: 0; }
+.tienda-diseno-panel textarea { resize: vertical; }
+.tienda-diseno-opciones { display: grid; gap: 12px; }
+.tienda-diseno-opciones label { display: flex; align-items: flex-start; gap: 9px; font-size: 13px; cursor: pointer; }
+.tienda-diseno-opciones input { width: 17px; min-width: 17px; height: 17px; min-height: 17px; margin: 1px 0 0; accent-color: var(--primary); }
+@media (max-width: 900px) { .vitrina-layout { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 520px) { .tienda-diseno-grid { grid-template-columns: minmax(0, 1fr); } }

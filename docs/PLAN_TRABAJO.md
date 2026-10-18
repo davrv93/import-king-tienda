@@ -1,5 +1,20 @@
 # Plan de trabajo — Perfumería Import King en jmd-learn.online
 
+## Ajustes de presentación — 17-10-2026 (desplegados y verificados en producción)
+
+- El inicio mantiene «Elige tu marca», por indicación del dueño, como índice compacto que abre el catálogo filtrado. El catálogo completo deja de estar montado al bajar por la portada.
+- La sección negra de productos se sustituye por la ciudad árabe existente, con reseña de marca editable y hasta tres perfumes que aparecen al avanzar. Hay selección manual y alternativa estática con movimiento reducido.
+- Catálogo: búsqueda y orden discretos, tarjetas alineadas, acción de añadir compacta y paginación. Se preservan filtros y página en la URL.
+- Sistema → Tienda web → Diseño de la tienda: presentación editorial/esencial, máximo de perfumes de portada, ciudad, título/reseña, movimiento, densidad, columnas, tamaño de página y detalles de las tarjetas.
+- Configuración en `vitrina.c{id}.json`, sin migraciones; `TiendaDiseno` valida opciones y comparte valores con la API pública. El guardado conserva pagos/ofertas y queda limitado a la empresa actual.
+- Verificación: `node --test tienda/presentacion.test.js`; `npm test -- src/__tests__/tiendaDiseno.test.jsx` desde `frontend/`; `node qa-presentacion.mjs` desde `tienda/` con Vite local. La prueba PHP `local-ik/probar-diseno.php` corre con artisan tinker SOLO en local y revierte su transacción. Capturas en `/tmp/ik-presentacion-qa/`.
+- Desplegado con autorización del usuario mediante `bash despliegue-ik/desplegar.sh todo`: backend, Sistema y tienda. Sin migraciones pendientes. Respaldo previo de controladores en `~/import-king/respaldos/controladores-diseno-20261017.tgz`; el script conserva las versiones de rollback del Sistema y la tienda.
+- Fotos: tratamiento SVG del canal alfa para suavizar el halo de los recortes; Beach Party usa la fotografía original incrustada en un SVG con máscara que elimina el suelo blanco. No se usa la prueba generada por IA, que alteraba el envase. Los archivos del catálogo quedan intactos y subir una nueva imagen en el Sistema invalida la máscara anterior al cambiar su firma.
+- El script de despliegue excluye `supervisord.pid`: es un archivo de ejecución del servidor, no código que deba sincronizarse desde la Mac.
+- Verificación pública posterior: inicio, catálogo, Sistema y foto con máscara responden 200; API devuelve el diseño y los 24 perfumes. QA con Chrome en producción a 1440×900 y 390×844: marcas, ciudad, filtros, orden, paginación/recarga y bolsa correctos. También se comprobaron tema oscuro, opciones de presentación y movimiento reducido. No se crearon pedidos ni se cambiaron datos del negocio durante esas pruebas. Capturas en `/tmp/ik-produccion-qa/`.
+
+---
+
 **Fecha:** 16-10-2026
 **Cliente:** IMPORT KING (perfumes; titular HENRRY PEREZ ALARCON). Es el mismo cliente del bot de WhatsApp de `/ws2/`.
 **Slug:** `import-king` → `https://jmd-learn.online/import-king/`.

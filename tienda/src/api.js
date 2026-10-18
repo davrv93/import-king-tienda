@@ -53,7 +53,14 @@ export const api = {
   orden: (codigo, firma) => pedir(`/public/tienda/orden/${encodeURIComponent(codigo)}/${firma}`, { sinCache: true }),
 };
 
-export const img = (ruta) => (ruta ? `${API}${ruta}` : null);
+// Máscara vectorial sobre la FOTO ORIGINAL, no una recreación con IA.
+// Se liga a la firma del archivo: subir otra foto en el Sistema la sustituye
+// normalmente, sin conservar por accidente un recorte de la foto anterior.
+const RECORTES = {
+  '/public/product-image/1/defbe65902a7ac9424cc92fc1d4e81adfff5393c': `${BASE}perfumes/beach-party-recorte.svg`,
+  '/public/product-image/1/43081297f0a732fe90987192ae96f36ad39a7c35': `${BASE}perfumes/beach-party-recorte.svg`, // misma foto en local
+};
+export const img = (ruta) => (ruta ? RECORTES[ruta] || `${API}${ruta}` : null);
 export const soles = (n) => 'S/ ' + Number(n || 0).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 export const slugify = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

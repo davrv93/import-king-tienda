@@ -34,7 +34,7 @@ subir_config() {
 subir_back() {
   # Sin --delete-excluded: vendor/, .env y storage/ del servidor no se tocan.
   rsync -az --omit-dir-times --delete -e "$RSYNC_SSH" \
-    --exclude vendor/ --exclude .env --exclude 'storage/' --exclude 'bootstrap/cache/' --exclude node_modules/ \
+    --exclude vendor/ --exclude .env --exclude 'storage/' --exclude 'bootstrap/cache/' --exclude node_modules/ --exclude supervisord.pid \
     "$RAIZ/laravel/" "$HOST:import-king/laravel/"
 }
 

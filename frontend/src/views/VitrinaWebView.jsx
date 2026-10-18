@@ -9,6 +9,7 @@ import { apiFetch, asArray, Button, Field, useDialog, useToast } from '../core/s
 import { usePermission } from '../core/permissions.js';
 import { getActiveVertical } from '../verticals/index.js';
 import CategoriasTienda from '../components/CategoriasTienda.jsx';
+import TiendaDisenoPanel from '../components/TiendaDisenoPanel.jsx';
 
 const NAVY = '#0d2340';
 const soles = (v) => 'S/ ' + Number(v || 0).toFixed(2);
@@ -88,14 +89,14 @@ export default function VitrinaWebView({ toast: toastProp, currentUser }) {
         <Button size="sm" variant="primary" onClick={() => guardar()} disabled={guardando}>{guardando ? 'Guardando…' : 'Guardar cambios'}</Button>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(240px, 300px)', gap: 16, alignItems: 'start' }}>
+      <div className="vitrina-layout">
         <div style={{ display: 'grid', gap: 14 }}>
           {/* ── Identidad ── */}
           <div style={{ border: '1px solid var(--line,#dde4ec)', borderRadius: 12, padding: '14px 16px', display: 'grid', gap: 10 }}>
             <strong style={{ fontSize: 13 }}>1 · Lo que dice tu página</strong>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-              <Field label="Nombre a mostrar (vacío = el de tu empresa)">
-                <input value={cfg.titulo} onChange={(e) => setCfg({ ...cfg, titulo: e.target.value })} placeholder={esTienda ? 'Import King' : 'Botica Lima'} />
+              <Field label={esTienda ? 'Titular del inicio' : 'Nombre a mostrar (vacío = el de tu empresa)'}>
+                <input value={cfg.titulo} onChange={(e) => setCfg({ ...cfg, titulo: e.target.value })} placeholder={esTienda ? 'El lujo del perfume árabe' : 'Botica Lima'} />
               </Field>
               <Field label="Horario">
                 <input value={cfg.horario} onChange={(e) => setCfg({ ...cfg, horario: e.target.value })} placeholder="Lun–Sáb 8 a. m. – 10 p. m." />
@@ -139,6 +140,8 @@ export default function VitrinaWebView({ toast: toastProp, currentUser }) {
               Mostrar los servicios de la botica con sus precios (salen solos del catálogo)
             </label>}
           </div>
+
+          {esTienda && <TiendaDisenoPanel value={cfg.diseno} onChange={(diseno) => setCfg({ ...cfg, diseno })} />}
 
           {/* ── Destacados ── */}
           <div style={{ border: '1px solid var(--line,#dde4ec)', borderRadius: 12, padding: '14px 16px', display: 'grid', gap: 10 }}>

@@ -93,6 +93,9 @@ class VitrinaController extends Controller
 
         if ($request->isMethod('post')) {
             $c = $this->cfg($tid);
+            if ($request->has('diseno')) {
+                $c['diseno'] = \App\Support\TiendaDiseno::guardar($request, (array) ($c['diseno'] ?? []));
+            }
             foreach (['titulo', 'bajada', 'horario', 'whatsapp', 'delivery_texto'] as $k) {
                 if ($request->has($k)) $c[$k] = mb_substr(trim((string) $request->input($k)), 0, 200);
             }
@@ -162,6 +165,7 @@ class VitrinaController extends Controller
         return response()->json([
             'config' => [
                 'titulo' => $c['titulo'] ?? '', 'bajada' => $c['bajada'] ?? '',
+                'diseno' => \App\Support\TiendaDiseno::normalizar((array) ($c['diseno'] ?? [])),
                 'horario' => $c['horario'] ?? '', 'whatsapp' => $c['whatsapp'] ?? '',
                 'delivery_texto' => $c['delivery_texto'] ?? '',
                 'color' => $c['color'] ?? '',
