@@ -137,14 +137,14 @@ export function PerfilesCarteraView({ toast: tp, navigate, routeParams }) {
           </div>
 
           <div className="pc-card">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
-              <strong style={{ fontSize: 12.5 }}>Perfil por perfil</strong>
+            <strong className="pc-filtros-tit">Perfil por perfil</strong>
+            <div className="pc-filtros-barra">
               <div className="pc-filtros">
-                <input className="pc-input" placeholder="Buscar perfil o canasta…" value={f.q} onChange={(e) => patch({ q: e.target.value, page: '1' })} />
-                <select value={f.tipo} onChange={(e) => patch({ tipo: e.target.value, page: '1' })}><option value="">Conocidos y no conocidos</option><option value="identificado">Solo conocidos</option><option value="anonimo">Solo no conocidos</option></select>
-                <select value={f.cuadrante} onChange={(e) => patch({ cuadrante: e.target.value, page: '1' })}><option value="">Todos los cuadrantes</option>{Object.entries(CUAD).map(([key, [label]]) => <option key={key} value={key}>{label}</option>)}</select>
+                <label className="pc-busca"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" strokeWidth="1.8"/><path d="M15.5 15.5 21 21" stroke="currentColor" strokeWidth="1.8"/></svg><input className="pc-input" type="search" aria-label="Buscar perfiles" placeholder="Buscar perfil o canasta…" value={f.q} onChange={(e) => patch({ q: e.target.value, page: '1' })} /></label>
+                <select aria-label="Tipo de cliente" className={f.tipo ? 'on' : ''} value={f.tipo} onChange={(e) => patch({ tipo: e.target.value, page: '1' })}><option value="">Conocidos y no conocidos</option><option value="identificado">Solo conocidos</option><option value="anonimo">Solo no conocidos</option></select>
+                <select aria-label="Cuadrante" className={f.cuadrante ? 'on' : ''} value={f.cuadrante} onChange={(e) => patch({ cuadrante: e.target.value, page: '1' })}><option value="">Todos los cuadrantes</option>{Object.entries(CUAD).map(([key, [label]]) => <option key={key} value={key}>{label}</option>)}</select>
               </div>
-              <Button size="sm" onClick={exportarCsv}>⬇ Exportar CSV</Button>
+              <span className="pc-exportar"><Button size="sm" onClick={exportarCsv}>⬇ Exportar CSV</Button></span>
             </div>
             <div className="pc-tabla-wrap">
               <table className="std-table hc-rec-tabla pc-tabla">

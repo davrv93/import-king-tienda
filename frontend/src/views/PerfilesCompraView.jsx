@@ -52,24 +52,24 @@ function Card({ children, style }) {
 function Filtros({ f, patch, fijos = {} }) {
   return (
     <div className="pc-filtros">
-      <input className="pc-input" placeholder="Buscar por nombre, producto o condición…" value={f.q} onChange={(e) => patch({ q: e.target.value, page: '1' })} />
+      <label className="pc-busca"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" strokeWidth="1.8"/><path d="M15.5 15.5 21 21" stroke="currentColor" strokeWidth="1.8"/></svg><input className="pc-input" type="search" aria-label="Buscar perfiles" placeholder="Buscar por nombre o producto…" value={f.q} onChange={(e) => patch({ q: e.target.value, page: '1' })} /></label>
       {!fijos.estado && (
-        <select value={f.estado} onChange={(e) => patch({ estado: e.target.value, page: '1' })}>
+        <select aria-label="Estado" className={f.estado ? 'on' : ''} value={f.estado} onChange={(e) => patch({ estado: e.target.value, page: '1' })}>
           <option value="">Todos los estados</option>
           {Object.entries(ESTADOS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
         </select>
       )}
-      <select value={f.tipo} onChange={(e) => patch({ tipo: e.target.value, page: '1' })}>
+      <select aria-label="Tipo de cliente" className={f.tipo ? 'on' : ''} value={f.tipo} onChange={(e) => patch({ tipo: e.target.value, page: '1' })}>
         <option value="">Identificados y probables</option>
         <option value="identificado">Solo identificados</option>
         <option value="anonimo">Solo clientes probables</option>
       </select>
-      <select value={f.credito} onChange={(e) => patch({ credito: e.target.value, page: '1' })}>
+      <select aria-label="Crédito" className={f.credito ? 'on' : ''} value={f.credito} onChange={(e) => patch({ credito: e.target.value, page: '1' })}>
         <option value="">Con y sin crédito</option>
         <option value="pendiente">Con crédito pendiente</option>
         <option value="vencido">Con crédito vencido</option>
       </select>
-      <select value={f.orden} onChange={(e) => patch({ orden: e.target.value, page: '1' })}>
+      <select aria-label="Ordenar" className="pc-orden" value={f.orden} onChange={(e) => patch({ orden: e.target.value, page: '1' })}>
         <option value="prioridad">Prioridad (recuperar primero)</option>
         <option value="deuda">Mayor deuda de crédito</option>
         <option value="valor">Mayor valor mensual</option>
@@ -803,9 +803,9 @@ export function PerfilesCompraView({ toast: tp, navigate, routeParams }) {
               <p style={{ margin: '4px 0 0' }}>Ordenados por prioridad: primero los de mayor valor y patrón más claro. Los identificados se contactan por WhatsApp; con los clientes probables la acción es en el mostrador y en el stock.</p>
             </div>
           )}
-          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+          <div className="pc-filtros-barra">
             <Filtros f={f} patch={patch} fijos={tab === 'riesgo' ? { estado: true } : {}} />
-            <Button size="sm" onClick={exportarCsv}>⬇ Exportar CSV</Button>
+            <span className="pc-exportar"><Button size="sm" onClick={exportarCsv}>⬇ Exportar CSV</Button></span>
           </div>
           <TablaPerfiles rows={lista.data || []} cargando={cargandoLista} conAccion={tab === 'riesgo'} abrir={abrir} vacio={f.q || f.tipo || f.estado || f.producto ? 'Sin perfiles con estos filtros.' : (tab === 'riesgo' ? 'Nadie está perdiendo fidelización ahora mismo.' : 'Aún no hay perfiles.')} />
           <Paginador meta={lista} f={f} patch={patch} />

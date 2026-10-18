@@ -157,3 +157,37 @@
 @media (max-width: 640px) { .am-skin .fc-card { padding: 16px; } .am-skin .cash-scope-bar { flex-wrap: wrap; } }
 /* Montos en una sola línea aunque la franja tenga 6 cifras («S/ 15,078.00» se partía en dos). */
 .am-skin .agenda-kpi strong { white-space: nowrap; font-size: clamp(18px, 1.75vw, 24px); }
+
+/* Filtros de Perfiles y Cartera: barra compacta (buscador con lupa, filtros en píldora,
+   exportar al final). Los select del sistema traen width:100% global: aquí van a su ancho. */
+.am-skin .pc-filtros-tit { display: block; font-size: 14px; font-weight: 750; margin-bottom: 10px; }
+.am-skin .pc-filtros-barra { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
+.am-skin .pc-filtros { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; flex: 1 1 auto; min-width: 0; }
+.am-skin .pc-busca { position: relative; flex: 1 1 260px; min-width: 200px; max-width: 420px; display: block; }
+.am-skin .pc-busca svg { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+.am-skin .pc-filtros .pc-input { width: 100%; min-width: 0; height: 38px; padding: 0 14px 0 36px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); font-size: 13px; }
+.am-skin .pc-filtros .pc-input:focus { border-color: var(--primary-border); box-shadow: var(--focus); outline: none; }
+.am-skin .pc-filtros select { width: auto; flex: 0 0 auto; max-width: 100%; height: 38px; padding: 0 30px 0 14px; border-radius: 999px; border: 1px solid var(--line); background-color: var(--panel); color: var(--text-2); font-size: 13px; font-weight: 600; cursor: pointer; }
+.am-skin .pc-filtros select.on { border-color: var(--primary-border); background-color: var(--primary-bg); color: var(--primary); }
+.am-skin .pc-filtros select.pc-orden { color: var(--text); }
+.am-skin .pc-exportar { margin-left: auto; flex: 0 0 auto; }
+@media (max-width: 640px) {
+  .am-skin .pc-filtros-barra { gap: 8px; }
+  .am-skin .pc-busca { flex: 1 1 100%; max-width: none; }
+  .am-skin .pc-filtros select { flex: 1 1 calc(50% - 4px); width: 100%; min-width: 0; text-overflow: ellipsis; }
+  .am-skin .pc-filtros select.pc-orden { flex-basis: 100%; }
+  .am-skin .pc-exportar { margin-left: 0; flex: 1 1 100%; }
+  .am-skin .pc-exportar .btn { width: 100%; justify-content: center; }
+}
+/* !important: la hoja global fuerza «input, select, textarea { padding: 7px 9px !important;
+   border-radius: 9px !important; font-size: 12.5px !important }»; sin esto la lupa tapa el texto
+   y las píldoras salen cuadradas. Solo en esta barra. */
+.am-skin .pc-filtros .pc-busca .pc-input { padding: 0 14px 0 38px !important; border-radius: 999px !important; font-size: 13px !important; }
+.am-skin .pc-filtros select { padding: 0 30px 0 14px !important; border-radius: 999px !important; font-size: 13px !important; }
+.am-skin .pc-busca { flex: 1 1 200px; max-width: 360px; }
+/* Exportar fijo arriba a la derecha; los filtros se acomodan a su izquierda. */
+.am-skin .pc-filtros-barra { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
+.am-skin .pc-exportar { margin-left: 0; align-self: start; }
+@media (max-width: 640px) {
+  .am-skin .pc-filtros-barra { grid-template-columns: minmax(0, 1fr); }
+}
