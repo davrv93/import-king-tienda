@@ -1800,6 +1800,7 @@ Route::middleware(['oauth', 'tenant'])->group(function () {
     Route::match(['get', 'post'], '/botica/wa-pedidos/config', 'Api\WaPedidoController@config');
     Route::get('/botica/wa-pedidos/{id}',           'Api\WaPedidoController@show');
     Route::post('/botica/wa-pedidos/{id}/validar',  'Api\WaPedidoController@validar')->middleware('puede:wa:validar');
+    Route::post('/botica/wa-pedidos/{id}/items',    'Api\WaPedidoController@items')->middleware('puede:wa:validar');
     Route::delete('/botica/wa-pedidos/{id}',        'Api\WaPedidoController@eliminar')->middleware('puede:wa:validar');
     Route::post('/botica/wa-pedidos/{id}/anular',   'Api\WaPedidoController@anular')->middleware('puede:wa:rechazar');
     Route::post('/botica/wa-pedidos/{id}/archivar', 'Api\WaPedidoController@archivar')->middleware('puede:wa:validar');

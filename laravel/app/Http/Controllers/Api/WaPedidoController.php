@@ -125,7 +125,92 @@ class WaPedidoController extends Controller
             }
         }
 
+        // Pagos que llegaron por WhatsApp (además del voucher principal):
+        // cada uno con su lectura y, si era otra captura del mismo pago, marcado.
+        $fila['pagos'] = [];
+        if (Schema::hasTable('wa_pedido_pagos')) {
+            $pagos = DB::table('wa_pedido_pagos')->where('company_id', $tid)->where('pedido_id', $p->id)->orderBy('id')->limit(12)->get();
+            foreach ($pagos as $g) {
+                $img = null;
+                // Se embeben solo los que no son ya el voucher principal: ese viaja en `captura`.
+                if ($g->ruta && $g->disco && $g->ruta !== $p->yape_ruta) {
+                    try {
+                        $img = 'data:' . ($g->mime ?: 'image/jpeg') . ';base64,' . base64_encode(Storage::disk($g->disco)->get($g->ruta));
+                    } catch (\Throwable $e) {
+                        $img = null;
+                    }
+                }
+                $fila['pagos'][] = [
+                    'id' => (int) $g->id, 'numero' => $g->numero, 'es_pago' => $g->es_pago === null ? null : (bool) $g->es_pago,
+                    'medio' => $g->medio, 'monto' => $g->monto !== null ? (float) $g->monto : null,
+                    'operacion' => $g->operacion, 'nombre' => $g->nombre, 'fecha' => $g->fecha, 'nota' => $g->nota,
+                    'duplicado' => (bool) $g->duplicado_de, 'principal' => $g->ruta === $p->yape_ruta,
+                    'archivo' => $img, 'recibido_at' => (string) $g->created_at,
+                ];
+            }
+        }
+
+        // La conversación de WhatsApp que tiene esta orden como parámetro.
+        $fila['conversacion'] = null;
+        if (Schema::hasColumn('whatsapp_conversaciones', 'pedido_id')) {
+            $c = DB::table('whatsapp_conversaciones')->where('company_id', $tid)
+                ->where(fn ($q) => $q->where('pedido_id', $p->id)->orWhere('numero', preg_replace('/\D/', '', (string) $p->numero)))
+                ->orderByRaw('CASE WHEN pedido_id = ? THEN 0 ELSE 1 END', [$p->id])->first();
+            if ($c) {
+                $fila['conversacion'] = [
+                    'numero' => $c->numero, 'nombre' => $c->nombre, 'etapa' => $c->etapa, 'estado' => $c->estado,
+                    'ultimo_texto' => $c->ultimo_texto, 'ultimo_mensaje_at' => $c->ultimo_mensaje_at ? (string) $c->ultimo_mensaje_at : null,
+                    'es_de_esta_orden' => (int) $c->pedido_id === (int) $p->id,
+                ];
+            }
+        }
+
         return response()->json($fila);
+    }
+
+    /**
+     * POST /botica/wa-pedidos/{id}/items {items: [{product_id, qty, precio?}]}
+     *
+     * Carga o corrige los productos de una orden que aún espera su pago. Lo
+     * necesita sobre todo la orden que llegó por WhatsApp solo con la captura:
+     * sin productos no se puede emitir la venta. El precio por defecto es el
+     * de la ficha; se puede cambiar (precio por mayor pactado en el chat).
+     */
+    public function items(Request $request, $id)
+    {
+        $tid = $this->tenantId();
+        if (! $tid || ! $this->hay()) return response()->json(['message' => 'No disponible.'], 400);
+        $p = DB::table('wa_pedidos')->where('company_id', $tid)->where('id', (int) $id)->first();
+        if (! $p) return response()->json(['message' => 'Orden no encontrada.'], 404);
+        if (! in_array($p->estado, ['web', 'por_validar'], true) || $p->sale_id) {
+            return response()->json(['message' => 'Solo se cambian los productos de una orden que aún espera la confirmación del pago.'], 422);
+        }
+
+        $items = [];
+        foreach (collect((array) $request->input('items', []))->take(50) as $i) {
+            $pid = (int) ($i['product_id'] ?? 0);
+            $q = (int) ($i['qty'] ?? 0);
+            if (! $pid || $q < 1 || $q > 9999) continue;
+            $prod = DB::table('products')->where('company_id', $tid)->where('id', $pid)->first(['id', 'name', 'price', 'stock']);
+            if (! $prod) continue;
+            $precio = isset($i['precio']) && is_numeric($i['precio']) && (float) $i['precio'] > 0
+                ? round((float) $i['precio'], 2) : round((float) $prod->price, 2);
+            $items[] = [
+                'product_id' => (int) $prod->id, 'nombre' => (string) $prod->name, 'qty' => $q,
+                'precio' => $precio, 'subtotal' => round($q * $precio, 2), 'sin_stock' => (float) $prod->stock < $q,
+            ];
+        }
+        if (! $items) return response()->json(['message' => 'Agrega al menos un producto con su cantidad.'], 422);
+
+        $total = round(array_sum(array_column($items, 'subtotal')), 2);
+        $nota = (string) $p->nota;
+        // La orden de WhatsApp ya no está «sin productos»: se quita ese aviso.
+        $nota = trim(str_replace('WhatsApp · llegó el pago sin orden: carga los productos antes de confirmar', 'WhatsApp · llegó el pago por el chat', $nota));
+        DB::table('wa_pedidos')->where('id', $p->id)->update([
+            'items' => json_encode($items, JSON_UNESCAPED_UNICODE), 'total' => $total, 'nota' => $nota ?: null, 'updated_at' => now(),
+        ]);
+        Log::info('wa_pedidos: productos de la orden cambiados', ['company_id' => $tid, 'id' => $p->id, 'codigo' => $p->codigo ?? null, 'total' => $total, 'user_id' => optional($request->user())->id]);
+        return response()->json($this->fila(DB::table('wa_pedidos')->where('id', $p->id)->first()));
     }
 
     /** Acepta (crea la venta + comprobante + aviso) o rechaza el pedido. */
@@ -286,6 +371,14 @@ class WaPedidoController extends Controller
         }
 
         DB::table('wa_pedidos')->where('id', $p->id)->delete();
+        // Los pagos de WhatsApp y la conversación se quedan, pero sueltos: sin
+        // eso apuntarían a una orden que ya no existe.
+        if (Schema::hasTable('wa_pedido_pagos')) {
+            DB::table('wa_pedido_pagos')->where('company_id', $tid)->where('pedido_id', $p->id)->update(['pedido_id' => null, 'updated_at' => now()]);
+        }
+        if (Schema::hasColumn('whatsapp_conversaciones', 'pedido_id')) {
+            DB::table('whatsapp_conversaciones')->where('company_id', $tid)->where('pedido_id', $p->id)->update(['pedido_id' => null, 'pedido_codigo' => null, 'updated_at' => now()]);
+        }
         if ($p->yape_ruta && $p->yape_disco) {
             try { Storage::disk($p->yape_disco)->delete($p->yape_ruta); } catch (\Throwable $e) { /* el archivo huérfano no impide borrar */ }
         }

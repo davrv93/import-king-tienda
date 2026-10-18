@@ -1,0 +1,150 @@
+# Plan de trabajo — Bot de WhatsApp de Import King dentro del sistema
+
+**Fecha:** domingo 18/10/2026
+**Objetivo:** llevar el modelo de venta (`~/Documents/historial-cliente/modelo-venta-imports-king.md`) y el bot de ws2 al sistema de Import King (`import-king.org/sistema`), para que WhatsApp, órdenes, ventas y clientes vivan en un solo lugar.
+
+Los cuatro pedidos del dueño, en orden de importancia:
+
+1. **El pago llega solo como orden de venta.** Cuando el cliente adjunta el Yape o la transferencia, se une a su orden `OV01-…`, sin duplicarla. El número de orden queda como parámetro de la conversación.
+2. **QR** para vincular el WhatsApp del negocio desde el sistema.
+3. **Tomar la conversación**: una persona responde y el bot se calla con ese cliente.
+4. **Etapas de prospección**: ver en qué paso va cada cliente.
+
+---
+
+## 1. Punto de partida (revisado en el código el 18/10)
+
+| Pieza | Sistema (`import-king-tienda`) | Bot ws2 (`~/Documents/importking-bot`) |
+|---|---|---|
+| Vinculación | QR + código de 8 caracteres, una instancia por empresa (pantalla «Avisos por WhatsApp»). **Apagada en producción**: faltan las variables de Evolution | Solo QR; hoy sin número vinculado y con la respuesta automática **apagada** (18/10) |
+| Entrada de mensajes | Webhook `public/whatsapp/entrante/{token}`; buzón `whatsapp_inbox` sin duplicados por id de mensaje | Webhook propio; tabla `messages` |
+| Pedido por chat | VentaBot: lista → entrega → comprobante → Yape → «por validar» | No crea pedidos: manda a la tienda |
+| **Orden `OV01` + voucher por chat** | **No funciona.** Solo reconoce el formato viejo `WA-N`. El mensaje que arma la tienda puede crear un pedido nuevo duplicado y la captura no se une a la orden | Detecta el código pero no lo valida contra ninguna orden |
+| Lectura del voucher con IA | `LectorVoucher` existe, pero solo en la tienda web | No hay |
+| Tomar conversación | Conversaciones V2: tomar, devolver, responder; caduca sola | Interruptor por contacto en el kanban |
+| Etapas de prospección | No hay; solo estados del pedido | Kanban: Nuevo, Interesado, Cotizando, Pago por validar, Venta cerrada, Asesor, Perdido |
+| Bot conversacional | Reglas fijas, sin modelo de lenguaje | DeepSeek por OpenRouter, notas de voz, catálogo con foto y botones |
+| Aviso al validador | «ok N» por WhatsApp con el id interno; falla con órdenes web | No avisa |
+
+**Decisión:** el sistema pasa a ser el único dueño del WhatsApp y de las órdenes. Del bot de ws2 se trasladan las partes que funcionan bien: el modelo de venta, el catálogo con foto, la agrupación de capturas, el modelo de lenguaje y las notas de voz. Cuando el sistema atienda, ws2 se apaga. **Nunca deben contestar los dos al mismo número.**
+
+---
+
+## 2. Fases
+
+Regla de siempre: primero local, después producción con tu OK. Sin despliegues de viernes 18:00 a sábado 18:00.
+
+### Fase 1 — QR en el sistema, con el bot callado (lun 19/10)
+
+- Levantar evolution-go dentro del proyecto `import-king` (contenedor nuevo; la imagen es la misma de ws2) y configurar sus variables y el token del webhook.
+- Sumar al menú de perfumería «WhatsApp» (vinculación y conversaciones) e instalar las apps que lo encienden: `whatsapp` y `avisos-whatsapp-v2`.
+- **Todo el envío automático apagado:** VentaBot, menú V2 y cola de avisos.
+- Arreglar el filtro de baja: hoy, si un cliente escribe «salir», «stop» o «baja» en cualquier frase, queda dado de baja. Debe ser solo el mensaje exacto.
+- **Entregable:** escaneas el QR desde el sistema; los mensajes entran y se ven en Conversaciones; nadie recibe respuestas automáticas.
+
+### Fase 2 — El pago llega como orden de venta, sin duplicar (mar 20 – mié 21/10) ★ lo más importante
+
+- **El número de orden como parámetro de la conversación.** Cada conversación guarda su `OV01-…`:
+  - se toma del mensaje prellenado de la tienda («hice el pedido *OV01-000045*…»);
+  - o de cualquier mensaje en que el cliente escriba el código, en cualquier forma: `OV01-45`, `ov1-000045`, `45` dentro de un contexto de pago;
+  - aparece en la cabecera del chat y en la tarjeta del cliente.
+- **Unir la captura a la orden existente**, nunca crear otra:
+  1. Si el cliente manda el código, se busca su orden (`PedidoCodigo::buscar`) en la misma empresa.
+  2. Si no lo manda, se buscan las órdenes abiertas (`web` o `por_validar`) de ese celular: si hay una, se usa; si hay varias, el bot pregunta cuál.
+  3. Varias capturas en 20 segundos se tratan como un solo pago.
+  4. Cada captura se lee con `LectorVoucher`: monto, número de operación, titular y si de verdad es un pago.
+- **Antiduplicados:**
+  - huella de la imagen (hash): la misma foto dos veces no cuenta dos veces;
+  - número de operación único por empresa;
+  - la orden pasa a «por confirmar» una sola vez;
+  - un pedido a medias del mismo cliente se cancela al unir su orden web.
+- **Seguridad:** solo se une si el celular coincide con el de la orden, o si el cliente confirma el código; en ese caso queda registrado quién la reclamó.
+- **Si el cliente no tiene orden** y manda productos por chat, el bot crea **una** orden `OV01` y le manda su enlace; el pago se une a esa.
+- **Aviso al validador** (opcional, apagado al inicio): «Llegó el pago de *OV01-000045* · S/ 176 · ✅ cuadra». Responde «ok OV01-000045» o usa el botón en Órdenes. Hay que aceptar el código OV y las órdenes web sin caja abierta, que es la regla de las notas de venta.
+- La orden muestra en Órdenes el voucher, la lectura de IA y el enlace a la conversación.
+- **Pruebas:** 15 casos, entre ellos:
+  - mensaje de la tienda + 1 captura;
+  - 3 capturas seguidas;
+  - la misma captura dos veces;
+  - código sin ceros;
+  - un celular distinto al de la orden;
+  - un cliente con dos órdenes;
+  - una captura sin código ni orden;
+  - una orden vencida o anulada.
+
+### Fase 3 — Tomar la conversación y etapas de prospección (jue 22/10)
+
+- **Bandeja en el sistema**, dentro de Tienda → «Conversaciones»:
+  - lista de chats con el número de orden y la etapa de cada uno;
+  - **Tomar / Devolver al bot**: mientras está tomada, el bot se calla con ese cliente;
+  - responder desde el sistema;
+  - lo que el vendedor escribe desde su celular también se guarda y toma la conversación sola.
+- **Etapas de prospección** (kanban), que avanzan solas con lo que pasa:
+
+  | Etapa | Cuándo entra el cliente |
+  |---|---|
+  | Nuevo | Primer mensaje |
+  | Interesado | Pregunta por un perfume o ve el catálogo |
+  | Cotizando | Pide precio o cantidad |
+  | Orden creada | Tiene un `OV01` |
+  | Pago por confirmar | Adjuntó el voucher |
+  | Venta cerrada | La orden pasa a Pagado |
+  | Con asesor | Alguien tomó la conversación o el bot la derivó |
+  | Perdido | Sin respuesta en N días, o a mano |
+
+  Se pueden mover a mano y filtrar por etapa y por fecha.
+
+### Fase 4 — El bot con el modelo de venta (lun 26 – mar 27/10)
+
+- El conocimiento del modelo de venta pasa al sistema:
+  - **instrucciones del bot**: tono «mi king», sin descuentos menores a S/ 10 000, solo transferencia BCP y pago al 100 %;
+  - **conocimiento**: modalidades (stock, preventa, consolidado, remate), Shalom o recojo, horarios;
+  - **diálogos de ejemplo** y **50 casos de evaluación** (meta: 90 %).
+- Modelo de lenguaje: DeepSeek por OpenRouter (el de ws2) o Gemini (el que ya usa el sistema). Las cifras salen siempre de la configuración, nunca del modelo.
+- Verificador de marca: cada respuesta lleva «mi king» y nunca dice «pago confirmado» sin validación humana.
+- Catálogo desde los productos del sistema: foto, precio y botones «Pedir» / «Asesor»; búsqueda tolerante a errores de escritura.
+- Notas de voz: transcripción con el catálogo como vocabulario.
+- Pausa sabática: de viernes 18:00 a sábado 18:00 el bot responde con el mensaje del horario y pone en cola; el sábado a las 18:00 se envía un resumen al dueño.
+
+### Fase 5 — Piloto y cambio de canal (mié 28 – jue 29/10)
+
+- Piloto con 3 números de confianza; luego para todos.
+- Apagar ws2 (bot y evolution-go) y archivar su historial.
+- Comandos del dueño desde su número: ventas de hoy, órdenes por confirmar, stock bajo. Se reusa el asistente de gerencia del sistema.
+- Manual corto y capacitación.
+
+---
+
+## 3. Lo que necesito del dueño
+
+Lo que **ya está confirmado** (reunión del 16/10):
+- trato «mi king»;
+- sin descuento salvo compras desde S/ 10 000;
+- solo transferencia BCP y pago al 100 %;
+- nota de venta interna;
+- envío por Shalom o recojo;
+- sin envíos de viernes 18:00 a sábado 18:00.
+
+Lo que **falta** (sección 13 del modelo de venta):
+
+| # | Pregunta | Para qué |
+|---|---|---|
+| 1 | ¿Qué número de WhatsApp se vincula (el de ventas) y quién valida los pagos (uno o dos números según volumen)? | Fases 1 y 2 |
+| 2 | Mínimo mayorista: ¿2 o 6 unidades? | Fase 4 |
+| 3 | ¿Se puede separar con adelanto o todo al contado? | Fase 4 |
+| 4 | Recargo por boleta/factura y por envío consolidado | Fase 4 |
+| 5 | ¿Cuentas distintas por campaña? | Fase 4 |
+| 6 | Nombre de la marca: «Import King» o «Imports King», ¿con ®? | Fase 4 |
+| 7 | ¿Aviso al validador por WhatsApp o basta con verlo en Órdenes? | Fase 2 |
+| 8 | ¿A los cuántos días sin respuesta un prospecto pasa a «Perdido»? | Fase 3 |
+
+---
+
+## 4. Riesgos y cómo se evitan
+
+- **Dos bots en el mismo número:** ws2 queda apagado desde el 18/10 y se retira en la fase 5.
+- **Respuestas a clientes reales antes de tiempo:** todo el envío automático arranca apagado. Cada encendido se hace con tu OK y primero con números de prueba.
+- **Duplicados:** el plan de la fase 2 cubre id del mensaje, huella de imagen, número de operación y el cambio de estado una sola vez.
+- **Reclamos falsos de una orden:** solo se une con el mismo celular o con confirmación del código, y queda registrado.
+- **Memoria del servidor** (7,7 GB, 4,7 GB libres): un evolution-go más usa unos 60 MB; el de ws2 se apaga al final.
+- **El WhatsApp del negocio también está vinculado a la Mac** (proyecto `historial-cliente`, que bajó los chats). Ocupa un lugar de los 4 dispositivos vinculados; conviene desvincularlo antes de la fase 5.

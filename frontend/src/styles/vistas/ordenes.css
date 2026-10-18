@@ -124,3 +124,43 @@
 /* Anular desde la lista: ícono en rojo, sin relleno, para no competir con la acción principal. */
 .ord-ico.peligro { color: var(--danger); }
 .ord-ico.peligro:hover { border-color: var(--danger-border); background: var(--danger-bg); color: var(--danger); }
+
+/* ── Orden que llegó por WhatsApp (PagoWhatsApp) ──────────────────────── */
+.ord-origen-wa {
+  display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px;
+  border: 1px solid var(--success-border); background: var(--success-bg); color: var(--success);
+  font: 700 10px/1.5 var(--font); letter-spacing: .02em; vertical-align: 1px;
+}
+.ord-faltan { color: var(--warning); font-weight: 800; }
+.ord-conv {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: -2px 0 10px;
+  font-size: 12px; color: var(--text-2);
+}
+.ord-conv-ultimo { flex-basis: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ord-aviso-items {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; padding: 10px 12px;
+  border: 1.5px solid var(--warning-border); background: var(--warning-bg); border-radius: var(--radius-sm);
+}
+.ord-aviso-items > div { display: grid; gap: 2px; font-size: 12.5px; min-width: 0; }
+.ord-editar-items {
+  display: inline-flex; align-items: center; gap: 5px; margin-top: 8px; padding: 4px 0; border: 0; background: none;
+  color: var(--primary); font: 700 12.5px/1.2 var(--font); cursor: pointer;
+}
+.ord-editar-items:focus-visible { outline: none; box-shadow: var(--focus); border-radius: var(--radius-xs); }
+.ord-pagos { display: grid; gap: 8px; margin-top: 12px; font-size: 12.5px; }
+.ord-pago {
+  display: grid; grid-template-columns: 56px 1fr; gap: 10px; align-items: center; padding: 6px;
+  border: 1.5px solid var(--line); border-radius: var(--radius-sm); background: var(--panel);
+}
+.ord-pago.dup { opacity: .75; border-style: dashed; }
+.ord-pago img { width: 56px; height: 56px; object-fit: cover; border-radius: var(--radius-xs); display: block; }
+.ord-pago-pdf { width: 56px; height: 56px; display: grid; place-items: center; border-radius: var(--radius-xs); background: var(--panel-2); color: var(--muted); font-weight: 800; font-size: 11px; }
+.ord-pago > div { display: grid; gap: 1px; min-width: 0; }
+.ord-pago-dup { color: var(--warning); font-size: 11.5px; font-weight: 700; }
+.ord-editor { display: grid; gap: 8px; }
+.ord-editor-fila { display: grid; grid-template-columns: minmax(0, 1fr) 84px 110px 38px; gap: 8px; align-items: end; }
+.ord-editor-fila .field { margin: 0; }
+@media (max-width: 640px) {
+  .ord-aviso-items { flex-direction: column; align-items: stretch; }
+  .ord-editor-fila { grid-template-columns: minmax(0, 1fr) 70px 90px 38px; gap: 6px; }
+}

@@ -27,15 +27,15 @@ class ValidacionPedido
             return ['ok' => false, 'message' => "Este pedido está «{$p->estado}»."];
         }
         $items = json_decode((string) $p->items, true) ?: [];
-        if (! $items) return ['ok' => false, 'message' => 'El pedido no tiene productos.'];
+        if (! $items) return ['ok' => false, 'message' => 'La orden ' . PedidoCodigo::de($p) . ' no tiene productos: cárgalos en Órdenes de venta antes de confirmar.'];
         if (! $user) return ['ok' => false, 'message' => 'Valida el pedido desde el sistema (falta el usuario que confirma).'];
 
         self::asegurarTenant($cid);
 
         $payload = [
             'client_uuid'   => 'wa-pedido-' . $p->id, // idempotencia: reintentar no duplica
-            // Pedido de la tienda web con nota de venta: no exige caja abierta.
-            'sin_caja'      => ($p->origen ?? null) === 'web' && ! in_array($p->comprobante_tipo, ['boleta', 'factura'], true),
+            // Orden de la tienda web o de WhatsApp con nota de venta: no exige caja abierta.
+            'sin_caja'      => in_array($p->origen ?? null, ['web', 'whatsapp'], true) && ! in_array($p->comprobante_tipo, ['boleta', 'factura'], true),
             'document_type' => in_array($p->comprobante_tipo, ['boleta', 'factura'], true) ? $p->comprobante_tipo : 'nota_venta',
             'items' => array_map(fn ($it) => [
                 'product_id' => (int) $it['product_id'],
@@ -194,11 +194,22 @@ class ValidacionPedido
         }
     }
 
+    /** El administrador activo más antiguo de la empresa. */
+    public static function administrador(int $cid): ?object
+    {
+        try {
+            return \App\Models\User::where('company_id', $cid)->where('role', 'admin')
+                ->where('is_active', true)->orderBy('id')->first();
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+
     /** «ok 4» / «no 4 motivo» del titular: valida y arma la respuesta en una frase. */
     public static function porWhatsApp(int $cid, int $pedidoId, bool $aceptar, string $motivo = ''): string
     {
         $p = DB::table('wa_pedidos')->where('company_id', $cid)->where('id', $pedidoId)->first();
-        if (! $p) return "No encuentro el pedido WA-{$pedidoId}.";
+        if (! $p) return "No encuentro esa orden en el sistema.";
 
         if (! $aceptar) {
             $r = self::rechazar($cid, $p, self::usuarioDeCaja($cid), $motivo);
@@ -207,10 +218,18 @@ class ValidacionPedido
                 : $r['message'];
         }
 
+        $codigo = PedidoCodigo::de($p);
         $user = self::usuarioDeCaja($cid);
-        if (! $user) return "No hay caja abierta en el sistema: abre caja (o valida desde la pantalla Pedidos WhatsApp) y vuelve a responder *ok {$pedidoId}*.";
+        // La nota de venta de una orden web o de WhatsApp no exige caja: la
+        // firma el administrador más antiguo de la empresa.
+        $sinCaja = in_array($p->origen ?? null, ['web', 'whatsapp'], true) && ! in_array($p->comprobante_tipo, ['boleta', 'factura'], true);
+        if (! $user && $sinCaja) $user = self::administrador($cid);
+        if (! $user) return "No hay caja abierta en el sistema: abre caja (o valida desde Órdenes de venta) y vuelve a responder *ok {$codigo}*.";
 
-        $r = self::aceptar($cid, $p, $user);
+        $opts = $p->estado === 'web'
+            ? ['desde_estado' => 'web', 'metodo' => in_array($p->pago_metodo ?? null, ['plin', 'transferencia', 'efectivo'], true) ? $p->pago_metodo : 'yape']
+            : [];
+        $r = self::aceptar($cid, $p, $user, $opts);
         if (! $r['ok']) return $r['message'];
 
         $msg = "✅ Pedido *" . \App\Support\Botica\PedidoCodigo::de($p) . "* confirmado: venta registrada"

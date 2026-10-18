@@ -209,6 +209,10 @@ class VentaBot
 
             case 'pago':
                 if ($tipo === 'imagen') {
+                    // Con los pagos por WhatsApp encendidos, la captura la une
+                    // PagoWhatsApp a esta orden (con sus candados contra
+                    // duplicados) y su acuse sale de allí: aquí no se repite.
+                    if (PagoWhatsApp::activo($companyId)) return self::r([]);
                     return self::recibirCaptura($companyId, $pedido, $extra);
                 }
                 return self::r([self::textoYape($companyId, (float) $pedido->total)

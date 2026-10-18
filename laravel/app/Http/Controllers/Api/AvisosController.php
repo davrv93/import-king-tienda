@@ -803,6 +803,34 @@ class AvisosController extends Controller
                 }
             }
 
+            // ── Pago por WhatsApp unido a su orden (OV01-…) ───────────────
+            //
+            // Corre con bot o sin él. La conversación guarda la orden que el
+            // cliente nombra, y la captura del pago se une a esa orden (o crea
+            // UNA si no tiene ninguna). Aquí solo se anota; bajar y leer la
+            // captura va al final, después de las respuestas del bot. El equipo
+            // y el titular quedan fuera: su foto es una factura, no un pago.
+            $pagoWa = null;
+            if ($guardado && ! $v2Equipo
+                && class_exists(\App\Support\Botica\PagoWhatsApp::class)
+                && \App\Support\Botica\PagoWhatsApp::activo($companyId)
+                && ! $this->esTitular($companyId, $numero)) {
+                try {
+                    $nombrePerfil = trim((string) ($data['pushName'] ?? $d['pushName'] ?? ''));
+                    \App\Support\Botica\PagoWhatsApp::anotarMensaje($companyId, $numero, $texto, $tipo, $nombrePerfil);
+                    $medioPago = self::medio($data['message'] ?? []);
+                    $idPago = trim((string) ($data['key']['id'] ?? ''));
+                    if ($idPago !== '' && ($tipo === 'imagen' || ($tipo === 'documento' && str_contains($medioPago['mime'], 'pdf')))) {
+                        $pagoWa = [
+                            'instancia' => $instancia, 'wa_id' => $idPago, 'nombre' => $nombrePerfil,
+                            'mime' => $medioPago['mime'], 'tamano' => $medioPago['tamano'],
+                        ];
+                    }
+                } catch (\Throwable $e) {
+                    Log::warning('PagoWhatsApp anotar: ' . $e->getMessage());
+                }
+            }
+
             // ── 3) ¿Contesta el bot? ─────────────────────────────────────
             //
             // Si la empresa tiene bot, ÉL lleva la conversación y el aviso al
@@ -875,20 +903,33 @@ class AvisosController extends Controller
             // «no 4 motivo» al aviso del pedido. Va antes del asistente de
             // gerencia (mismo número); el trabajo pesado —venta, comprobante,
             // auto-despacho— se difiere al terminating, como la factura.
+            // Acepta el número de orden («ok OV01-000045», «ok ov1-45») y el id
+            // histórico («ok 4»). La orden se busca SOLO en esta empresa.
             $validarWa = null;
-            if ($bot === null && $factura === null && $guardado
-                && class_exists(\App\Support\Botica\VentaBot::class)
-                && \App\Support\Botica\VentaBot::activo($companyId)
-                && preg_match('/^(ok|si|sí|no)\s+(?:wa-?)?(\d{1,10})\s*(.*)$/iu', trim($texto), $mVal)) {
+            $conPagoWa = class_exists(\App\Support\Botica\PagoWhatsApp::class)
+                && \App\Support\Botica\PagoWhatsApp::activo($companyId)
+                && \App\Support\Botica\PagoWhatsApp::avisoActivo($companyId);
+            $idValidar = null;
+            if (preg_match('/^(ok|si|sí|no)\s+([a-z]{2}\s?\d{1,2}\s?[-–_.]?\s?\d{1,9})\b\s*(.*)$/iu', trim($texto), $mVal)) {
+                $ordenVal = class_exists(\App\Support\Botica\PagoWhatsApp::class)
+                    ? \App\Support\Botica\PagoWhatsApp::ordenEnTexto($companyId, $mVal[2]) : null;
+                $idValidar = $ordenVal ? (int) $ordenVal->id : null;
+            } elseif (preg_match('/^(ok|si|sí|no)\s+(?:wa-?)?(\d{1,10})\s*(.*)$/iu', trim($texto), $mVal)) {
+                $idValidar = (int) $mVal[2];
+            }
+            if ($bot === null && $factura === null && $guardado && $idValidar
+                && (($conPagoWa) || (class_exists(\App\Support\Botica\VentaBot::class) && \App\Support\Botica\VentaBot::activo($companyId)))) {
                 $dest = \App\Support\WhatsApp::destino($companyId);
                 if ($dest && preg_replace('/\D/', '', $numero) === preg_replace('/\D/', '', $dest)) {
                     $validarWa = [
-                        'id'      => (int) $mVal[2],
+                        'id'      => $idValidar,
                         'aceptar' => mb_strtolower($mVal[1])[0] !== 'n',
                         'motivo'  => trim($mVal[3]),
                     ];
+                    $codigoVal = \App\Support\Botica\PedidoCodigo::de(\Illuminate\Support\Facades\DB::table('wa_pedidos')
+                        ->where('company_id', $companyId)->where('id', $idValidar)->first()) ?: ('WA-' . $idValidar);
                     $bot = [
-                        'respuestas' => ['Validando el pedido *WA-' . $validarWa['id'] . '*… te confirmo en unos segundos. ⏳'],
+                        'respuestas' => ['Validando la orden *' . $codigoVal . '*… te confirmo en unos segundos. ⏳'],
                         'sello'      => substr(md5($numero . '|val|' . ($waId ?: microtime(true))), 0, 10),
                         'escalar'    => false,
                         'paso'       => 'validacion',
@@ -1155,6 +1196,17 @@ class AvisosController extends Controller
                     }
                 });
             }
+
+            // La captura del pago se baja y se lee AL FINAL: la IA tarda segundos
+            // y no debe retrasar las respuestas del bot registradas arriba.
+            if ($pagoWa !== null) {
+                app()->terminating(function () use ($companyId, $numero, $pagoWa) {
+                    \App\Support\Botica\PagoWhatsApp::procesarCaptura(
+                        $companyId, $numero, $pagoWa['instancia'], $pagoWa['wa_id'],
+                        $pagoWa['mime'], (int) $pagoWa['tamano'], $pagoWa['nombre']
+                    );
+                });
+            }
         } catch (\Throwable $e) {
             Log::warning('WhatsApp entrante: ' . $e->getMessage());
         }
@@ -1179,6 +1231,14 @@ class AvisosController extends Controller
      * no contesta es un webhook que devuelve 500 y hace que Evolution
      * reintente el mismo mensaje en bucle.
      */
+    /** ¿Escribe el número destino de los avisos (el titular que valida)? */
+    private function esTitular(int $companyId, string $numero): bool
+    {
+        $dest = preg_replace('/\D/', '', (string) WhatsApp::destino($companyId));
+        $n = preg_replace('/\D/', '', $numero);
+        return $dest !== '' && ($dest === $n || substr($dest, -9) === substr($n, -9));
+    }
+
     /** ¿Esta empresa tiene el bot encendido? */
     private function botActivo(int $companyId): bool
     {

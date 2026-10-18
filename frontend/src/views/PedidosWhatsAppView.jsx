@@ -9,7 +9,7 @@
 
 import '../styles/vistas/ordenes.css';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { apiFetch, asArray, Button, Field, intFmt, Modal, useDialog, useToast } from '../core/shared.jsx';
+import { apiFetch, asArray, Button, Field, intFmt, Modal, SearchableSelect, useDialog, useToast } from '../core/shared.jsx';
 import { usePermission } from '../core/permissions.js';
 import { getActiveVertical } from '../verticals/index.js';
 import { buildOrdenTicketHTML, openPrintWindow } from '../core/impresion.js';
@@ -70,6 +70,9 @@ const GRUPO_ESTADOS = {
   g_rechazado: ['rechazado', 'cancelado', 'vencido'],
 };
 const PAGO = { yape: 'Yape', plin: 'Plin', transferencia: 'Transferencia', efectivo: 'Efectivo' };
+// Etapa de prospección de la conversación de WhatsApp (PagoWhatsApp::ETAPAS).
+const ETAPA = { nuevo: 'Nuevo', interesado: 'Interesado', cotizando: 'Cotizando', orden: 'Orden creada', pago: 'Pago por confirmar', cerrada: 'Venta cerrada', perdido: 'Perdido' };
+const sinProductos = (x) => !(x?.items || []).length;
 
 function ChipEstado({ estado }) {
   const e = (ES_TIENDA() && ESTADOS_TIENDA[estado]) || ESTADOS[estado] || { label: estado, color: '#64748b' };
@@ -124,6 +127,10 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
   const [trackId, setTrackId] = useState(null);    // pedido con el panel de seguimiento abierto
   const [tracking, setTracking] = useState(null);
   const [confAbierta, setConfAbierta] = useState(false);
+  // Editor de productos de una orden por confirmar (la que llegó por WhatsApp solo con el pago).
+  const [editor, setEditor] = useState(null);       // filas [{product_id, nombre, qty, precio}]
+  const [catalogo, setCatalogo] = useState([]);
+  const [guardandoItems, setGuardandoItems] = useState(false);
   const [confGuardando, setConfGuardando] = useState(false);
 
   const cargar = useCallback(async (pagina = 1) => {
@@ -172,6 +179,7 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
   const aceptar = async () => {
     if (! waCan('wa:validar')) { aviso('Tu rol no puede aceptar pedidos (wa:validar).', 'warning'); return; }
     const p = detalle;
+    if (sinProductos(p)) { aviso('Carga los productos de la orden antes de confirmar el pago.', 'warning'); abrirEditor(); return; }
     if (p.estado === 'web') {
       const doc = String(emitir.doc || '').replace(/\D/g, '');
       if (emitir.tipo === 'factura' && doc.length !== 11) { aviso('La factura necesita el RUC del cliente (11 dígitos).', 'warning'); return; }
@@ -201,6 +209,35 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
       if (desp?.auto) setTrackId(p.id);
     } catch (e) { aviso(e.message || 'No se pudo aceptar el pedido.', 'danger'); }
     finally { setAccionando(false); }
+  };
+
+  const abrirEditor = async () => {
+    const p = detalle;
+    setEditor((p.items || []).length
+      ? p.items.map((it) => ({ product_id: it.product_id, nombre: it.nombre, qty: it.qty, precio: it.precio }))
+      : [{ product_id: null, nombre: '', qty: 1, precio: '' }]);
+    if (!catalogo.length) {
+      try { setCatalogo(asArray(await apiFetch('/products')).filter((x) => x.is_active !== false)); }
+      catch (e) { aviso(e.message || 'No se pudo cargar el catálogo.', 'danger'); }
+    }
+  };
+  const filaEditor = (i, cambios) => setEditor((f) => f.map((r, j) => (j === i ? { ...r, ...cambios } : r)));
+  const totalEditor = (editor || []).reduce((t, r) => t + (Number(r.qty) || 0) * (Number(r.precio) || 0), 0);
+  const guardarItems = async () => {
+    const filas = (editor || []).filter((r) => r.product_id && Number(r.qty) > 0);
+    if (!filas.length) { aviso('Elige al menos un producto con su cantidad.', 'warning'); return; }
+    setGuardandoItems(true);
+    try {
+      const r = await apiFetch(`/botica/wa-pedidos/${detalle.id}/items`, { method: 'POST', body: {
+        items: filas.map((f) => ({ product_id: f.product_id, qty: Number(f.qty), precio: f.precio === '' ? undefined : Number(f.precio) })),
+      } });
+      // La respuesta trae la orden sin la captura ni los pagos: se conservan los del detalle.
+      setDetalle((d) => ({ ...d, ...r, captura: d.captura, pagos: d.pagos, conversacion: d.conversacion }));
+      setEditor(null);
+      aviso(`Productos de la orden ${detalle.codigo} guardados: total ${soles(r.total)}.`, 'success');
+      cargar(page);
+    } catch (e) { aviso(e.message || 'No se pudieron guardar los productos.', 'danger'); }
+    finally { setGuardandoItems(false); }
   };
 
   const rechazar = async () => {
@@ -499,13 +536,13 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
                 <tr key={x.id} style={x.estado === 'por_validar' || (esTienda && x.estado === 'web') ? { background: 'var(--warning-bg)' } : undefined}>
                   <td>
                     <strong style={{ fontFamily: 'ui-monospace, Menlo, monospace', fontSize: 12.5, display: 'inline-flex', alignItems: 'center', gap: 8 }}>{esTienda && punto(x)}{x.codigo}</strong>
-                    <div className="muted" style={{ fontSize: 11 }}>{(x.creado_at || '').slice(0, 16).replace('T', ' ')}</div>
+                    <div className="muted" style={{ fontSize: 11 }}>{(x.creado_at || '').slice(0, 16).replace('T', ' ')}{x.origen === 'whatsapp' && <span className="ord-origen-wa" title="Llegó por WhatsApp">WhatsApp</span>}</div>
                   </td>
                   <td>
                     {x.nombre || <span className="muted">Sin nombre</span>}
                     <div className="muted" style={{ fontSize: 11, fontVariantNumeric: 'tabular-nums' }}>+{x.numero}</div>
                   </td>
-                  <td style={{ fontVariantNumeric: 'tabular-nums' }}>{intFmt((x.items || []).length)}</td>
+                  <td style={{ fontVariantNumeric: 'tabular-nums' }}>{sinProductos(x) && esPendiente(x) ? <span className="ord-faltan">Faltan</span> : intFmt((x.items || []).length)}</td>
                   <td style={{ textAlign: 'right', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{x.total != null ? soles(x.total) : '—'}</td>
                   <td>{x.modalidad === 'delivery' ? 'Delivery' : x.modalidad === 'recojo' ? 'Recojo' : <span className="muted">—</span>}</td>
                   {esTienda && <td>{PAGO[x.pago_metodo] || <span className="muted">—</span>}</td>}
@@ -525,7 +562,7 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
               <div className="ord-card-top">
                 <div>
                   <strong className="ord-mono ord-codigo">{punto(x)}{x.codigo}</strong>
-                  <span className="muted ord-fecha">{(x.creado_at || '').slice(0, 16).replace('T', ' ')}</span>
+                  <span className="muted ord-fecha">{(x.creado_at || '').slice(0, 16).replace('T', ' ')}{x.origen === 'whatsapp' && <span className="ord-origen-wa">WhatsApp</span>}</span>
                 </div>
                 <ChipEstado estado={x.estado} />
               </div>
@@ -537,7 +574,7 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
                 <div className="ord-total">{x.total != null ? soles(x.total) : '—'}</div>
               </div>
               <div className="ord-meta">
-                <span>{intFmt((x.items || []).length)} {(x.items || []).length === 1 ? 'producto' : 'productos'}</span>
+                <span>{sinProductos(x) && esPendiente(x) ? <span className="ord-faltan">Faltan productos</span> : `${intFmt((x.items || []).length)} ${(x.items || []).length === 1 ? 'producto' : 'productos'}`}</span>
                 <span>{x.modalidad === 'delivery' ? 'Delivery' : 'Recojo'}</span>
                 {esTienda && x.pago_metodo && <span>{PAGO[x.pago_metodo]}</span>}
                 <span>{comprobanteDe(x)}</span>
@@ -592,6 +629,19 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
                   </a>
                 )}
               </div>
+              {p.conversacion?.es_de_esta_orden && (
+                <div className="ord-conv">
+                  <NavIcon name="message" size={14} />
+                  <span>Conversación de WhatsApp · <b>{ETAPA[p.conversacion.etapa] || p.conversacion.etapa}</b>{p.conversacion.estado === 'humano' ? ' · la atiende una persona' : ''}</span>
+                  {p.conversacion.ultimo_texto && <span className="muted ord-conv-ultimo">«{p.conversacion.ultimo_texto}»</span>}
+                </div>
+              )}
+              {sinProductos(p) && (p.estado === 'web' || p.estado === 'por_validar') && (
+                <div className="ord-aviso-items">
+                  <div><b>Llegó solo el pago</b><span className="muted">El cliente mandó la captura por WhatsApp. Carga los productos de la conversación para poder confirmar.</span></div>
+                  <Button variant="primary" size="sm" onClick={abrirEditor}>Cargar productos</Button>
+                </div>
+              )}
 
               <table className="std-table" style={{ minWidth: 0, width: '100%', tableLayout: 'fixed' }}>
                 <thead><tr><th>Producto</th><th style={{ textAlign: 'right', width: 60 }}>Cant.</th><th style={{ textAlign: 'right', width: 110 }}>Subtotal</th></tr></thead>
@@ -609,6 +659,9 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
                   </tr>
                 </tbody>
               </table>
+              {!sinProductos(p) && !p.sale_id && (p.estado === 'web' || p.estado === 'por_validar') && waCan('wa:validar') && (
+                <button type="button" className="ord-editar-items" onClick={abrirEditor}><NavIcon name="pencil" size={13} /> Editar productos</button>
+              )}
               {(p.no_encontrados || []).length > 0 && (
                 <p className="muted" style={{ fontSize: 11.5, marginTop: 6 }}>El cliente también pidió (sin match en el catálogo): {p.no_encontrados.join(' · ')}</p>
               )}
@@ -703,7 +756,60 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
                   <div className="muted" style={{ marginTop: 4 }}>La lectura es automática: confirma contra tu app de Yape antes de aceptar.</div>
                 </div>
               )}
+              {(p.pagos || []).filter((g) => !g.principal).length > 0 && (
+                <div className="ord-pagos">
+                  <strong>Más capturas por WhatsApp</strong>
+                  {(p.pagos || []).filter((g) => !g.principal).map((g) => (
+                    <div key={g.id} className={`ord-pago${g.duplicado ? ' dup' : ''}`}>
+                      {g.archivo && !g.archivo.startsWith('data:application/pdf')
+                        ? <a href={g.archivo} target="_blank" rel="noreferrer" title="Abrir en grande"><img src={g.archivo} alt="Captura" /></a>
+                        : <span className="ord-pago-pdf">{g.archivo ? 'PDF' : '—'}</span>}
+                      <div>
+                        <b>{g.monto != null ? soles(g.monto) : g.es_pago === false ? 'No parece un pago' : 'Sin monto legible'}</b>
+                        {g.operacion && <span className="muted">Operación {g.operacion}</span>}
+                        <span className="muted">{(g.recibido_at || '').slice(0, 16).replace('T', ' ')}</span>
+                        {g.duplicado && <span className="ord-pago-dup">Misma operación que otra captura: no suma</span>}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
+          </div>
+        )}
+      </Modal>
+
+      {/* ── Productos de la orden ── */}
+      <Modal open={!!editor} width="lg" title={`Productos de la orden ${p?.codigo || ''}`} onClose={guardandoItems ? undefined : () => setEditor(null)}
+        footer={(
+          <div className="ord-pie">
+            <Button onClick={() => setEditor(null)} disabled={guardandoItems}>Cerrar</Button>
+            <Button variant="primary" onClick={guardarItems} disabled={guardandoItems}>{guardandoItems ? 'Guardando…' : `Guardar · ${soles(totalEditor)}`}</Button>
+          </div>
+        )}>
+        {editor && (
+          <div className="ord-editor">
+            {p?.yape_monto != null && <p className="muted" style={{ margin: 0 }}>La captura dice {soles(p.yape_monto)}. El precio sale de la ficha; cámbialo si en el chat se pactó otro.</p>}
+            {editor.map((r, i) => (
+              <div key={i} className="ord-editor-fila">
+                <Field label={i === 0 ? 'Perfume' : undefined}>
+                  <SearchableSelect value={r.product_id} options={catalogo} placeholder="Busca el perfume…"
+                    getMeta={(x) => `${soles(x.price)} · stock ${intFmt(x.stock)}`}
+                    onChange={(v, x) => filaEditor(i, { product_id: x?.id ?? (v || null), nombre: x?.name || '', precio: x ? Number(x.price) : r.precio })} />
+                </Field>
+                <Field label={i === 0 ? 'Cant.' : undefined}>
+                  <input type="number" min="1" max="9999" inputMode="numeric" value={r.qty} onChange={(e) => filaEditor(i, { qty: e.target.value })} />
+                </Field>
+                <Field label={i === 0 ? 'Precio S/' : undefined}>
+                  <input type="number" min="0" step="0.01" inputMode="decimal" value={r.precio} onChange={(e) => filaEditor(i, { precio: e.target.value })} />
+                </Field>
+                <button type="button" className="ord-ico peligro" title="Quitar" aria-label="Quitar este producto"
+                  onClick={() => setEditor((f) => (f.length > 1 ? f.filter((_, j) => j !== i) : [{ product_id: null, nombre: '', qty: 1, precio: '' }]))}>
+                  <NavIcon name="trash" size={16} />
+                </button>
+              </div>
+            ))}
+            <button type="button" className="ord-editar-items" onClick={() => setEditor((f) => [...f, { product_id: null, nombre: '', qty: 1, precio: '' }])}>+ Otro perfume</button>
           </div>
         )}
       </Modal>
