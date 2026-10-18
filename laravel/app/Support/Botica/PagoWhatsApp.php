@@ -117,7 +117,12 @@ class PagoWhatsApp
         }
 
         $pedido = $texto !== '' ? self::ordenEnTexto($cid, $texto) : null;
-        if ($pedido) self::vincular($cid, $n, $pedido);
+        if ($pedido) {
+            self::vincular($cid, $n, $pedido);
+        } elseif ($texto !== '' && ($etapa = Prospectos::etapaPorTexto($texto)) !== null) {
+            // Sin IA todavía: palabras de precio → cotizando; de catálogo → interesado.
+            self::avanzar($cid, $n, $etapa);
+        }
         return $pedido;
     }
 

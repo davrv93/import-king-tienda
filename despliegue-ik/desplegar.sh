@@ -7,6 +7,7 @@
 #   despliegue-ik/desplegar.sh tienda        # build de la tienda en la Mac + copia a /var/www/ik-tienda/web
 #   despliegue-ik/desplegar.sh dominio       # sitio nginx de import-king.org (+ mapa del motor Go) + redirecciones en jmd-learn
 #   despliegue-ik/desplegar.sh go            # imagen del backend Go (amd64) + arrancar SOLO ik_backend_go
+#   despliegue-ik/desplegar.sh whatsapp      # evolution-go del sistema (ik_evogo) + secretos + recrear ik_backend; NO envía nada
 #   despliegue-ik/desplegar.sh todo          # back + sistema + tienda
 #
 # El servidor no compila JS. Los secretos viven solo en ~/import-king/.env (600).
@@ -288,12 +289,41 @@ echo "backend Go no responde: se para (nginx sigue en PHP)"; sudo docker stop ik
 REMOTO
 }
 
+# WhatsApp del sistema (fase 1 del bot, docs/PLAN_TRABAJO_BOT_WHATSAPP.md): secretos en .env
+# si faltan (sin imprimirlos), bases de evolution-go, arranque de ik_evogo y recreación de
+# ik_backend para que lea las variables nuevas (corta unos segundos). El canal de la empresa
+# queda como estaba (apagado): el sistema recibe y no envía nada hasta encenderlo en pantalla.
+whatsapp() {
+  subir_config
+  "${SSH[@]}" bash -s <<'REMOTO'
+set -euo pipefail
+cd ~/import-king
+sudo docker image inspect importking/evogo:latest >/dev/null 2>&1 || { echo "falta la imagen importking/evogo:latest"; exit 1; }
+for k in EVOGO_KEY EVOGO_TOKEN_SECRET WHATSAPP_WEBHOOK_TOKEN; do
+  grep -q "^$k=" .env || echo "$k=$(openssl rand -hex 24)" >> .env
+done
+# La clave de Postgres va dentro de una URL: con @ : / ? # % se rompería sin avisar.
+if grep -E '^POSTGRES_PASSWORD=.*[@:/?#%]' .env >/dev/null; then echo "POSTGRES_PASSWORD rompe la URL de evolution-go"; exit 1; fi
+U=$(grep '^POSTGRES_USER=' .env | cut -d= -f2-)
+for db in evogo_auth evogo_users; do
+  sudo docker exec ik_tienda_postgres psql -U "$U" -d postgres -tAc "select 1 from pg_database where datname='$db'" | grep -q 1 \
+    || sudo docker exec ik_tienda_postgres createdb -U "$U" "$db"
+done
+sudo docker compose -p import-king up -d --no-deps ik_evogo 2>&1 | tail -1
+sudo docker compose -p import-king up -d --no-deps --force-recreate ik_backend 2>&1 | tail -1
+sleep 5
+sudo docker exec -u www-data ik_tienda_backend php artisan config:clear >/dev/null
+sudo docker exec -u www-data ik_tienda_backend php -r 'require "vendor/autoload.php"; $a=require "bootstrap/app.php"; $a->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap(); echo "servidor: ", App\Support\WhatsApp::configuradoGo() ? "sí" : "no", " · webhook: ", App\Support\WhatsApp::webhookUrl() !== null ? "sí" : "no", " · canal: ", App\Support\WhatsApp::config((int) Illuminate\Support\Facades\DB::table("companies")->where("slug", "import-king")->value("id"))["enabled"] ? "ENCENDIDO" : "apagado", "\n";'
+REMOTO
+}
+
 case "$MODO" in
   primera-vez) primera_vez ;;
   sembrar) sembrar ;;
   nginx) nginx_bloque ;;
   dominio) dominio ;;
   go) go_backend ;;
+  whatsapp) whatsapp ;;
   back) back ;;
   sistema) sistema ;;
   tienda) tienda ;;

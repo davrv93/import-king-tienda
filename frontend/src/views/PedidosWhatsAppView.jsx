@@ -101,8 +101,11 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
   const filtros = esTienda ? FILTROS_TIENDA : FILTROS;
   const [filtro, setFiltro] = useState(esTienda ? '' : 'por_validar');
   // Buscador: lo que se escribe y lo que de verdad se consulta (con pausa de 300 ms).
-  const [busca, setBusca] = useState('');
-  const [buscaQ, setBuscaQ] = useState('');
+  // El chat de WhatsApp abre esta pantalla con la orden ya buscada (Tienda → WhatsApp).
+  const [busca, setBusca] = useState(() => {
+    try { const v = sessionStorage.getItem('ordenes:buscar') || ''; sessionStorage.removeItem('ordenes:buscar'); return v; } catch { return ''; }
+  });
+  const [buscaQ, setBuscaQ] = useState(busca);
   useEffect(() => { const t = setTimeout(() => setBuscaQ(busca.trim()), 300); return () => clearTimeout(t); }, [busca]);
   const [items, setItems] = useState([]);
   const [total, setTotal] = useState(0);

@@ -12,6 +12,31 @@ Los cuatro pedidos del dueño, en orden de importancia:
 
 ---
 
+## 0. Avance (domingo 18/10, solo en local; nada en producción)
+
+| Fase | Estado |
+|---|---|
+| 1 · QR en el sistema | **Hecha en local.** evolution-go propio del sistema (`ik_tienda_evogo`), pantalla Tienda → WhatsApp → Conectar. El canal queda apagado: recibe y no envía. Para producción, `desplegar.sh whatsapp` (sin ejecutar). |
+| 2 · Pago → orden sin duplicar | **Hecha en local.** `PagoWhatsApp` + migración `2026_10_19_000100`. 34 casos + 3 capturas simultáneas en verde (`laravel/tests/manual/`). Órdenes muestra la insignia WhatsApp, «Llegó solo el pago», el editor de productos y las otras capturas. |
+| 3 · Tomar conversación y etapas | **Hecha en local.** Tablero por etapa (arrastrar para mover), chat con Tomar / Devolver / Responder, filtro «Con asesor». Si el vendedor escribe desde el celular, la conversación pasa sola a una persona por 2 h. |
+| 4 · Bot con el modelo de venta | Pendiente. |
+| 5 · Piloto y cambio de canal | Pendiente. |
+
+Interruptores (por empresa, en Ajustes de la pantalla):
+
+| Interruptor | Clave | Arranca |
+|---|---|---|
+| El sistema puede enviar mensajes | `whatsapp.c{id}.enabled` | **apagado** |
+| Unir el voucher a su orden | `pago_wa.c{id}.enabled` | encendido (no envía nada) |
+| Responder «recibí tu pago» | `pago_wa.c{id}.acuse` | apagado |
+| Avisar al validador | `pago_wa.c{id}.avisar` | apagado |
+
+**Ojo al encender el canal:** al confirmar una orden en Órdenes, el sistema le manda al cliente «pago confirmado» y su nota de venta en PDF. Al anularla, le avisa el motivo. Es el comportamiento de siempre, que hoy no se nota porque el canal está apagado.
+
+Las etapas «Interesado» y «Cotizando» se detectan por palabras: precio y cantidades dan «Cotizando»; catálogo y stock dan «Interesado». En la fase 4 las detecta el bot. «Con asesor» no es una columna: es un filtro, porque una conversación tomada sigue en su etapa.
+
+---
+
 ## 1. Punto de partida (revisado en el código el 18/10)
 
 | Pieza | Sistema (`import-king-tienda`) | Bot ws2 (`~/Documents/importking-bot`) |

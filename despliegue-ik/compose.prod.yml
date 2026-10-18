@@ -84,8 +84,15 @@ services:
       MAIL_MAILER: log
       EVOLUTION_URL: ""
       EVOLUTION_API_KEY: ""
-      EVOLUTION_GO_URL: ""
-      EVOLUTION_GO_API_KEY: ""
+      # WhatsApp del sistema (docs/PLAN_TRABAJO_BOT_WHATSAPP.md, fase 1): el
+      # ik_evogo de abajo. Sin EVOGO_KEY en .env sigue «sin servidor» (apagado).
+      EVOLUTION_GO_URL: http://ik_evogo:8080
+      EVOLUTION_GO_API_KEY: ${EVOGO_KEY:-}
+      EVOLUTION_GO_TOKEN_SECRET: ${EVOGO_TOKEN_SECRET:-}
+      EVOLUTION_GO_INSTANCIAS: "*"
+      WHATSAPP_WEBHOOK_TOKEN: ${WHATSAPP_WEBHOOK_TOKEN:-}
+      # El webhook va por la red interna, no por nginx: no depende del dominio ni del certificado.
+      WHATSAPP_WEBHOOK_BASE: http://ik_backend:8000
       QA_RUNNER_ENABLED: "false"
       FILESYSTEM_DRIVER: s3
       AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY:-}
@@ -103,6 +110,32 @@ services:
       - ./laravel:/var/www/html
       - storage_app:/var/www/html/storage/app
     mem_limit: 1g
+    networks: [ik]
+
+  # WhatsApp del sistema: evolution-go PROPIO, aparte del ik-evogo de ws2 (que
+  # tiene webhook global a su bot: compartirlo haría que dos bots oyeran el mismo
+  # número). Sin puertos: solo lo ve ik_backend. Bases evogo_auth/evogo_users en
+  # ik_postgres (crearlas antes del primer arranque, ver desplegar.sh whatsapp).
+  # WEBHOOK_FILES=false: el backend baja la foto cuando la necesita.
+  ik_evogo:
+    image: importking/evogo:latest
+    container_name: ik_tienda_evogo
+    restart: unless-stopped
+    depends_on: [ik_postgres]
+    environment:
+      SERVER_PORT: "8080"
+      GLOBAL_API_KEY: ${EVOGO_KEY:-}
+      POSTGRES_AUTH_DB: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@ik_postgres:5432/evogo_auth?sslmode=disable
+      POSTGRES_USERS_DB: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@ik_postgres:5432/evogo_users?sslmode=disable
+      DATABASE_SAVE_MESSAGES: "false"
+      CONNECT_ON_STARTUP: "true"
+      WEBHOOK_FILES: "false"
+      EVOLUTION_OPERATOR_EMAIL: ${EVOLUTION_OPERATOR_EMAIL:-}
+      CLIENT_NAME: ImportKingSistema
+      LOGTYPE: console
+    volumes:
+      - evogo_data:/app/dbdata
+    mem_limit: 128m
     networks: [ik]
 
   # Backend Go (fase 1, solo lecturas; docs/BACKEND_GO.md). nginx manda aquí la lista blanca de
@@ -167,6 +200,7 @@ volumes:
   storage_app:
   garage_meta:
   garage_data:
+  evogo_data:
 
 networks:
   ik:

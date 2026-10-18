@@ -1801,6 +1801,19 @@ Route::middleware(['oauth', 'tenant'])->group(function () {
     Route::get('/botica/wa-pedidos/{id}',           'Api\WaPedidoController@show');
     Route::post('/botica/wa-pedidos/{id}/validar',  'Api\WaPedidoController@validar')->middleware('puede:wa:validar');
     Route::post('/botica/wa-pedidos/{id}/items',    'Api\WaPedidoController@items')->middleware('puede:wa:validar');
+    // Tienda → WhatsApp (Import King): estado del canal, prospectos por etapa y
+    // conversaciones que se toman. El QR lo sirve /avisos/vinculacion.
+    Route::prefix('botica/whatsapp')->middleware('role:admin')->group(function () {
+        Route::get('/estado',                                'Api\WhatsAppVentasController@estado');
+        Route::put('/ajustes',                               'Api\WhatsAppVentasController@ajustes');
+        Route::get('/prospectos',                            'Api\WhatsAppVentasController@prospectos');
+        Route::get('/prospectos/{numero}',                   'Api\WhatsAppVentasController@detalle')->where('numero', '[0-9]+');
+        Route::put('/prospectos/{numero}/etapa',             'Api\WhatsAppVentasController@etapa')->where('numero', '[0-9]+');
+        Route::post('/prospectos/{numero}/tomar',            'Api\WhatsAppVentasController@tomar')->where('numero', '[0-9]+');
+        Route::post('/prospectos/{numero}/devolver',         'Api\WhatsAppVentasController@devolver')->where('numero', '[0-9]+');
+        Route::post('/prospectos/{numero}/responder',        'Api\WhatsAppVentasController@responder')->where('numero', '[0-9]+');
+        Route::get('/adjunto/{id}',                          'Api\WhatsAppVentasController@adjunto')->where('id', '[0-9]+');
+    });
     Route::delete('/botica/wa-pedidos/{id}',        'Api\WaPedidoController@eliminar')->middleware('puede:wa:validar');
     Route::post('/botica/wa-pedidos/{id}/anular',   'Api\WaPedidoController@anular')->middleware('puede:wa:rechazar');
     Route::post('/botica/wa-pedidos/{id}/archivar', 'Api\WaPedidoController@archivar')->middleware('puede:wa:validar');

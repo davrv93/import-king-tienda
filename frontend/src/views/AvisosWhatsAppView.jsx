@@ -697,7 +697,10 @@ function InterruptorMotor({ motor, hayGo, vinculada, numero, dialog, toast, onCa
  * dentro, React lo desmontaría en cada render del padre y se perderían el QR y
  * el foco del campo justo mientras se usan.
  * ══════════════════════════════════════════════════════════════════════════ */
-function VinculacionWhatsApp({ dialog, toast, onCambio, compacto = false }) {
+// `negocio` y `uso` dejan que otro rubro lo diga con sus palabras: la perfumería
+// vincula «el WhatsApp de esta tienda» y por él salen «mensajes», no avisos.
+// `conMotor` en false oculta la elección de servidor: donde solo hay uno, elegir no tiene sentido.
+function VinculacionWhatsApp({ dialog, toast, onCambio, compacto = false, negocio = 'botica', uso = 'avisos', conMotor = true }) {
   const [datos, setDatos] = useState(null);       // respuesta de /avisos/vinculacion
   const [cargando, setCargando] = useState(true);
   const [iniciado, setIniciado] = useState(false); // hay una conexión en curso que sondear
@@ -905,7 +908,7 @@ function VinculacionWhatsApp({ dialog, toast, onCambio, compacto = false }) {
    */
   const conectar = async ({ conNumero = true } = {}) => {
     if (conNumero && limpio.length < 9) {
-      setFaltaNumero('Escribe el celular de la botica: los 9 dígitos que empiezan en 9, o con el 51 delante.');
+      setFaltaNumero(`Escribe el celular de la ${negocio}: los 9 dígitos que empiezan en 9, o con el 51 delante.`);
       numeroRef.current?.focus();
       return;
     }
@@ -923,7 +926,7 @@ function VinculacionWhatsApp({ dialog, toast, onCambio, compacto = false }) {
         if (pide(err, 'requiere_numero', RE_PIDE_NUMERO)) {
           // Falta un dato, no se ha roto nada: el campo se enseña en ámbar y
           // con el foco puesto. En rojo, el boticario cierra la pantalla.
-          setFaltaNumero(err.message || 'Escribe el celular de la botica antes de conectar.');
+          setFaltaNumero(err.message || `Escribe el celular de la ${negocio} antes de conectar.`);
           numeroRef.current?.focus();
           return;
         }
@@ -932,9 +935,9 @@ function VinculacionWhatsApp({ dialog, toast, onCambio, compacto = false }) {
         // código de ocho caracteres, y hay que avisar porque invalida cualquier
         // QR que ya estuviera puesto.
         const ok = await dialog.confirm({
-          title: 'Rehacer la conexión de esta botica',
+          title: `Rehacer la conexión de esta ${negocio}`,
           text: 'WhatsApp solo entrega el código de ocho caracteres cuando la conexión se crea junto al '
-            + 'número, así que hay que rehacer la de esta botica.\n\n'
+            + `número, así que hay que rehacer la de esta ${negocio}.\n\n`
             + 'No hay ningún teléfono vinculado ahora mismo, de modo que no se pierde ningún mensaje; lo '
             + 'que sí deja de servir es cualquier código QR que tengas ya en pantalla.',
           confirmText: 'Rehacer y continuar',
@@ -979,7 +982,7 @@ function VinculacionWhatsApp({ dialog, toast, onCambio, compacto = false }) {
     const ok = await dialog.confirm({
       title: 'Cambiar de número',
       text: `Se cerrará la sesión de WhatsApp${datos?.numero ? ` del ${datos.numero}` : ''}. `
-        + 'Esta botica dejará de enviar avisos hasta que vincules otro teléfono, y para volver a este '
+        + `Esta ${negocio} dejará de enviar ${uso} hasta que vincules otro teléfono, y para volver a este `
         + 'número habría que vincularlo de nuevo desde cero.',
       confirmText: 'Sí, desvincular',
       danger: true,
@@ -995,7 +998,7 @@ function VinculacionWhatsApp({ dialog, toast, onCambio, compacto = false }) {
       });
       setDatos(res || null);
       olvidarConexion();
-      toastRef.current?.('Teléfono desvinculado. Vincula otro para volver a enviar avisos.', 'success');
+      toastRef.current?.(`Teléfono desvinculado. Vincula otro para volver a enviar ${uso}.`, 'success');
       cambioRef.current?.();
     } catch (err) {
       setError(err.message || 'No se pudo desvincular.');
@@ -1010,17 +1013,17 @@ function VinculacionWhatsApp({ dialog, toast, onCambio, compacto = false }) {
         /* La v2 ya dice dónde está (Ajustes › Teléfono): basta el título en una línea. */
         <header className="wav-card-hd">
           <div className="wav-card-hd-txt">
-            <b id="wav-vinc-h">El WhatsApp de esta botica</b>
-            <span>El número desde el que salen tus avisos. Solo lo usa esta botica.</span>
+            <b id="wav-vinc-h">El WhatsApp de esta {negocio}</b>
+            <span>El número desde el que salen tus {uso}. Solo lo usa esta {negocio}.</span>
           </div>
         </header>
       ) : (
         <header className="wav-card-hd">
           {IcoTelefono}
           <div className="wav-card-hd-txt">
-            <b id="wav-vinc-h">El WhatsApp de esta botica</b>
+            <b id="wav-vinc-h">El WhatsApp de esta {negocio}</b>
             <span>
-              El número desde el que salen tus avisos. Es solo tuyo: ninguna otra botica del sistema
+              El número desde el que salen tus {uso}. Es solo tuyo: ninguna otra {negocio} del sistema
               escribe desde él.
             </span>
           </div>
@@ -1039,7 +1042,7 @@ function VinculacionWhatsApp({ dialog, toast, onCambio, compacto = false }) {
 
         {/* El motor va PRIMERO: es lo que decide contra qué servidor se vincula
             el teléfono de abajo, y cambiarlo rehace esa vinculación. */}
-        {!cargando && !sinServidor && (
+        {conMotor && !cargando && !sinServidor && (
           <InterruptorMotor
             motor={datos?.motor}
             hayGo={!!datos?.motor_go}
@@ -1080,7 +1083,7 @@ function VinculacionWhatsApp({ dialog, toast, onCambio, compacto = false }) {
             </p>
             <p className="wav-vinc-p">
               El servidor <b>{nombreServidor}</b> no contesta, así que ahora no se puede saber si el teléfono sigue
-              vinculado ni enviar avisos. No hace falta volver a vincular: en cuanto el servidor vuelva, todo sigue
+              vinculado ni enviar {uso}. No hace falta volver a vincular: en cuanto el servidor vuelva, todo sigue
               como estaba. Si esta instalación tiene el otro servidor, puedes cambiarlo arriba; si no, escríbele a soporte.
             </p>
             <div>
@@ -1109,7 +1112,7 @@ function VinculacionWhatsApp({ dialog, toast, onCambio, compacto = false }) {
             <Explica compacto={compacto} corto="Mantén este teléfono encendido y con internet.">
               Este teléfono está vinculado y es el que envía. Mantenlo encendido y con internet:
               WhatsApp usa el aparato para enviar, y si se apaga durante días la sesión se cae sola.
-              {' '}Cambiar de número cierra esta sesión y deja la botica sin avisos hasta vincular otra.
+              {' '}Cambiar de número cierra esta sesión y deja la {negocio} sin {uso} hasta vincular otra.
             </Explica>
           </>
         ) : (
@@ -1131,10 +1134,10 @@ function VinculacionWhatsApp({ dialog, toast, onCambio, compacto = false }) {
                  había que rehacerla, y rehacerla corta la sesión. Ahora se
                  pregunta primero y se crea una sola vez, bien. */
               <div className="wav-paso">
-                <h4>Primero, el celular de la botica</h4>
+                <h4>Primero, el celular de la {negocio}</h4>
 
                 <div className="wav-f">
-                  <label htmlFor="wav-vinc-num">CELULAR DE LA BOTICA</label>
+                  <label htmlFor="wav-vinc-num">CELULAR DE LA {negocio.toUpperCase()}</label>
                   <input
                     id="wav-vinc-num"
                     ref={numeroRef}
@@ -1156,8 +1159,8 @@ function VinculacionWhatsApp({ dialog, toast, onCambio, compacto = false }) {
                   corto="Se pide antes de conectar para que WhatsApp entregue también el código escrito.">
                   Se pide ahora y no después por un motivo concreto: WhatsApp solo entrega el código
                   de ocho caracteres cuando la conexión se crea junto al número. Añadirlo más tarde
-                  obliga a rehacer la conexión, y rehacerla corta la sesión y deja la botica sin
-                  avisos hasta volver a vincular.
+                  obliga a rehacer la conexión, y rehacerla corta la sesión y deja la {negocio} sin {uso}
+                  hasta volver a vincular.
                 </Explica>
 
                 {/* Que falte el celular no es una avería: va en ámbar, con la
@@ -1210,7 +1213,7 @@ function VinculacionWhatsApp({ dialog, toast, onCambio, compacto = false }) {
                     <img
                       className="wav-qr"
                       src={qr}
-                      alt="Código QR para vincular el WhatsApp de la botica. Si no puedes escanearlo, usa el código de ocho caracteres."
+                      alt={`Código QR para vincular el WhatsApp de la ${negocio}. Si no puedes escanearlo, usa el código de ocho caracteres.`}
                     />
                   ) : (
                     <div className="wav-qr-hueco">
@@ -1294,7 +1297,7 @@ function VinculacionWhatsApp({ dialog, toast, onCambio, compacto = false }) {
                       corto="Esta conexión no tiene número asociado: usa el QR.">
                       Esta conexión no tiene ningún número asociado, así que WhatsApp no entrega
                       código para ella: solo queda el QR de al lado. Para conseguirlo, pulsa
-                      «Cambiar el número», escribe el celular de la botica y vuelve a conectar; la
+                      «Cambiar el número», escribe el celular de la {negocio} y vuelve a conectar; la
                       conexión se rehace con el número y entonces sí aparece aquí.
                     </Explica>
                   )}
@@ -1317,8 +1320,8 @@ function VinculacionWhatsApp({ dialog, toast, onCambio, compacto = false }) {
         {!cargando && !sinServidor && datos?.instancia && (
           <Explica compacto={compacto} style={{ color: 'var(--muted)' }}
             corto={<>Conexión en el servidor de mensajería: <b>{datos.instancia}</b>.</>}>
-            Conexión de esta botica en el servidor de mensajería: <b>{datos.instancia}</b>. La elige
-            el sistema a partir del identificador del negocio, para que dos boticas con el mismo
+            Conexión de esta {negocio} en el servidor de mensajería: <b>{datos.instancia}</b>. La elige
+            el sistema a partir del identificador del negocio, para que dos {negocio}s con el mismo
             nombre no compartan sesión.
           </Explica>
         )}

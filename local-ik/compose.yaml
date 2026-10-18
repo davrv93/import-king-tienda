@@ -64,6 +64,14 @@ services:
       # Lectura de vouchers con IA (LectorVoucher): clave de Botica Lima, solo en .env.
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: gemini-3.1-flash-lite
+      # WhatsApp del sistema (docs/PLAN_TRABAJO_BOT_WHATSAPP.md, fase 1): el
+      # evolution-go de abajo. «*» = todas las instancias van al motor Go.
+      EVOLUTION_GO_URL: http://evogo:8080
+      EVOLUTION_GO_API_KEY: ${EVOGO_KEY:-}
+      EVOLUTION_GO_TOKEN_SECRET: ${EVOGO_TOKEN_SECRET:-}
+      EVOLUTION_GO_INSTANCIAS: "*"
+      WHATSAPP_WEBHOOK_TOKEN: ${WHATSAPP_WEBHOOK_TOKEN:-}
+      WHATSAPP_WEBHOOK_BASE: http://backend:8000
     volumes: ["../laravel:/var/www/html"]
     depends_on:
       postgres: {condition: service_healthy}
@@ -105,7 +113,35 @@ services:
     depends_on:
       postgres: {condition: service_healthy}
 
+  # WhatsApp del sistema: evolution-go PROPIO, aparte del de ws2 (que tiene su
+  # webhook global apuntando a su bot: compartirlo haría que los dos bots oyeran
+  # el mismo número). Sin puertos al host: solo lo ve el backend.
+  # WEBHOOK_FILES en false: el backend baja la foto cuando la necesita (con el
+  # base64 dentro, el mensaje crudo no cabe en el buzón y no se podría bajar).
+  # Crear las bases la primera vez:
+  #   docker exec ik_tienda_postgres createdb -U pjgfact evogo_auth
+  #   docker exec ik_tienda_postgres createdb -U pjgfact evogo_users
+  evogo:
+    image: importking-evogo:local
+    container_name: ik_tienda_evogo
+    environment:
+      SERVER_PORT: "8080"
+      GLOBAL_API_KEY: ${EVOGO_KEY:-}
+      POSTGRES_AUTH_DB: postgres://pjgfact:${POSTGRES_PASSWORD}@postgres:5432/evogo_auth?sslmode=disable
+      POSTGRES_USERS_DB: postgres://pjgfact:${POSTGRES_PASSWORD}@postgres:5432/evogo_users?sslmode=disable
+      DATABASE_SAVE_MESSAGES: "false"
+      CONNECT_ON_STARTUP: "true"
+      WEBHOOK_FILES: "false"
+      EVOLUTION_OPERATOR_EMAIL: ${EVOLUTION_OPERATOR_EMAIL:-}
+      CLIENT_NAME: ImportKingSistema
+      LOGTYPE: console
+    volumes: [ik_tienda_evogo:/app/dbdata]
+    mem_limit: 128m
+    depends_on:
+      postgres: {condition: service_healthy}
+
 volumes:
+  ik_tienda_evogo:
   ik_tienda_pg:
   ik_tienda_garage_meta:
   ik_tienda_garage_data:

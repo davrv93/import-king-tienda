@@ -89,7 +89,7 @@ const POR_ID = {
   pos: 'cart', cash: 'wallet', agent_services_farmacia: 'qr', agent_services_celular: 'phone', recargas: 'phone',
   sales_goals: 'target', sales: 'barChart', sales_items: 'list', sales_by_brand: 'tag', sales_forecast: 'barChart', creditos_hub: 'creditCard', fiado: 'creditCard',
   cotizaciones: 'fileText', ventas_pendientes: 'hourglass', sales_delivery: 'bike', sales_orders: 'clipboard',
-  wa_pedidos: 'message', avisos_whatsapp: 'message', agenda_servicios: 'calendar', vitrina_web: 'store',
+  wa_pedidos: 'message', wa_ventas: 'message', avisos_whatsapp: 'message', agenda_servicios: 'calendar', vitrina_web: 'store',
   encarte_digital: 'tag', ofertas: 'tag', combos: 'gift',
   reclamaciones: 'bookOpen', digemid: 'alert', digemid_retiros: 'undo', compliance: 'shield', accesos_roles: 'lock',
   purchases: 'truck', purchase_orders: 'clipboard', purchase_receipts: 'checkSquare', purchase_reorder: 'refresh',

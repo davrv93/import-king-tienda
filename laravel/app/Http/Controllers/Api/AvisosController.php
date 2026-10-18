@@ -737,8 +737,13 @@ class AvisosController extends Controller
                 }
             }
 
-            // Solo interesan los mensajes de OTROS: los propios rebotarían.
-            if (! empty($data['key']['fromMe'])) return response()->json(['ok' => true]);
+            // Solo interesan los mensajes de OTROS: los propios rebotarían. Uno
+            // propio que no salió del sistema lo escribió el vendedor desde el
+            // celular: esa conversación pasa a una persona y el bot se calla.
+            if (! empty($data['key']['fromMe'])) {
+                $this->vendedorEscribio($d, $data);
+                return response()->json(['ok' => true]);
+            }
 
             $jid = (string) ($data['key']['remoteJid'] ?? '');
             $numero = preg_replace('/\D/', '', explode('@', $jid)[0] ?? '');
@@ -968,6 +973,10 @@ class AvisosController extends Controller
                 && \App\Support\Innomax\Bot::atencionHumana($companyId, $numero);
             // Avisos v2: la conversación la tomó una persona desde la bandeja.
             if (! $modoHumano && $v2Tomada) $modoHumano = true;
+            // Tienda → WhatsApp (Import King): la tomó una persona, o el
+            // vendedor le escribió desde el celular.
+            if (! $modoHumano && $guardado && class_exists(\App\Support\Botica\Prospectos::class)
+                && \App\Support\Botica\Prospectos::tomada($companyId, $numero)) $modoHumano = true;
 
             // Repartidor en ruta: sus ubicaciones (fijas o en vivo) alimentan
             // el tracking del pedido y «entregado» lo cierra. Va antes del bot
@@ -1231,6 +1240,36 @@ class AvisosController extends Controller
      * no contesta es un webhook que devuelve 500 y hace que Evolution
      * reintente el mismo mensaje en bucle.
      */
+    /**
+     * El vendedor escribió desde el celular del negocio. Lo que manda el propio
+     * sistema (bot, avisos, respuestas) también llega como «propio»: se
+     * reconoce porque está en la cola de los últimos minutos con el mismo
+     * texto. Solo cuenta para clientes que ya escribieron (con conversación).
+     */
+    private function vendedorEscribio(array $d, array $data): void
+    {
+        try {
+            if (! class_exists(\App\Support\Botica\Prospectos::class) || ! \App\Support\Botica\Prospectos::disponible()) return;
+            $jid = (string) ($data['key']['remoteJid'] ?? '');
+            if ($jid === '' || str_contains($jid, '@g.us') || str_contains($jid, 'status@')) return;
+            $numero = preg_replace('/\D/', '', explode('@', $jid)[0] ?? '');
+            $cid = WhatsApp::empresaDeInstancia(trim((string) ($d['instance'] ?? $d['instanceName'] ?? '')));
+            if ($numero === '' || ! $cid) return;
+            if (! DB::table('whatsapp_conversaciones')->where('company_id', $cid)->where('numero', $numero)->exists()) return;
+
+            [$texto] = self::contenido(is_array($data['message'] ?? null) ? $data['message'] : []);
+            $delSistema = Schema::hasTable('whatsapp_queue') && DB::table('whatsapp_queue')->where('company_id', $cid)
+                ->whereIn('numero', [$numero, substr($numero, -9)])
+                ->where('created_at', '>=', now()->subMinutes(15))
+                ->when($texto !== '', fn ($q) => $q->where('texto', $texto))
+                ->exists();
+            if ($delSistema) return;
+            \App\Support\Botica\Prospectos::tomar($cid, $numero, null);
+        } catch (\Throwable $e) {
+            Log::warning('Entrante propio: ' . $e->getMessage());
+        }
+    }
+
     /** ¿Escribe el número destino de los avisos (el titular que valida)? */
     private function esTitular(int $companyId, string $numero): bool
     {
