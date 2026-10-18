@@ -1,0 +1,42 @@
+# Import King · servicio Go para producción · EJEMPLO, NO APLICADO.
+#
+# Es un fragmento para pegar en `services:` de despliegue-ik/compose.prod.yml el
+# día que se decida subir (docs/BACKEND_GO.md §7). No se añade allí todavía
+# porque desplegar.sh sube ese archivo al servidor en cada despliegue.
+#
+# Mismo Postgres, misma APP_KEY y mismo Garage que ik_backend. No publica nada
+# fuera de 127.0.0.1: sólo lo alcanza el nginx del host.
+
+  ik_backend_go:
+    image: localhost/ik-backend-go:latest
+    container_name: ik_tienda_backend_go
+    restart: unless-stopped
+    depends_on: [ik_postgres, ik_garage]
+    ports:
+      - "127.0.0.1:18522:8080"
+    environment:
+      PGHOST: ik_postgres
+      PGPORT: "5432"
+      PGDATABASE: ${POSTGRES_DB}
+      PGUSER: ${POSTGRES_USER}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGSSLMODE: disable
+      # 4 conexiones como mucho: Postgres corre con max_connections=30 y PHP-FPM
+      # tiene 10 trabajadores. Pasarse aquí dejaría a PHP sin conexiones.
+      IK_MAX_CONEXIONES: "4"
+      APP_KEY: ${APP_KEY}
+      PUBLIC_APP_URL: https://import-king.org
+      AWS_ENDPOINT: http://ik_garage:3900
+      AWS_DEFAULT_REGION: us-east-1
+      AWS_BUCKET: ik-tienda
+      AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY:-}
+      AWS_SECRET_ACCESS_KEY: ${S3_SECRET_KEY:-}
+      # Respaldo del disco `local` de Laravel, en solo lectura.
+      IK_DISCO_LOCAL: /laravel-storage
+      TZ: UTC
+    volumes:
+      - storage_app:/laravel-storage:ro
+    # Sin healthcheck: imagen `scratch`, sin shell. La salud está en
+    # GET http://127.0.0.1:18522/_go/salud.
+    mem_limit: 64m
+    networks: [ik]
