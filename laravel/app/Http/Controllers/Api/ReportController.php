@@ -522,9 +522,9 @@ class ReportController extends Controller
             'top_productos' => array_map(fn ($p) => ['nombre' => mb_substr((string) ($p['name'] ?? ''), 0, 60), 'venta' => $p['venta'] ?? null, 'riesgo_quiebre' => $p['riesgo_quiebre'] ?? false], array_slice((array) $request->input('top_productos', []), 0, 8)),
         ];
         $res = $this->narrateJson(
-            'asesor comercial de boticas peruanas',
+            'asesor comercial de una tienda peruana de perfumes árabes que vende por mayor y menor (tienda web y WhatsApp)',
             $ctx,
-            'Propón un plan de acción realista para los próximos días que revierta o refuerce la tendencia. Devuelve {"comentario":"<2 frases con el diagnóstico>","palancas":{"trafico_pct":<0-40>,"ticket_pct":<0-25>,"recuperacion_pct":<0-60>,"descuento_pct":<0-15>},"acciones":[{"texto":"<acción concreta, máx 18 palabras>","palanca":"trafico"|"ticket"|"recuperacion"|"descuento"|"stock"}]} con 5 a 8 acciones. Las palancas son los porcentajes de mejora esperados sobre la proyección base; sé conservador. Si hay perfiles perdiendo fidelización, incluye acciones de mostrador (preguntar, registrar DNI/celular) y de WhatsApp para los identificados. Si hay productos con riesgo de quiebre, incluye reposición.',
+            'Propón un plan de acción realista para los próximos días que revierta o refuerce la tendencia. Devuelve {"comentario":"<2 frases con el diagnóstico>","palancas":{"trafico_pct":<0-40>,"ticket_pct":<0-25>,"recuperacion_pct":<0-60>,"descuento_pct":<0-15>},"acciones":[{"texto":"<acción concreta, máx 18 palabras>","palanca":"trafico"|"ticket"|"recuperacion"|"descuento"|"stock"}]} con 5 a 8 acciones. Las palancas son los porcentajes de mejora esperados sobre la proyección base; sé conservador. No hay descuentos salvo en compras desde S/ 10 000: deja descuento_pct en 0 o muy bajo y no propongas descuentos generales (mejor preventas, sets, lanzamientos, campañas de temporada o remates). Si hay perfiles perdiendo fidelización, incluye acciones de WhatsApp para los identificados (sobre todo revendedores) y de registro de DNI/celular en cada venta. Si hay productos con riesgo de quiebre, incluye reposición.',
             2048
         );
         if (! is_array($res)) {

@@ -44,6 +44,10 @@ class MicroHubController extends Controller
             $co = \Illuminate\Support\Facades\DB::table('companies')->where('id', $t->id)->first();
             $cfg = json_decode((string) ($co->config_json ?? ''), true) ?: [];
             $giro = strtolower(trim((string) ($cfg['loginGiro'] ?? '')));
+            // loginGiro solo tematiza el ingreso, y Configuración ofrecía
+            // «Farmacia» hasta el 18-10: una perfumería es perfumería aunque
+            // haya guardado otro giro, y no ve las apps de botica.
+            if (strtolower((string) ($co->business_type ?? '')) === 'perfumeria') $giro = 'perfumeria';
             if ($giro === '') {
                 $giro = ['frigorifico' => 'frigorifico', 'market' => 'minimarket', 'servicio' => 'servicio', 'perfumeria' => 'perfumeria']
                     [strtolower((string) ($co->business_type ?? ''))] ?? 'farmacia';
