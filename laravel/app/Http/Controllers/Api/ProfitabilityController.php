@@ -163,7 +163,7 @@ class ProfitabilityController extends Controller
     {
         if ($g = $this->microGuard(self::SLUG, 'Rentabilidad y Portafolio')) return $g;
         $cid = $this->companyId();
-        [$from, $to, $months] = $this->range($request);
+        [$from, $to, $months, $desdeLima, $hastaLima] = $this->range($request);
 
         $t = DB::selectOne(
             "SELECT COALESCE(SUM(si.total),0) AS revenue,
@@ -190,7 +190,7 @@ class ProfitabilityController extends Controller
         $gmroi = $valorInv > 0 ? ($utilidad * $factor) / $valorInv : 0;
 
         return response()->json([
-            'period' => ['months' => $months, 'from' => $from->toDateString(), 'to' => $to->toDateString()],
+            'period' => ['months' => round($months, 2), 'from' => $desdeLima->toDateString(), 'to' => $hastaLima->toDateString()],
             'kpis'   => [
                 'ingreso'         => round($revenue, 2),
                 'costo'           => round($cogs, 2),
@@ -315,11 +315,37 @@ class ProfitabilityController extends Controller
         ];
     }
 
+    /**
+     * Periodo pedido: `periodo` = hoy · ayer · semana · 7d · mes · mes_pasado · 30d ·
+     * 3m · 6m · 12m · 24m, o el histórico `months` (número de meses hacia atrás).
+     *
+     * Los cortes de día van en hora de Lima: el servidor y la base guardan UTC, y
+     * «hoy» a las 9 p. m. de Lima ya es mañana en UTC. Se devuelve el rango en UTC
+     * (para la consulta) y en Lima (para mostrarlo).
+     *
+     * @return array{0: Carbon, 1: Carbon, 2: float, 3: Carbon, 4: Carbon}
+     *   desde UTC, hasta UTC, meses que abarca (para anualizar), desde Lima, hasta Lima
+     */
     private function range(Request $request): array
     {
-        $months = max(1, min(36, (int) $request->query('months', 12)));
-        $to = Carbon::now();
-        $from = (clone $to)->subMonthsNoOverflow($months);
-        return [$from, $to, $months];
+        $ahora = Carbon::now('America/Lima');
+        $p = (string) $request->query('periodo', '');
+        [$from, $to] = match ($p) {
+            'hoy'        => [$ahora->copy()->startOfDay(), $ahora->copy()],
+            'ayer'       => [$ahora->copy()->subDay()->startOfDay(), $ahora->copy()->subDay()->endOfDay()],
+            'semana'     => [$ahora->copy()->startOfWeek(Carbon::MONDAY), $ahora->copy()],
+            '7d'         => [$ahora->copy()->subDays(6)->startOfDay(), $ahora->copy()],
+            'mes'        => [$ahora->copy()->startOfMonth(), $ahora->copy()],
+            'mes_pasado' => [$ahora->copy()->subMonthNoOverflow()->startOfMonth(), $ahora->copy()->subMonthNoOverflow()->endOfMonth()],
+            '30d'        => [$ahora->copy()->subDays(29)->startOfDay(), $ahora->copy()],
+            '3m', '6m', '12m', '24m' => [$ahora->copy()->subMonthsNoOverflow((int) $p), $ahora->copy()],
+            default      => [null, null],
+        };
+        if ($from === null) {
+            $meses = max(1, min(36, (int) $request->query('months', 12)));
+            [$from, $to] = [$ahora->copy()->subMonthsNoOverflow($meses), $ahora->copy()];
+        }
+        $months = max(1, $from->diffInSeconds($to)) / (86400 * 30.4375);
+        return [$from->copy()->utc(), $to->copy()->utc(), $months, $from, $to];
     }
 }

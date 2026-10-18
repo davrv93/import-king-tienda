@@ -1,8 +1,11 @@
 // Rentabilidad y Portafolio — cliente de endpoints (gated por instalación).
 import { apiFetch } from '../core/shared.jsx';
 const BASE = '/apphub/apps/profitability';
-export async function fetchOverview(months = 12) { return apiFetch(`${BASE}/overview?months=${months}`); }
-export async function fetchByProduct(months = 12, limit = 50) { return apiFetch(`${BASE}/by-product?months=${months}&limit=${limit}`); }
-export async function fetchByCategory(months = 12) { return apiFetch(`${BASE}/by-category?months=${months}`); }
-export async function fetchByProvider(months = 12) { return apiFetch(`${BASE}/by-provider?months=${months}`); }
+// Periodo: un número = meses hacia atrás (forma antigua); un texto = periodo con nombre
+// (hoy, ayer, semana, 7d, mes, mes_pasado, 30d, 3m, 6m, 12m, 24m), cortado en hora de Lima.
+const q = (p) => (typeof p === 'number' ? `months=${p}` : `periodo=${encodeURIComponent(p)}`);
+export async function fetchOverview(p = 12) { return apiFetch(`${BASE}/overview?${q(p)}`); }
+export async function fetchByProduct(p = 12, limit = 50) { return apiFetch(`${BASE}/by-product?${q(p)}&limit=${limit}`); }
+export async function fetchByCategory(p = 12) { return apiFetch(`${BASE}/by-category?${q(p)}`); }
+export async function fetchByProvider(p = 12) { return apiFetch(`${BASE}/by-provider?${q(p)}`); }
 export async function fetchOpportunities() { return apiFetch(`${BASE}/opportunities`); }

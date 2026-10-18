@@ -31,10 +31,23 @@ function BarRow({ label, value, max, sub, tone = '#2563eb' }) {
   );
 }
 
+// Periodos con nombre: los cortos para el día a día, los largos para ver tendencia.
+const PERIODOS = [
+  ['Día y semana', [['hoy', 'Hoy'], ['ayer', 'Ayer'], ['semana', 'Esta semana'], ['7d', 'Últimos 7 días']]],
+  ['Mes', [['mes', 'Este mes'], ['mes_pasado', 'Mes pasado'], ['30d', 'Últimos 30 días']]],
+  ['Más tiempo', [['3m', '3 meses'], ['6m', '6 meses'], ['12m', '12 meses'], ['24m', '24 meses']]],
+];
+const VALIDOS = PERIODOS.flatMap(([, ops]) => ops.map(([v]) => v));
+const fechaCorta = (iso) => (iso ? new Date(`${iso}T12:00:00`).toLocaleDateString('es-PE', { day: 'numeric', month: 'short' }) : '');
+
 export function ProfitabilityView({ toast: tp, navigate, routeParams }) {
   const ft = useToast();
   const toast = tp || ft?.toast || (() => {});
-  const [months, setMonths] = useState(12);
+  // El periodo elegido se recuerda en este equipo: quien mira «Este mes» cada día no lo vuelve a elegir.
+  const [periodo, setMonths] = useState(() => {
+    try { const v = localStorage.getItem('rentabilidad:periodo'); return VALIDOS.includes(v) ? v : 'mes'; } catch { return 'mes'; }
+  });
+  useEffect(() => { try { localStorage.setItem('rentabilidad:periodo', periodo); } catch { /* sin almacenamiento */ } }, [periodo]);
   const [tab, setTab] = useRouteTab({ routeParams, navigate, view: 'profitability', defaultTab: 'oportunidades' }); // pestaña en la ruta: 'profitability/<tab>'
   const [loading, setLoading] = useState(true);
   const [ni, setNi] = useState(false);
@@ -51,15 +64,15 @@ export function ProfitabilityView({ toast: tp, navigate, routeParams }) {
     finally { setLoading(false); }
   }, [toast]);
 
-  useEffect(() => { load(months); setProd(null); setCat(null); setProv(null); }, [load, months]);
+  useEffect(() => { load(periodo); setProd(null); setCat(null); setProv(null); }, [load, periodo]);
 
   useEffect(() => {
     if (ni) return;
     if (tab === 'oportunidades' && opp === null) fetchOpportunities().then(setOpp).catch((e) => !isGate(e) && toast(e.message, 'warning'));
-    if (tab === 'productos' && prod === null) fetchByProduct(months, 50).then((r) => setProd(r.products || [])).catch((e) => !isGate(e) && toast(e.message, 'warning'));
-    if (tab === 'categorias' && cat === null) fetchByCategory(months).then((r) => setCat(r.categories || [])).catch((e) => !isGate(e) && toast(e.message, 'warning'));
-    if (tab === 'proveedores' && prov === null) fetchByProvider(months).then((r) => setProv(r.providers || [])).catch((e) => !isGate(e) && toast(e.message, 'warning'));
-  }, [tab, months, prod, cat, prov, opp, ni, toast]);
+    if (tab === 'productos' && prod === null) fetchByProduct(periodo, 50).then((r) => setProd(r.products || [])).catch((e) => !isGate(e) && toast(e.message, 'warning'));
+    if (tab === 'categorias' && cat === null) fetchByCategory(periodo).then((r) => setCat(r.categories || [])).catch((e) => !isGate(e) && toast(e.message, 'warning'));
+    if (tab === 'proveedores' && prov === null) fetchByProvider(periodo).then((r) => setProv(r.providers || [])).catch((e) => !isGate(e) && toast(e.message, 'warning'));
+  }, [tab, periodo, prod, cat, prov, opp, ni, toast]);
 
   if (ni) return <NotInstalled icon="💹" title="Rentabilidad y Portafolio" navigate={navigate} />;
 
@@ -75,17 +88,23 @@ export function ProfitabilityView({ toast: tp, navigate, routeParams }) {
         </div>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           <HelpButton slug="profitability" />
-          <select value={months} onChange={(e) => setMonths(Number(e.target.value))}>
-            <option value={3}>3 meses</option>
-            <option value={6}>6 meses</option>
-            <option value={12}>12 meses</option>
-            <option value={24}>24 meses</option>
+          <select value={periodo} onChange={(e) => setMonths(e.target.value)} aria-label="Periodo">
+            {PERIODOS.map(([grupo, ops]) => (
+              <optgroup key={grupo} label={grupo}>
+                {ops.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+              </optgroup>
+            ))}
           </select>
-          <Button size="sm" onClick={() => load(months)} disabled={loading}>{loading ? 'Cargando…' : '↻'}</Button>
+          <Button size="sm" onClick={() => load(periodo)} disabled={loading}>{loading ? 'Cargando…' : '↻'}</Button>
         </div>
       </div>
 
       <div style={{ margin: '14px 0' }}>
+        {ov?.period?.from && (
+          <p className="muted" style={{ margin: '0 0 8px', fontSize: 12 }}>
+            {ov.period.from === ov.period.to ? fechaCorta(ov.period.from) : `Del ${fechaCorta(ov.period.from)} al ${fechaCorta(ov.period.to)}`}
+          </p>
+        )}
         <MetricRow>
           <Metric label="Ingreso" value={money(k.ingreso)} />
           <Metric label="Costo" value={money(k.costo)} />
