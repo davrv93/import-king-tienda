@@ -61,6 +61,26 @@ export function VentasPorMarcaView({ navigate, routeParams }) {
     return { marcas, total, unidades };
   }, [filas]);
 
+  // Excel armado en el navegador con lo que se ve: marca, perfume, unidades e importe,
+  // con el subtotal de cada marca y el total general.
+  const descargarExcel = () => {
+    const esc = (v) => String(v ?? '').replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+    const num = (n) => Number(n || 0).toFixed(2);
+    let filasXls = '';
+    for (const m of marcas) {
+      for (const p of m.perfumes) filasXls += `<tr><td>${esc(m.nombre)}</td><td>${esc(p.nombre)}</td><td>${p.qty}</td><td>${num(p.total)}</td></tr>`;
+      filasXls += `<tr style="font-weight:bold;background:#f1f5f9"><td>${esc(m.nombre)}</td><td>Subtotal (${m.ventas} ventas)</td><td>${m.qty}</td><td>${num(m.total)}</td></tr>`;
+    }
+    filasXls += `<tr style="font-weight:bold"><td>TOTAL</td><td></td><td>${unidades}</td><td>${num(total)}</td></tr>`;
+    const html = `<html><head><meta charset="UTF-8"></head><body><table border="1">
+      <tr><th colspan="4">Ventas por marca · ${esc(filtros.date_from)} al ${esc(filtros.date_to)}</th></tr>
+      <tr><th>Marca</th><th>Perfume</th><th>Unidades</th><th>Importe S/</th></tr>${filasXls}</table></body></html>`;
+    const url = URL.createObjectURL(new Blob(['\ufeff' + html], { type: 'application/vnd.ms-excel;charset=utf-8' }));
+    const a = Object.assign(document.createElement('a'), { href: url, download: `ventas_por_marca_${filtros.date_from}_${filtros.date_to}.xls` });
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
   const rangoActivo = RANGOS.find(([, , f]) => { const [d, h] = f(); return d === filtros.date_from && h === filtros.date_to; })?.[0];
 
   return (
@@ -74,6 +94,7 @@ export function VentasPorMarcaView({ navigate, routeParams }) {
         <Field label="Desde"><input type="date" value={filtros.date_from} onChange={(e) => fijar(e.target.value, filtros.date_to)} /></Field>
         <Field label="Hasta"><input type="date" value={filtros.date_to} onChange={(e) => fijar(filtros.date_from, e.target.value)} /></Field>
         <Button onClick={() => cargar(filtros)} disabled={cargando}>{cargando ? 'Cargando…' : 'Actualizar'}</Button>
+        <Button variant="primary" onClick={descargarExcel} disabled={cargando || !marcas.length}>Descargar Excel</Button>
       </div>
 
       <div className="vpm-resumen">
