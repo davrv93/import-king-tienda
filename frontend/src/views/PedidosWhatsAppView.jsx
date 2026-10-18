@@ -14,7 +14,7 @@ import { usePermission } from '../core/permissions.js';
 import { getActiveVertical } from '../verticals/index.js';
 import { buildOrdenTicketHTML, openPrintWindow } from '../core/impresion.js';
 import NavIcon from '../components/NavIcon.jsx';
-import { getTicketCfg } from '../core/shared.jsx';
+import { getTicketCfg, ticketCSS } from '../core/shared.jsx';
 
 const soles = (v) => 'S/ ' + Number(v || 0).toFixed(2);
 
@@ -54,16 +54,18 @@ const ESTADOS = {
 // Rubro con tienda web propia (perfumería): los pedidos llegan de la tienda,
 // no del bot. La lista arranca en «por confirmar pago» y se llama Pedidos web.
 const ES_TIENDA = () => getActiveVertical()?.id === 'perfumeria';
-const ESTADOS_TIENDA = { web: { label: 'Por confirmar pago', color: '#c2780a' } };
+const ESTADOS_TIENDA = { web: { label: 'Por confirmar pago', color: '#c2780a' }, entregado: { label: 'Entregado', color: 'var(--info)' } };
 const FILTROS_TIENDA = [
   ['', 'Todos', null],
   ['g_pendiente', 'Por confirmar', 'amarillo'],
   ['g_pagado', 'Pagados', 'verde'],
+  ['g_entregado', 'Entregados', 'azul'],
   ['g_rechazado', 'Rechazados', 'rojo'],
 ];
 const GRUPO_ESTADOS = {
   g_pendiente: ['web', 'por_validar'],
-  g_pagado: ['pagado', 'en_camino', 'por_recoger', 'entregado'],
+  g_pagado: ['pagado', 'en_camino', 'por_recoger'],
+  g_entregado: ['entregado'],
   g_rechazado: ['rechazado', 'cancelado', 'vencido'],
 };
 const PAGO = { yape: 'Yape', plin: 'Plin', transferencia: 'Transferencia', efectivo: 'Efectivo' };
@@ -116,6 +118,7 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
   // elige al confirmar: tipo + documento del cliente.
   const [compsTienda, setCompsTienda] = useState(['nota']);
   const [emitir, setEmitir] = useState({ tipo: 'nota', doc: '', nombre: '' });
+  const [ticketVista, setTicketVista] = useState(null); // orden cuyo ticket se previsualiza
   const [trackId, setTrackId] = useState(null);    // pedido con el panel de seguimiento abierto
   const [tracking, setTracking] = useState(null);
   const [confAbierta, setConfAbierta] = useState(false);
@@ -307,10 +310,12 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
   const p = detalle;
   const cuadra = p && p.yape_monto != null && p.total != null ? Math.abs(p.yape_monto - p.total) < 0.1 : null;
 
-  // Semáforo de la orden: verde = pago validado, amarillo = falta validar, rojo = rechazada/anulada/vencida.
+  // Semáforo de la orden: amarillo = falta validar, verde = pagada (por entregar),
+  // azul = entregada (cerrada), rojo = rechazada/anulada/vencida.
   const semaforo = (x) => (['rechazado', 'cancelado', 'vencido'].includes(x.estado) ? 'rojo'
-    : ['pagado', 'en_camino', 'por_recoger', 'entregado'].includes(x.estado) ? 'verde' : 'amarillo');
-  const tituloSemaforo = { rojo: 'Rechazada o anulada', amarillo: 'Falta validar el pago', verde: 'Pago validado' };
+    : x.estado === 'entregado' ? 'azul'
+    : ['pagado', 'en_camino', 'por_recoger'].includes(x.estado) ? 'verde' : 'amarillo');
+  const tituloSemaforo = { rojo: 'Rechazada o anulada', amarillo: 'Falta validar el pago', verde: 'Pagada, falta entregar', azul: 'Entregada' };
   const punto = (x) => { const c = semaforo(x); return <span className={`ord-punto ${c}`} title={tituloSemaforo[c]} aria-label={tituloSemaforo[c]} />; };
   const esPendiente = (x) => x.estado === 'por_validar' || (esTienda && x.estado === 'web');
   const comprobanteDe = (x) => (x.comprobante_numero
@@ -326,7 +331,7 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
   );
   const accionesIcono = (x) => (
     <>
-      {esTienda && icono('printer', 'Imprimir ticket de la orden', () => imprimirOrden(x))}
+      {esTienda && icono('printer', 'Ver ticket de la orden', () => setTicketVista(x))}
       {esPendiente(x)
         ? icono('wallet', 'Confirmar pago y emitir comprobante', () => abrirDetalle(x.id), true)
         : icono('search', 'Ver detalle', () => abrirDetalle(x.id))}
@@ -338,7 +343,7 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
   );
   const acciones = (x) => (
     <>
-      {esTienda && <Button size="sm" onClick={() => imprimirOrden(x)} title="Imprimir el ticket de la orden">Ticket</Button>}
+      {esTienda && <Button size="sm" onClick={() => setTicketVista(x)} title="Ver el ticket de la orden">Ticket</Button>}
       <Button size="sm" variant={esPendiente(x) ? 'primary' : undefined} onClick={() => abrirDetalle(x.id)}>
         {esPendiente(x) ? 'Confirmar pago' : 'Ver'}
       </Button>
@@ -352,6 +357,17 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
   return (
     <section className="panel span-12">
       {dialogEl}
+      <Modal open={!!ticketVista} width="sm" title={ticketVista ? `Ticket ${ticketVista.codigo || ''}` : ''}
+        onClose={() => setTicketVista(null)}
+        footer={<div className="ord-ticket-pie">
+          <Button onClick={() => setTicketVista(null)}>Cerrar</Button>
+          <Button variant="primary" onClick={() => ticketVista && imprimirOrden(ticketVista)}><NavIcon name="printer" size={16} /> Imprimir</Button>
+        </div>}>
+        {ticketVista && (
+          <iframe className="ord-ticket-vista" title={`Ticket ${ticketVista.codigo || ''}`} srcDoc={documentoVistaPrevia(ticketVista)}
+            onLoad={(e) => { try { const d = e.currentTarget.contentDocument; e.currentTarget.style.height = `${d.documentElement.scrollHeight + 4}px`; } catch { /* sin acceso */ } }} />
+        )}
+      </Modal>
 
       {/* ── Cabecera ── */}
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 14, flexWrap: 'wrap', marginBottom: 12 }}>
@@ -501,7 +517,7 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
           <>
             <div className="ord-pie">
             <Button onClick={() => setDetalle(null)} disabled={accionando}>Cerrar</Button>
-            {esTienda && <Button onClick={() => imprimirOrden(p)} title="Imprimir ticket de la orden" aria-label="Imprimir ticket de la orden"><NavIcon name="printer" size={16} /><span className="ord-txt-pc"> Ticket</span></Button>}
+            {esTienda && <Button onClick={() => setTicketVista(p)} title="Ver el ticket de la orden" aria-label="Ver el ticket de la orden"><NavIcon name="printer" size={16} /><span className="ord-txt-pc"> Ticket</span></Button>}
             <Button variant={esTienda ? 'danger' : undefined} onClick={rechazar} disabled={accionando}>{esTienda ? 'Anular orden' : 'Rechazar'}</Button>
             <Button variant="primary" onClick={aceptar} disabled={accionando}>
               {accionando ? 'Procesando…' : esTienda && p.estado === 'web' ? `Confirmar pago y emitir ${etiquetaComprobante(emitir.tipo).toLowerCase()}` : 'Aceptar: el dinero llegó'}
@@ -785,12 +801,23 @@ function EstadoChip({ ok, okTxt, malTxt }) {
 }
 
 // Ticket de la orden: mismo formato que el ticket de venta, con el logo de la empresa.
-function imprimirOrden(o) {
+function ticketDeOrden(o) {
   const cfg = getTicketCfg();
-  return openPrintWindow(`Orden ${o.codigo}`, buildOrdenTicketHTML(o, cfg, {
+  return { cfg, html: buildOrdenTicketHTML(o, cfg, {
     comprobante: o.comprobante_numero || refTumisoft(o.nota),
     urlOrden: o.url_orden || '',
-  }), cfg);
+  }) };
+}
+// Imprimir de verdad (desde la vista previa): ventana del ticket con impresión inmediata.
+function imprimirOrden(o) {
+  const { cfg, html } = ticketDeOrden(o);
+  return openPrintWindow(`Orden ${o.codigo}`, html, { ...cfg, autoPrint: true });
+}
+// Vista previa dentro del sistema: el mismo HTML y estilos, sin los botones de la ventana.
+function documentoVistaPrevia(o) {
+  const { cfg, html } = ticketDeOrden(o);
+  return `<!doctype html><html lang="es"><head><meta charset="utf-8"><style>${ticketCSS(cfg)}
+    .no-print{display:none}body{padding:12px 0;background:#fff}</style></head><body>${html}</body></html>`;
 }
 
 // Órdenes migradas de Tumisoft: el comprobante se emitió allá («convertido allí en NV01-32»).
