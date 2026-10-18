@@ -319,12 +319,12 @@ class ProfitabilityController extends Controller
      * Periodo pedido: `periodo` = hoy · ayer · semana · 7d · mes · mes_pasado · 30d ·
      * 3m · 6m · 12m · 24m, o el histórico `months` (número de meses hacia atrás).
      *
-     * Los cortes de día van en hora de Lima: el servidor y la base guardan UTC, y
-     * «hoy» a las 9 p. m. de Lima ya es mañana en UTC. Se devuelve el rango en UTC
-     * (para la consulta) y en Lima (para mostrarlo).
+     * Los cortes de día van en hora de Lima, que es la zona de la app
+     * (config app.timezone): las ventas se guardan con esa hora, así que el
+     * rango se consulta tal cual, sin pasarlo a UTC (eso corría «hoy» 5 horas).
      *
      * @return array{0: Carbon, 1: Carbon, 2: float, 3: Carbon, 4: Carbon}
-     *   desde UTC, hasta UTC, meses que abarca (para anualizar), desde Lima, hasta Lima
+     *   desde, hasta (para la consulta), meses que abarca (para anualizar), desde y hasta (para mostrarlos)
      */
     private function range(Request $request): array
     {
@@ -346,6 +346,7 @@ class ProfitabilityController extends Controller
             [$from, $to] = [$ahora->copy()->subMonthsNoOverflow($meses), $ahora->copy()];
         }
         $months = max(1, $from->diffInSeconds($to)) / (86400 * 30.4375);
-        return [$from->copy()->utc(), $to->copy()->utc(), $months, $from, $to];
+        $zona = config('app.timezone') ?: 'UTC';
+        return [$from->copy()->setTimezone($zona), $to->copy()->setTimezone($zona), $months, $from, $to];
     }
 }
