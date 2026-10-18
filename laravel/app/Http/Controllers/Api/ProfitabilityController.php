@@ -143,7 +143,7 @@ class ProfitabilityController extends Controller
             ? 'Identifiqué S/ ' . number_format($total, 2) . ' de utilidad adicional POR MES: S/ ' . number_format($gainPrice, 2) . ' ajustando el precio de ' . count($priceItems) . ' productos con margen flaco (alzas ≤15%) y S/ ' . number_format($gainLoss, 2) . ' corrigiendo ' . count($lossItems) . ' productos que hoy se venden en pérdida. Empieza por los primeros de cada lista.'
             : 'No encontré oportunidades de margen relevantes: tus precios están bien calibrados frente a tus costos.';
         $verdict = $this->narrate(
-            'el asesor de precios de una botica peruana',
+            'el asesor de precios de una perfumería peruana',
             ['kpis' => $kpis, 'top_ajustes' => array_slice(array_map(fn ($i) => $i['name'] . ': S/' . $i['precio_actual'] . '→S/' . $i['precio_sugerido'] . ' (+S/' . $i['ganancia_mensual'] . '/mes)', $priceItems), 0, 3)],
             'resume en 2 o 3 oraciones cuánta utilidad mensual adicional puede capturar y cómo, sin exagerar.'
         ) ?? $fallback;

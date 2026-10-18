@@ -749,6 +749,7 @@ class ProductController extends Controller
                 }
             }
             $precioAntes = (float) (clone $query)->value('price');
+            $costoAntes = (float) (clone $query)->value('cost');
             DB::table('products')->where('id', $id)->update($data);
 
             // El precio de la ficha manda: los lotes que lo seguían (en 0, como el lote
@@ -759,6 +760,14 @@ class ProductController extends Controller
                 DB::table('product_lots')->where('product_id', $id)
                     ->where(fn ($q) => $q->where('price', 0)->orWhereBetween('price', [$precioAntes - 0.005, $precioAntes + 0.005]))
                     ->update(['price' => (float) $data['price'], 'updated_at' => now()]);
+            }
+
+            // Igual con el costo: el lote por defecto lo sigue (valorización de stock y utilidad).
+            if (array_key_exists('cost', $data) && Schema::hasColumn('product_lots', 'cost')
+                && abs((float) $data['cost'] - $costoAntes) >= 0.005 && (float) $data['cost'] > 0) {
+                DB::table('product_lots')->where('product_id', $id)
+                    ->where(fn ($q) => $q->where('cost', 0)->orWhereBetween('cost', [$costoAntes - 0.005, $costoAntes + 0.005]))
+                    ->update(['cost' => (float) $data['cost'], 'updated_at' => now()]);
             }
 
             // Punto 9: la ubicación de la ficha es la ubicación física — al
