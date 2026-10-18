@@ -953,16 +953,18 @@ async function vOrden(main, codigo, firma) {
           ${o.voucher
             ? (o.voucher_valido === false
               ? `<p class="rep-pago-estado mal">Nuestro lector automático no reconoció un pago en la foto${o.voucher_nota ? ` (${esc(o.voucher_nota)})` : ''}. Si es la captura correcta, no hagas nada: la tienda la revisa. Si te equivocaste de foto, reemplázala.</p>`
-              : `<p class="rep-pago-estado ok">Recibimos tu comprobante. ${o.puede_adjuntar ? 'Lo estamos validando; si te equivocaste de foto puedes reemplazarla.' : ''}</p>`)
+              : `<p class="rep-pago-estado ok">Recibimos tu comprobante. ${o.puede_adjuntar ? 'Lo estamos validando: no necesitas enviar nada más.' : ''}</p>`)
             : `<p class="rep-pago-estado">Aún no adjuntaste tu comprobante. Paga ${soles(o.total)} y sube aquí la captura.</p>`}
           ${o.puede_adjuntar ? `
-          <div class="rep-pago-datos">
+          ${o.voucher ? '<button class="rep-pago-cambiar" type="button" data-mostrar-reemplazo>¿Te equivocaste de foto? Cambiar comprobante</button>' : ''}
+          <div class="rep-pago-form" data-reemplazo${o.voucher ? ' hidden' : ''}>
+          ${o.voucher ? '' : `<div class="rep-pago-datos">
             <div class="seg" role="radiogroup" aria-label="Medio de pago">
               <label><input type="radio" name="medio-orden" value="yape"${o.pago !== 'transferencia' ? ' checked' : ''} /><span>Yape</span></label>
               <label><input type="radio" name="medio-orden" value="transferencia"${o.pago === 'transferencia' ? ' checked' : ''} /><span>Transferencia</span></label>
             </div>
             <div data-pago-orden-datos></div>
-          </div>
+          </div>`}
           <label class="voucher" data-voucher-orden>
             <input type="file" accept="image/*,application/pdf" />
             <span class="voucher-vacio">
@@ -972,7 +974,8 @@ async function vOrden(main, codigo, firma) {
             <span class="voucher-listo" hidden><img alt="" data-voucher-orden-img /><span data-voucher-orden-nombre></span><small>Toca para cambiarlo</small></span>
           </label>
           <button class="btn negro ancho" type="button" data-enviar-voucher disabled>Enviar comprobante</button>
-          <p class="co-error" role="alert" hidden data-voucher-orden-error></p>` : ''}
+          <p class="co-error" role="alert" hidden data-voucher-orden-error></p>
+          </div>` : ''}
         </section>` : ''}
         <p class="rep-legal">Orden de venta · documento interno, no es comprobante de pago SUNAT. ${o.comprobante ? `Comprobante emitido: ${esc(o.comprobante.numero)}.` : 'El comprobante se emite al confirmar el pago.'} Gracias por tu compra.</p>
         <footer class="rep-pie">
@@ -989,7 +992,11 @@ async function vOrden(main, codigo, firma) {
   const caja = main.querySelector('[data-voucher-orden]');
   if (caja) {
     const datos = main.querySelector('[data-pago-orden-datos]');
+    // Ya hay voucher: el formulario queda plegado detrás de «Cambiar comprobante» y sin datos de pago.
+    const plegado = main.querySelector('[data-mostrar-reemplazo]');
+    if (plegado) plegado.onclick = () => { plegado.closest('[data-pago-orden]').querySelector('[data-reemplazo]').hidden = false; plegado.hidden = true; };
     const pintarDatos = () => {
+      if (!datos) return;
       const m = main.querySelector('input[name=medio-orden]:checked')?.value || 'yape';
       datos.innerHTML = datosDePago(m);
       datos.querySelectorAll('[data-copiar]').forEach((b) => (b.onclick = async () => {

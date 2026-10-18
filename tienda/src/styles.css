@@ -1071,3 +1071,9 @@ main[data-vista="catalogo"] .catalogo { max-width: 1440px; margin-inline: auto; 
   .opdf-total .grande b { font: 700 17pt/1 var(--sans); color: #fff; font-variant-numeric: tabular-nums lining-nums; }
   .opdf-pie { position: absolute; left: 15mm; right: 15mm; bottom: 10mm; display: flex; justify-content: space-between; gap: 6mm; padding-top: 3mm; border-top: .3mm solid #e6dccb; font-size: 8pt; color: #6f6455; }
 }
+
+/* Orden con voucher ya enviado: cambiar la foto es una opción discreta, no otro pago. */
+.rep-pago-cambiar { justify-self: start; border: 0; background: none; padding: 4px 0; color: var(--gris); font: 500 13px var(--sans); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.rep-pago-cambiar:hover { color: var(--tinta); }
+.rep-pago-form { display: grid; gap: 14px; }
+.rep-pago-form[hidden] { display: none; }
