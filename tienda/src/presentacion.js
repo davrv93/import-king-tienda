@@ -6,6 +6,8 @@ export function disenoTienda(datos = {}) {
     inicio_estilo: opcion('inicio_estilo', ['editorial', 'esencial'], 'editorial'),
     carrusel_limite: opcion('carrusel_limite', [3, 6, 9], 6),
     ciudad_activa: d.ciudad_activa !== false,
+    ciudad_animada: d.ciudad_animada !== false,
+    ciudad_ficha: d.ciudad_ficha !== false,
     ciudad_titulo: typeof d.ciudad_titulo === 'string' ? d.ciudad_titulo.slice(0, 100) : 'Una esencia, otra historia',
     ciudad_resena: typeof d.ciudad_resena === 'string' ? d.ciudad_resena.slice(0, 600) : 'Un recorrido por nuestra colección de perfumería árabe. Encuentra tu próxima fragancia y conoce sus detalles antes de elegir.',
     catalogo_densidad: opcion('catalogo_densidad', ['compacta', 'amplia'], 'compacta'),

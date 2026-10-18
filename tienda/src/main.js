@@ -499,7 +499,7 @@ async function vInicio(main) {
     </section>
     <section class="sec info-local">${bloqueLocal()}</section>`;
 
-  animarCiudad(main.querySelector('[data-ciudad]'), { quieta: !d.animaciones });
+  animarCiudad(main.querySelector('[data-ciudad]'), { quieta: !d.animaciones || !d.ciudad_animada });
 
   // ── Carrusel de la portada: el del centro manda; avanza solo y se detiene
   // cuando la persona lo toca o lo recorre.
@@ -629,7 +629,7 @@ async function vProducto(main, id) {
           </div>` : ''}
       </div>
     </section>
-    ${ciudadHTML(p)}
+    ${diseno().ciudad_ficha ? ciudadHTML(p) : ''}
     ${p.relacionados?.length ? `
     <section class="sec">
       <div class="sec-cab"><span class="eyebrow" data-rv>También te puede gustar</span></div>
@@ -639,7 +639,7 @@ async function vProducto(main, id) {
   const fijarQ = (n) => { q = Math.max(1, cantidad(n)); if (campoQ) campoQ.value = q; };
   main.querySelectorAll('.ficha-compra [data-d]').forEach((b) => (b.onclick = () => fijarQ(q + Number(b.dataset.d))));
   if (campoQ) campoQ.onchange = () => fijarQ(campoQ.value);
-  animarCiudad(main.querySelector('[data-ciudad]'), { quieta: !diseno().animaciones });
+  if (diseno().ciudad_ficha) animarCiudad(main.querySelector('[data-ciudad]'), { quieta: !diseno().animaciones || !diseno().ciudad_animada });
   main.querySelector('[data-anadir]')?.addEventListener('click', () => {
     bolsa.poner(p, q);
     volarABolsa(main.querySelector('.ficha-foto img'));
@@ -863,7 +863,7 @@ async function vOrden(main, codigo, firma) {
         </ol>`}
         <table class="rep-items">
           <thead><tr><th>Producto</th><th>Cant.</th><th>Precio</th><th>Importe</th></tr></thead>
-          <tbody>${o.items.map((i) => `<tr><td><div class="rep-prod">${i.img ? `<img src="${img(i.img)}" alt="" />` : ''}<span><small>${esc(i.marca)}</small>${esc(i.nombre)}</span></div></td><td>${i.qty}</td><td>${soles(i.precio)}</td><td>${soles(i.subtotal)}</td></tr>`).join('')}</tbody>
+          <tbody>${o.items.map((i) => `<tr><td><div class="rep-prod">${i.img ? `<img src="${img(i.img)}" alt="" />` : ''}<span><small>${esc(i.marca)}</small>${esc(i.nombre)}<em class="rep-q">${i.qty} × ${soles(i.precio)}</em></span></div></td><td>${i.qty}</td><td>${soles(i.precio)}</td><td>${soles(i.subtotal)}</td></tr>`).join('')}</tbody>
           <tfoot><tr><td colspan="3">Total</td><td>${soles(o.total)}</td></tr></tfoot>
         </table>
         <dl class="rep-datos">

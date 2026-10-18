@@ -4,7 +4,7 @@ import '../styles/tienda-diseno.css';
 
 export default function TiendaDisenoPanel({ value = {}, onChange }) {
   const d = {
-    inicio_estilo: 'editorial', carrusel_limite: 6, ciudad_activa: true,
+    inicio_estilo: 'editorial', carrusel_limite: 6, ciudad_activa: true, ciudad_animada: true, ciudad_ficha: true,
     ciudad_titulo: 'Una esencia, otra historia',
     ciudad_resena: 'Un recorrido por nuestra colección de perfumería árabe. Encuentra tu próxima fragancia y conoce sus detalles antes de elegir.',
     catalogo_densidad: 'compacta', catalogo_columnas: 4, catalogo_por_pagina: 12,
@@ -32,7 +32,7 @@ export default function TiendaDisenoPanel({ value = {}, onChange }) {
       {selector('catalogo_por_pagina', 'Perfumes por página', [[8, '8 perfumes'], [12, '12 perfumes'], [24, '24 perfumes']], true)}
     </div>
     <div className="tienda-diseno-opciones">
-      {[['ciudad_activa', 'Mostrar la ciudad árabe y la reseña en el inicio'], ['catalogo_detalles', 'Mostrar concentración y tamaño en las tarjetas'], ['animaciones', 'Activar movimiento de portada y ciudad']].map(([clave, texto]) =>
+      {[['ciudad_activa', 'Mostrar la ciudad árabe y la reseña en el inicio'], ['ciudad_ficha', 'Mostrar la ciudad árabe en la ficha de cada perfume'], ['ciudad_animada', 'Animar la ciudad árabe (recorrido al bajar)'], ['catalogo_detalles', 'Mostrar concentración y tamaño en las tarjetas'], ['animaciones', 'Activar movimiento de portada y ciudad']].map(([clave, texto]) =>
         <label key={clave}><input type="checkbox" checked={d[clave]} onChange={(e) => cambiar(clave, e.target.checked)} />{texto}</label>
       )}
     </div>

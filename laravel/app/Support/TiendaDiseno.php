@@ -17,6 +17,9 @@ final class TiendaDiseno
             'inicio_estilo' => $opcion('inicio_estilo', ['editorial', 'esencial'], 'editorial'),
             'carrusel_limite' => $opcion('carrusel_limite', [3, 6, 9], 6),
             'ciudad_activa' => $booleano('ciudad_activa', true),
+            // La ciudad puede quedarse quieta (sin recorrido al bajar) y quitarse de la ficha del perfume.
+            'ciudad_animada' => $booleano('ciudad_animada', true),
+            'ciudad_ficha' => $booleano('ciudad_ficha', true),
             'ciudad_titulo' => $texto('ciudad_titulo', 'Una esencia, otra historia', 100),
             'ciudad_resena' => $texto('ciudad_resena', 'Un recorrido por nuestra colección de perfumería árabe. Encuentra tu próxima fragancia y conoce sus detalles antes de elegir.', 600),
             'catalogo_densidad' => $opcion('catalogo_densidad', ['compacta', 'amplia'], 'compacta'),
@@ -34,6 +37,8 @@ final class TiendaDiseno
             'diseno.inicio_estilo' => ['sometimes', 'in:editorial,esencial'],
             'diseno.carrusel_limite' => ['sometimes', 'integer', 'in:3,6,9'],
             'diseno.ciudad_activa' => ['sometimes', 'boolean'],
+            'diseno.ciudad_animada' => ['sometimes', 'boolean'],
+            'diseno.ciudad_ficha' => ['sometimes', 'boolean'],
             'diseno.ciudad_titulo' => ['sometimes', 'nullable', 'string', 'max:100'],
             'diseno.ciudad_resena' => ['sometimes', 'nullable', 'string', 'max:600'],
             'diseno.catalogo_densidad' => ['sometimes', 'in:compacta,amplia'],

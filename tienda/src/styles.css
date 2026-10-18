@@ -994,3 +994,26 @@ main[data-vista="catalogo"] .catalogo { max-width: 1440px; margin-inline: auto; 
 
 /* Marcas del catálogo como botones, siempre a la vista sobre la búsqueda. */
 .catalogo .marcas-chips { margin-bottom: 14px; }
+
+/* Número de orden en sans: la Didone de trazo fino no se leía (OV01-000040).
+   Solo el código; el resto del reporte sigue en la tipografía editorial. */
+.codigo-grande, .rep-num b { font-family: var(--sans); font-weight: 600; letter-spacing: .02em; font-variant-numeric: tabular-nums lining-nums; }
+.codigo-grande { font-size: clamp(32px, 9vw, 92px); }
+.rep-num b { font-size: 30px; }
+.rep-q { display: none; font-style: normal; color: var(--gris); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+
+/* Teléfono: cada línea es «producto (cant. × precio) | importe»; sin columnas que se aprieten. */
+@media (max-width: 640px) {
+  .reporte { overflow-wrap: anywhere; }
+  .rep-marca { font-size: 17px; letter-spacing: .16em; }
+  .rep-num b { font-size: 26px; }
+  .rep-items thead { display: none; }
+  .rep-items tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; border-bottom: 1px solid var(--filete); }
+  .rep-items tbody td { border: 0; padding: 12px 0; }
+  .rep-items tbody td:nth-child(2), .rep-items tbody td:nth-child(3) { display: none; }
+  .rep-items tbody td:last-child { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .rep-items .rep-q { display: block; margin-top: 3px; }
+  .rep-items tfoot tr { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  .rep-items tfoot td { padding-inline: 0; }
+  .rep-items tfoot td:last-child { font-size: 24px; white-space: nowrap; }
+}
