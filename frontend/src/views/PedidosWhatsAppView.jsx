@@ -61,6 +61,7 @@ const FILTROS_TIENDA = [
   ['g_pagado', 'Pagados', 'verde'],
   ['g_entregado', 'Entregados', 'azul'],
   ['g_rechazado', 'Rechazados', 'rojo'],
+  ['g_archivado', 'Archivadas', 'gris'],
 ];
 const GRUPO_ESTADOS = {
   g_pendiente: ['web', 'por_validar'],
@@ -106,6 +107,7 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
   const [lastPage, setLastPage] = useState(1);
   const [porValidar, setPorValidar] = useState(0);
   const [conteos, setConteos] = useState({});
+  const [archivadas, setArchivadas] = useState(0);
   const [loading, setLoading] = useState(true);
   const [sinTabla, setSinTabla] = useState(false);
 
@@ -135,6 +137,7 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
       setPage(r?.page || 1); setLastPage(r?.last_page || 1);
       setPorValidar(r?.por_validar || 0);
       setConteos(r?.conteos || {});
+      setArchivadas(Number(r?.archivados || 0));
       setSinTabla(!!r?.sin_tabla);
     } catch (e) { aviso(e.message || 'No se pudo cargar los pedidos.', 'danger'); }
     finally { setLoading(false); }
@@ -215,6 +218,19 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
       setDetalle(null); cargar(page);
     } catch (e) { aviso(e.message || 'No se pudo rechazar.', 'danger'); }
     finally { setAccionando(false); }
+  };
+
+  // Archivar: saca de la lista una orden CERRADA (no cambia su estado, su venta ni lo que ve
+  // el cliente). Se ven en «Archivadas» y se restauran desde ahí.
+  const archivable = (x) => ['rechazado', 'cancelado', 'vencido', 'entregado'].includes(x.estado);
+  const archivarOrden = async (x, archivar = true) => {
+    if (! waCan('wa:validar')) { aviso('Tu rol no puede archivar órdenes (wa:validar).', 'warning'); return; }
+    try {
+      await apiFetch(`/botica/wa-pedidos/${x.id}/archivar`, { method: 'POST', body: { archivar } });
+      aviso(archivar ? `Orden ${x.codigo} archivada.` : `Orden ${x.codigo} restaurada a la lista.`, 'success');
+      if (detalle?.id === x.id) setDetalle(null);
+      cargar(page);
+    } catch (e) { aviso(e.message || 'No se pudo archivar.', 'danger'); }
   };
 
   // Anular desde la lista: por confirmar = rechazar; pagada = anula también su nota de venta.
@@ -363,6 +379,8 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
       {x.estado === 'por_recoger' && icono('banknote', 'Cobrar y entregar', () => cobrar(x), true)}
       {x.estado === 'en_camino' && icono('route', 'Ver seguimiento', () => setTrackId(x.id), true)}
       {esTienda && anulable(x) && icono('ban', 'Anular orden', () => anularOrden(x), false, true)}
+      {esTienda && !x.archivado && archivable(x) && icono('archive', 'Archivar (sale de la lista)', () => archivarOrden(x))}
+      {esTienda && x.archivado && icono('restore', 'Restaurar a la lista', () => archivarOrden(x, false))}
     </>
   );
   const acciones = (x) => (
@@ -376,6 +394,8 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
       {x.estado === 'por_recoger' && <Button size="sm" variant="primary" onClick={() => cobrar(x)}>Cobrar y entregar</Button>}
       {x.estado === 'en_camino' && <Button size="sm" variant="primary" onClick={() => setTrackId(x.id)}>Seguimiento</Button>}
       {esTienda && anulable(x) && <Button size="sm" variant="danger" onClick={() => anularOrden(x)} title="Anular orden" aria-label="Anular orden"><NavIcon name="ban" size={15} /></Button>}
+      {esTienda && !x.archivado && archivable(x) && <Button size="sm" onClick={() => archivarOrden(x)} title="Archivar (sale de la lista)" aria-label="Archivar"><NavIcon name="archive" size={15} /> Archivar</Button>}
+      {esTienda && x.archivado && <Button size="sm" onClick={() => archivarOrden(x, false)} title="Restaurar a la lista" aria-label="Restaurar"><NavIcon name="restore" size={15} /> Restaurar</Button>}
     </>
   );
 
@@ -431,6 +451,7 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
           {filtros.map(([k, label, color]) => {
             const suma = (estados) => estados.reduce((a, e) => a + Number(conteos[e] || 0), 0);
             const n = !k ? Object.values(conteos).reduce((a, v) => a + Number(v || 0), 0)
+              : k === 'g_archivado' ? archivadas
               : GRUPO_ESTADOS[k] ? suma(GRUPO_ESTADOS[k]) : Number(conteos[k] || 0);
             return (
               <button key={k || 'todos'} type="button" role="tab" aria-selected={filtro === k && !buscaQ}

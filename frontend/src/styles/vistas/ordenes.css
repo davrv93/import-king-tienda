@@ -85,6 +85,7 @@
 .ord-punto.verde { background: var(--success); box-shadow: 0 0 0 3px color-mix(in srgb, var(--success) 18%, transparent); }
 .ord-punto.amarillo { background: var(--warning); box-shadow: 0 0 0 3px color-mix(in srgb, var(--warning) 20%, transparent); }
 .ord-punto.rojo { background: var(--danger); box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 18%, transparent); }
+.ord-punto.gris { background: var(--muted-2); box-shadow: 0 0 0 3px color-mix(in srgb, var(--muted-2) 22%, transparent); }
 .ord-punto.azul { background: var(--info); box-shadow: 0 0 0 3px color-mix(in srgb, var(--info) 18%, transparent); }
 .ord-codigo { display: flex; align-items: center; gap: 8px; }
 .ord-fecha { display: block; margin-top: 2px; }

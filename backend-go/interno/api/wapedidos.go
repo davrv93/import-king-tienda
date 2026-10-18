@@ -46,13 +46,27 @@ func (a *App) waPedidos(w http.ResponseWriter, r *http.Request) {
 	}
 	if g, hay := grupos[estado]; hay {
 		where += ` AND estado = ANY(` + sig(g) + `)`
+	} else if estado == "g_archivado" {
+		// Solo las archivadas (abajo); cualquier estado.
 	} else if estado == "en_curso" {
 		where += ` AND estado = ANY(` + sig([]string{"web", "armando", "modalidad", "ubicacion", "comprobante", "doc", "pago_opcion", "pago"}) + `)`
 	} else if estado != "" {
 		where += ` AND estado = ` + sig(estado)
 	}
 
-	if busca := php.Trim(php.ACadena(parametroO(r, "q", ""))); busca != "" {
+	// Archivadas: fuera de la lista salvo en su filtro; el buscador sin filtro las
+	// incluye. Mismo criterio que WaPedidoController@index.
+	busca := php.Trim(php.ACadena(parametroO(r, "q", "")))
+	conArchivo := a.Esquema.HayColumna("wa_pedidos", "archivado_at")
+	if conArchivo {
+		if estado == "g_archivado" {
+			where += ` AND archivado_at IS NOT NULL`
+		} else if !(busca != "" && estado == "") {
+			where += ` AND archivado_at IS NULL`
+		}
+	}
+
+	if busca != "" {
 		filtro, err := a.filtroBusqueda(r, tid, busca, sig)
 		if err != nil {
 			fallaInterna(w, r, err)
@@ -126,8 +140,11 @@ func (a *App) waPedidos(w http.ResponseWriter, r *http.Request) {
 	}
 	// pluck('n', 'estado'): mismo SQL que Laravel para que el orden de las
 	// claves salga igual. Sin filas es [] (lista vacía), no {}.
-	cs, err := pdo.Filas(ctx, a.Pool,
-		`select estado, count(*) as n from wa_pedidos where company_id = $1 group by estado`, tid)
+	sqlConteos := `select estado, count(*) as n from wa_pedidos where company_id = $1 group by estado`
+	if conArchivo {
+		sqlConteos = `select estado, count(*) as n from wa_pedidos where company_id = $1 and archivado_at is null group by estado`
+	}
+	cs, err := pdo.Filas(ctx, a.Pool, sqlConteos, tid)
 	if err != nil {
 		fallaInterna(w, r, err)
 		return
@@ -135,6 +152,14 @@ func (a *App) waPedidos(w http.ResponseWriter, r *http.Request) {
 	conteos := php.NuevoArreglo()
 	for _, c := range cs {
 		conteos.Poner(php.ACadena(c.Valor("estado")), c.Valor("n"))
+	}
+	var archivados int64
+	if conArchivo {
+		if err := a.Pool.QueryRow(ctx,
+			`SELECT count(*) FROM wa_pedidos WHERE company_id = $1 AND archivado_at IS NOT NULL`, tid).Scan(&archivados); err != nil {
+			fallaInterna(w, r, err)
+			return
+		}
 	}
 
 	ultima := int64(math.Ceil(float64(total) / float64(porPagina)))
@@ -148,6 +173,7 @@ func (a *App) waPedidos(w http.ResponseWriter, r *http.Request) {
 		"last_page", ultima,
 		"por_validar", porValidar,
 		"conteos", conteos,
+		"archivados", archivados,
 	))
 }
 
@@ -328,6 +354,7 @@ func (a *App) filaPedido(p *php.Arreglo, numeros map[int64]string, ahora time.Ti
 		"url_orden", urlOrden,
 		"creado_at", php.ACadena(p.Valor("created_at")),
 		"actualizado_at", php.ACadena(p.Valor("updated_at")),
+		"archivado", php.Verdadero(p.Valor("archivado_at")),
 	), nil
 }
 

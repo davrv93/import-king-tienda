@@ -71,6 +71,12 @@ def leer(nombre):
 
 def sembrar():
     psql(leer("limpiar.sql") + leer("fixture.sql"))
+    # Órdenes archivadas: dos cerradas de ik-paridad, para el filtro g_archivado y para
+    # comprobar que salen de la lista y de los conteos (columna desde 2026-10-18).
+    if valor("SELECT 1 FROM information_schema.columns WHERE table_name='wa_pedidos' AND column_name='archivado_at'"):
+        psql("""UPDATE wa_pedidos SET archivado_at = now() WHERE id IN (
+                  SELECT id FROM wa_pedidos WHERE company_id = (SELECT id FROM companies WHERE slug='ik-paridad')
+                  AND estado IN ('rechazado','cancelado','vencido','entregado') ORDER BY id LIMIT 2)""")
 
 
 def limpiar():
@@ -273,7 +279,8 @@ def casos(ctx):
           "?estado=en_curso", "?estado=pagado", "?estado=inexistente", "?estado=",
           "?q=PX07-5", "?q=px07-000005", "?q=5", "?q=000012", "?q=0", "?q=OV01-5", "?q=mar%C3%ADa", "?q=MARÍA".replace("Í", "%C3%8D"),
           "?q=925111", "?q=20999999", "?q=NV01-PARIDAD1", "?q=aurora", "?q=tumisoft", "?q=%25", "?q=zzz",
-          "?estado=g_pendiente&q=cliente", "?q=%20%20"]
+          "?estado=g_pendiente&q=cliente", "?q=%20%20",
+          "?estado=g_archivado", "?estado=g_archivado&q=cliente", "?estado=g_archivado&page=2&per_page=1"]
     for q in qs:
         caso("wa-pedidos", f"ik-paridad {q or '(sin filtros)'}", wa + q, {**P, **auth("p_admin")}, volatiles=vol_wa)
     caso("fuga", "wa-pedidos: admin ik-paridad con X-Tenant-Slug import-king", wa, {**IK, **auth("p_admin")}, volatiles=vol_wa, especial="wa_solo_p")

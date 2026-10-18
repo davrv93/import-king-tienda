@@ -50,6 +50,8 @@ class WaPedidoController extends Controller
         ];
         if (isset($grupos[$estado])) {
             $q->whereIn('estado', $grupos[$estado]);
+        } elseif ($estado === 'g_archivado') {
+            // Solo las archivadas (abajo); cualquier estado.
         } elseif ($estado === 'en_curso') {
             $q->whereIn('estado', ['web', 'armando', 'modalidad', 'ubicacion', 'comprobante', 'doc', 'pago_opcion', 'pago']);
         } elseif ($estado !== '') {
@@ -59,6 +61,14 @@ class WaPedidoController extends Controller
         // Buscador: número de orden (OV01-38, 38, 000038), cliente, teléfono,
         // DNI/RUC o número de comprobante emitido.
         $busca = trim((string) $request->query('q', ''));
+
+        // Archivadas: fuera de la lista salvo en su filtro; el buscador sin filtro las incluye
+        // para poder encontrar cualquier orden. (Mismo criterio en backend-go/…/wapedidos.go.)
+        $conArchivo = Schema::hasColumn('wa_pedidos', 'archivado_at');
+        if ($conArchivo) {
+            if ($estado === 'g_archivado') $q->whereNotNull('archivado_at');
+            elseif (! ($busca !== '' && $estado === '')) $q->whereNull('archivado_at');
+        }
         if ($busca !== '') {
             $dig = preg_replace('/\D/', '', $busca);
             $prefijo = strtoupper((string) (DB::table('pedido_secuencias')->where('company_id', $tid)->value('prefijo') ?: 'OV01'));
@@ -88,8 +98,10 @@ class WaPedidoController extends Controller
             'total' => $pagina->total(), 'page' => $pagina->currentPage(), 'last_page' => $pagina->lastPage(),
             'por_validar' => (int) DB::table('wa_pedidos')->where('company_id', $tid)->where('estado', 'por_validar')->count(),
             // Cuántas hay en cada estado: los filtros muestran el número.
-            'conteos' => DB::table('wa_pedidos')->where('company_id', $tid)->groupBy('estado')
+            'conteos' => DB::table('wa_pedidos')->where('company_id', $tid)
+                ->when($conArchivo, fn ($w) => $w->whereNull('archivado_at'))->groupBy('estado')
                 ->selectRaw('estado, count(*) as n')->pluck('n', 'estado'),
+            'archivados' => $conArchivo ? (int) DB::table('wa_pedidos')->where('company_id', $tid)->whereNotNull('archivado_at')->count() : 0,
         ]);
     }
 
@@ -174,6 +186,24 @@ class WaPedidoController extends Controller
             'ok' => true, 'estado' => 'pagado', 'sale_id' => $r['sale_id'],
             'comprobante' => $r['comprobante'], 'despacho' => $r['despacho'],
         ]);
+    }
+
+    /**
+     * POST /botica/wa-pedidos/{id}/archivar {archivar: bool} — saca una orden CERRADA de la
+     * lista (o la restaura). No cambia su estado, su venta ni lo que ve el cliente.
+     */
+    public function archivar(Request $request, $id)
+    {
+        $tid = $this->tenantId();
+        if (! $tid || ! $this->hay() || ! Schema::hasColumn('wa_pedidos', 'archivado_at')) return response()->json(['message' => 'No disponible.'], 400);
+        $p = DB::table('wa_pedidos')->where('company_id', $tid)->where('id', (int) $id)->first(['id', 'estado', 'codigo']);
+        if (! $p) return response()->json(['message' => 'Pedido no encontrado.'], 404);
+        $archivar = $request->boolean('archivar', true);
+        if ($archivar && ! in_array($p->estado, ['rechazado', 'cancelado', 'vencido', 'entregado'], true)) {
+            return response()->json(['message' => "Solo se archivan órdenes cerradas (anuladas, rechazadas, vencidas o entregadas). Esta está «{$p->estado}»."], 422);
+        }
+        DB::table('wa_pedidos')->where('id', $p->id)->update(['archivado_at' => $archivar ? now() : null]);
+        return response()->json(['ok' => true, 'archivado' => $archivar]);
     }
 
     /**
@@ -710,6 +740,7 @@ HTML;
                 ? $base . '/orden/' . $p->codigo . '?k=' . \App\Http\Controllers\Api\TiendaController::firmaOrden((int) $p->company_id, (string) $p->codigo)
                 : null,
             'creado_at' => (string) $p->created_at, 'actualizado_at' => (string) $p->updated_at,
+            'archivado' => ! empty($p->archivado_at ?? null),
         ];
     }
 
