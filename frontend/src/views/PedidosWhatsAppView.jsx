@@ -500,7 +500,7 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
         footer={p && (p.estado === 'por_validar' || (esTienda && p.estado === 'web')) ? (
           <>
             <div className="ord-pie">
-            <Button onClick={() => setDetalle(null)} disabled={accionando}>Cancelar</Button>
+            <Button onClick={() => setDetalle(null)} disabled={accionando}>Cerrar</Button>
             {esTienda && <Button onClick={() => imprimirOrden(p)} title="Imprimir ticket de la orden" aria-label="Imprimir ticket de la orden"><NavIcon name="printer" size={16} /><span className="ord-txt-pc"> Ticket</span></Button>}
             <Button variant={esTienda ? 'danger' : undefined} onClick={rechazar} disabled={accionando}>{esTienda ? 'Anular orden' : 'Rechazar'}</Button>
             <Button variant="primary" onClick={aceptar} disabled={accionando}>
