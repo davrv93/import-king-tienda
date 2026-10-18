@@ -561,7 +561,9 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
                 {p.sale_id && <div><strong>Comprobante:</strong> {p.comprobante_numero || `venta #${p.sale_id}`} (emitido)</div>}
                 {p.nota && <div className="muted" style={{ fontSize: 12 }}>{p.nota}</div>}
                 {p.rechazo_motivo && <div style={{ color: 'var(--danger)' }}><strong>Rechazo:</strong> {p.rechazo_motivo}</div>}
-                {esTienda && p.estado === 'web' && (
+                {/* «Convertir en» solo cuando hay algo que elegir o datos que pedir: con nota de venta
+                    como único comprobante era un botón que no hacía nada (el pie ya dice qué se emite). */}
+                {esTienda && p.estado === 'web' && (compsTienda.length > 1 || emitir.tipo !== 'nota') && (
                   <div style={{ marginTop: 10, border: '1.5px solid var(--primary-border)', background: 'var(--primary-bg)', borderRadius: 10, padding: '10px 12px', display: 'grid', gap: 8 }}>
                     <strong style={{ fontSize: 12.5 }}>Convertir en</strong>
                     <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>

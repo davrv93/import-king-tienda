@@ -11,7 +11,7 @@ import { isNotaVenta } from './docTypes.js';
 // Logo: base64 (backend viejo) o dataURL guardado de `logoUrl` (plan 2.4),
 // para que el ticket salga con logo también sin red.
 import { logoParaTicket } from './logoEmpresa.js';
-import { API_BASE, sysAlert, _showPharma, apiFetch, htmlEscape, getTicketCfg, ticketCSS, formatComprobante, tipoComprobante, codigoTipoDoc, customerDocumentType, labelPago } from './shared.jsx';
+import { API_BASE, sysAlert, _showPharma, apiFetch, htmlEscape, getTicketCfg, ticketCSS, ticketPageSizeScript, formatComprobante, tipoComprobante, codigoTipoDoc, customerDocumentType, labelPago } from './shared.jsx';
 
 /* ══════════════════════════════════════════════════
    TICKET PRINCIPAL DE VENTA — cumple SUNAT Perú
@@ -767,6 +767,7 @@ function openPrintWindow(title, html, cfg, targetWindow = null) {
     <style>${ticketCSS(ticketConfig)}</style>
   </head><body>
     ${html}
+    <script>${ticketPageSizeScript(ticketConfig)}<\/script>
     <script>
       // Auto-print si está configurado
       const autoPrint = ${ticketConfig.autoPrint ? 'true' : 'false'};

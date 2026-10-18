@@ -580,9 +580,32 @@ function ticketCSS(cfg) {
     .total-row td{font-weight:800;font-size:${w<=72?12:14}px;padding-top:3px}
     .qr-placeholder{border:1px solid #999;width:60px;height:60px;display:inline-block;margin:4px auto;vertical-align:middle}
     .badge-tipo{display:inline-block;border:1px solid #111;padding:1px 6px;font-weight:800;letter-spacing:.5px;font-size:${w<=72?9:10}px;margin:2px 0}
-    @page{size:${w}mm auto;margin:1mm}
+    @page{size:${w}mm 297mm;margin:0}
     @media print{button,.no-print{display:none!important}.ticket{margin:0}}
   `;
+}
+
+/* Alto real del ticket para @page: «size: 80mm auto» no es CSS válido y el navegador
+   lo descartaba, así que imprimía en Carta con el ticket diminuto en una esquina.
+   Se mide tras pintar y se fija en mm; si el teléfono solo ofrece Carta/A4, Chrome
+   escala esa página de 80 mm al papel en vez de dejarla pequeña. */
+function ticketPageSizeScript(cfg) {
+  const w = Number(cfg.anchoMM || 80);
+  return `(function(){
+    function fijar(){
+      var t=document.querySelector('.ticket')||document.body;
+      // Se mide sin los botones (no se imprimen): se ocultan un instante y vuelven.
+      var ocultos=[].slice.call(t.querySelectorAll('button,.no-print')).map(function(b){ var d=b.style.display; b.style.display='none'; return [b,d]; });
+      var px=t.getBoundingClientRect().height;
+      ocultos.forEach(function(x){ x[0].style.display=x[1]; });
+      var mm=Math.ceil(px*25.4/96)+6;
+      var st=document.getElementById('ticket-page')||document.head.appendChild(Object.assign(document.createElement('style'),{id:'ticket-page'}));
+      st.textContent='@page{size:${w}mm '+Math.max(mm,40)+'mm;margin:0}';
+    }
+    fijar();
+    window.addEventListener('load',fijar);
+    window.addEventListener('beforeprint',fijar);
+  })();`;
 }
 
 /* ── Número de comprobante con serie + correlativo ── */
@@ -800,6 +823,7 @@ export {
   getTicketCfg,
   setTicketCfg,
   ticketCSS,
+  ticketPageSizeScript,
   parsePresentationModes,
   PRESENTATION_MODE_LABELS,
   summarizePresentationModes,
