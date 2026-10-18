@@ -941,6 +941,7 @@ Route::middleware(['oauth', 'tenant', 'branch'])->group(function () {
     // de baja); status='baja' lo saca del POS y de todos los reportes vigentes.
     Route::delete('/products/{id}',            'Api\ProductController@destroy')->where('id', '[0-9]+');
     Route::patch('/products/{id}/status',      'Api\ProductController@setStatus')->where('id', '[0-9]+')->middleware('puede:catalog:baja');
+    Route::patch('/products/{id}/publicado',   'Api\ProductController@setPublicado')->where('id', '[0-9]+');
     Route::post('/products/bulk-baja',         'Api\ProductController@bulkBaja')->middleware('puede:catalog:baja');
     // Criterio configurable de riesgo de stock (umbral % + productos sin lote).
     Route::get('/stock-riesgo/config',         'Api\StockRiesgoController@config');

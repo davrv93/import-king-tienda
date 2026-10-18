@@ -859,6 +859,36 @@ class ProductController extends Controller
     }
 
     /**
+     * PATCH /products/{id}/publicado — muestra u oculta el producto en la tienda
+     * web sin tocar el resto de su ficha: solo cambia `atributos.publicado`.
+     * Sigue vendiéndose en el POS; la tienda filtra por esa marca.
+     */
+    public function setPublicado(Request $request, $id)
+    {
+        if (! Schema::hasColumn('products', 'atributos')) {
+            return response()->json(['message' => 'Este catálogo no tiene tienda web.'], 422);
+        }
+        $publicado = $request->boolean('publicado');
+        $query = DB::table('products')->where('id', $id);
+        $this->applyTenant($query, '', 'products');
+        $fila = $query->first(['id', 'atributos']);
+        if (! $fila) {
+            return response()->json(['message' => 'Producto no encontrado o no pertenece a la compañía activa.'], 404);
+        }
+        $at = json_decode((string) ($fila->atributos ?? ''), true) ?: [];
+        $at['publicado'] = $publicado;
+        DB::table('products')->where('id', $fila->id)->update([
+            'atributos' => self::sanearAtributos($at), 'updated_at' => now(),
+        ]);
+        self::forgetProductsIndex();
+
+        return response()->json([
+            'ok' => true, 'product_id' => (int) $fila->id, 'publicado' => $publicado,
+            'message' => $publicado ? 'Visible en la tienda web.' : 'Oculto en la tienda web.',
+        ]);
+    }
+
+    /**
      * POST /products/bulk-baja — acción masiva sobre ids[]: elimina los que
      * no tienen ventas y da de baja los que sí (o solo baja/reactiva según
      * 'accion'). Pensado para limpiar la base pre-cargada sin ir uno por uno.

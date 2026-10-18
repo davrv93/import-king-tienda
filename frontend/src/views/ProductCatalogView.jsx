@@ -1825,6 +1825,19 @@ function ProductCatalogView({ products, setProducts, toast, activeCompany, marke
     } catch (e) { toast(e.message || 'No se pudo cambiar el estado', 'danger'); }
   };
 
+  // Tienda web: mostrar u ocultar el perfume sin abrir la ficha (atributos.publicado).
+  const atributosDe = (r) => { try { return typeof r.atributos === 'string' ? (JSON.parse(r.atributos) || {}) : (r.atributos || {}); } catch { return {}; } };
+  const enLaWeb = (r) => atributosDe(r).publicado !== false;
+  const cambiarPublicado = async (row) => {
+    const publicado = !enLaWeb(row);
+    const poner = (v) => setProducts(prev => prev.map(p => p.id === row.id ? { ...p, atributos: JSON.stringify({ ...atributosDe(p), publicado: v }) } : p));
+    poner(publicado);
+    try {
+      const res = await apiFetch(`/products/${row.id}/publicado`, { method:'PATCH', body: JSON.stringify({ publicado }) });
+      toast(`${row.name}: ${res?.message || (publicado ? 'visible en la tienda web' : 'oculto en la tienda web')}`, 'success');
+    } catch (e) { poner(!publicado); toast(e.message || 'No se pudo cambiar la visibilidad', 'danger'); }
+  };
+
   const darBaja = async (row) => {
     const ok = await dialog.confirm({
       title: '¿Dar de baja?',
@@ -1965,6 +1978,14 @@ function ProductCatalogView({ products, setProducts, toast, activeCompany, marke
         </div>
       );
     }},
+    ...(simpleForm ? [{ key:'web', label:'Web', width:'9%', render:r => r._pendiente ? null : (
+      <button type="button" className={`catalog-web-toggle${enLaWeb(r) ? ' on' : ''}`} role="switch" aria-checked={enLaWeb(r)}
+        onClick={(e) => { e.stopPropagation(); cambiarPublicado(r); }}
+        title={enLaWeb(r) ? 'Se muestra en la tienda web. Toca para ocultarlo.' : 'Oculto en la tienda web. Toca para mostrarlo.'}
+        aria-label={`${r.name}: ${enLaWeb(r) ? 'visible' : 'oculto'} en la tienda web`}>
+        <span aria-hidden="true" />{enLaWeb(r) ? 'Visible' : 'Oculto'}
+      </button>
+    ) }] : []),
     { key:'stock', label:'Stock', width:'12%', render:r => {
       const s = Number(r.stock||0), m = Number(r.minStock||r.min_stock||0);
       const tone = s <= 0 ? 'danger' : (m > 0 && s <= m ? 'warning' : 'success');
