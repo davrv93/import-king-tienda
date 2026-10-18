@@ -57,6 +57,7 @@ export const PERFUMERIA = {
   // existen en este rubro.
   reportsSubmenu: [
     { id: 'pf_rep_ventas',  view: 'sales',              icon: '📊', label: 'Ventas' },
+    { id: 'pf_rep_marcas',  view: 'sales_by_brand',     icon: '🏷️', label: 'Ventas por marca' },
     { id: 'pf_rep_items',   view: 'sales_items',        icon: '🧩', label: 'Perfumes vendidos' },
     { id: 'pf_rep_dia',     view: 'sales_daily',        icon: '📅', label: 'Ventas por día' },
     { id: 'pf_rep_compras', view: 'purchases_report',   icon: '🚚', label: 'Compras' },

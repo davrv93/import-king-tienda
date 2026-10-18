@@ -283,6 +283,7 @@ const SalesReportView = lazyNamed(
   "SalesReportView",
 );
 const SalesForecastView = lazyNamed(() => import('./views/SalesForecastView.jsx'), 'SalesForecastView');
+const VentasPorMarcaView = lazyNamed(() => import("./views/VentasPorMarcaView.jsx"), "VentasPorMarcaView");
 const SalesItemsReportView = lazyNamed(
   () => import("./views/SalesItemsReportView.jsx"),
   "SalesItemsReportView",
@@ -1862,6 +1863,8 @@ function App() {
       />
     ) : logicalView === "sales_forecast" ? (
       <SalesForecastView toast={toast} navigate={navigate} routeParams={routeParams} />
+    ) : logicalView === "sales_by_brand" ? (
+      <VentasPorMarcaView navigate={navigate} routeParams={routeParams} />
     ) : logicalView === "sales_items" ? (
       <SalesItemsReportView toast={toast} marketMode={marketMode} navigate={navigate} routeParams={routeParams} />
     ) : logicalView === "purchases_report" ? (

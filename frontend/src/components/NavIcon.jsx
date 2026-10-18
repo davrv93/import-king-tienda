@@ -85,7 +85,7 @@ const POR_ID = {
   pharma_search: 'search',
   inventory: 'box', sucursales: 'store', sales_loyalty: 'gift', expiring_promos: 'tag', delivery: 'bike',
   pos: 'cart', cash: 'wallet', agent_services_farmacia: 'qr', agent_services_celular: 'phone', recargas: 'phone',
-  sales_goals: 'target', sales: 'barChart', sales_items: 'list', creditos_hub: 'creditCard', fiado: 'creditCard',
+  sales_goals: 'target', sales: 'barChart', sales_items: 'list', sales_by_brand: 'tag', creditos_hub: 'creditCard', fiado: 'creditCard',
   cotizaciones: 'fileText', ventas_pendientes: 'hourglass', sales_delivery: 'bike', sales_orders: 'clipboard',
   wa_pedidos: 'message', avisos_whatsapp: 'message', agenda_servicios: 'calendar', vitrina_web: 'store',
   encarte_digital: 'tag', ofertas: 'tag', combos: 'gift',
