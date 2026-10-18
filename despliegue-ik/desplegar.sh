@@ -67,11 +67,21 @@ set -euo pipefail
 TS=$1
 cd ~/import-king/sistema
 rm -rf dist && mkdir dist && tar xzf "dist-$TS.tgz" -C dist
+# Los teléfonos con el modo offline abren el index que tenían guardado (si la red tarda
+# más de 3 s) y ese index pide los chunks de SU build. Si el despliegue los borra, dan
+# 404 y la app cae en «modo offline». Se conservan los assets de builds anteriores
+# (21 días) junto a los nuevos: los nombres llevan hash, no chocan.
+mkdir -p assets-previos
+cp -a --update=none assets-previos/. dist/assets/ 2>/dev/null || true
 if sudo docker image inspect localhost/ik-frontend-sistema:latest >/dev/null 2>&1; then
   sudo docker tag localhost/ik-frontend-sistema:latest "localhost/ik-frontend-sistema:rollback-$TS"
 fi
 sudo docker build -q -f Containerfile -t localhost/ik-frontend-sistema:latest -t "localhost/ik-frontend-sistema:$TS" . >/dev/null
 cd ~/import-king && sudo docker compose -p import-king up -d --no-deps --force-recreate ik_frontend 2>&1 | tail -1
+(cd ~/import-king/sistema && cp -a --update=none dist/assets/. assets-previos/ && find assets-previos -type f -mtime +21 -delete)
+# Las imágenes ahora llevan también los assets previos: solo se guardan las 6 etiquetas más recientes.
+sudo docker images localhost/ik-frontend-sistema --format '{{.Tag}}' | grep -E '^(rollback-)?[0-9]{8}-[0-9]{4}$' \
+  | sort -t- -k2 -r | tail -n +7 | xargs -r -I{} sudo docker rmi localhost/ik-frontend-sistema:{} >/dev/null 2>&1 || true
 ls -1t sistema/dist-*.tgz | tail -n +4 | xargs -r rm -f
 REMOTO
 }
