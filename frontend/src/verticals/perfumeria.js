@@ -47,6 +47,7 @@ export const PERFUMERIA = {
     { id: 'pf_billing',   view: 'billing',            icon: '🧾', label: 'Comprobantes SUNAT',  group: 'SUNAT' },
     { id: 'pf_nc',        view: 'sales_credit_notes', icon: '↩️', label: 'Notas de crédito',    group: 'SUNAT' },
     { id: 'pf_goals',     view: 'sales_goals',        icon: '🎯', label: 'Metas de ventas',     group: 'Análisis' },
+    { id: 'pf_ventas_fc', view: 'sales_forecast',     icon: '📈', label: 'Pronóstico de ventas', group: 'Análisis' },
     { id: 'pf_forecast',  view: 'demand_forecast',    icon: '🔮', label: 'Pronóstico de demanda', group: 'Análisis' },
     { id: 'pf_recompra',  view: 'customers_repurchase', icon: '🧩', label: 'Clientes y recompra', group: 'Análisis' },
     { id: 'pf_cartera',   view: 'perfiles_cartera',   icon: '🎯', label: 'Cartera predictiva',  group: 'Análisis' },

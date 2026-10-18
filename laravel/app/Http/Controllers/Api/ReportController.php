@@ -565,7 +565,7 @@ class ReportController extends Controller
     private function horizontePlan(Request $request): int
     {
         $h = (int) $request->query('horizonte', $request->input('horizonte', 30));
-        return in_array($h, [7, 14, 30], true) ? $h : 30;
+        return in_array($h, [7, 14, 30, 60], true) ? $h : 30; // 60: «los próximos dos meses» (perfumería)
     }
 
     public function salesExport(Request $request)

@@ -149,3 +149,11 @@
   .am-kpis .am-kpi:last-child:nth-child(odd),
   .am-skin .agenda-reporte-kpis .agenda-kpi:last-child:nth-child(odd) { grid-column: 1 / -1; }
 }
+
+/* Pronóstico de ventas (SalesForecastView): sus tarjetas y alertas con la misma piel. */
+.am-skin .fc-card { border-radius: var(--radius); padding: 18px 20px; }
+.am-skin .fc-alertas { border-radius: var(--radius); padding: 14px 18px; }
+.am-skin .fc-accion { border-radius: var(--radius-sm); }
+@media (max-width: 640px) { .am-skin .fc-card { padding: 16px; } .am-skin .cash-scope-bar { flex-wrap: wrap; } }
+/* Montos en una sola línea aunque la franja tenga 6 cifras («S/ 15,078.00» se partía en dos). */
+.am-skin .agenda-kpi strong { white-space: nowrap; font-size: clamp(18px, 1.75vw, 24px); }
