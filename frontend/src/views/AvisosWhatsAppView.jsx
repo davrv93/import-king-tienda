@@ -1159,8 +1159,8 @@ function VinculacionWhatsApp({ dialog, toast, onCambio, compacto = false, negoci
                   corto="Se pide antes de conectar para que WhatsApp entregue también el código escrito.">
                   Se pide ahora y no después por un motivo concreto: WhatsApp solo entrega el código
                   de ocho caracteres cuando la conexión se crea junto al número. Añadirlo más tarde
-                  obliga a rehacer la conexión, y rehacerla corta la sesión y deja la {negocio} sin {uso}
-                  hasta volver a vincular.
+                  obliga a rehacer la conexión, y rehacerla corta la sesión y deja la {negocio}
+                  sin {uso} hasta volver a vincular.
                 </Explica>
 
                 {/* Que falte el celular no es una avería: va en ámbar, con la
