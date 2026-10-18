@@ -112,25 +112,37 @@ export function startNetworkHeartbeat(healthUrl, { onlineInterval = 25000, offli
   if (hbStarted || typeof window === 'undefined' || !healthUrl) return;
   hbStarted = true;
 
+  // Un latido lento o fallido NO basta para decir «sin conexión»: con el servidor
+  // ocupado (todos sus procesos atendiendo la carga inicial) /api/health puede
+  // tardar más del tope y la app mostraba el aviso offline a cada rato teniendo
+  // internet. Se exigen DOS fallos seguidos; el primero solo adelanta el reintento.
+  // Sin red de verdad (navigator.onLine = false) el evento 'offline' ya lo marca.
+  let fallos = 0;
   const ping = async () => {
     if (typeof document !== 'undefined' && document.hidden) return; // no gastar en pestaña oculta
+    let ok = false; let res = null;
     try {
       const ctrl = new AbortController();
-      const to = setTimeout(() => ctrl.abort(), 6000);
+      const to = setTimeout(() => ctrl.abort(), 8000);
       const sep = healthUrl.includes('?') ? '&' : '?';
-      const res = await fetch(`${healthUrl}${sep}_hb=${Date.now()}`, { cache: 'no-store', signal: ctrl.signal });
+      res = await fetch(`${healthUrl}${sep}_hb=${Date.now()}`, { cache: 'no-store', signal: ctrl.signal });
       clearTimeout(to);
-      setNetworkDown(!(res && res.ok));
-      if (res && res.ok) await aplicarMotorGlobal(res);
-    } catch {
-      setNetworkDown(true);
+      ok = !!(res && res.ok);
+    } catch { ok = false; }
+    if (ok) {
+      fallos = 0;
+      setNetworkDown(false);
+      await aplicarMotorGlobal(res);
+    } else {
+      fallos += 1;
+      if (fallos >= 2) setNetworkDown(true);
     }
   };
 
   const tick = () => {
     ping().finally(() => {
       // Más frecuente cuando está caído, para detectar la reconexión pronto.
-      hbTimer = setTimeout(tick, isNetworkDown() ? offlineInterval : onlineInterval);
+      hbTimer = setTimeout(tick, (isNetworkDown() || fallos > 0) ? offlineInterval : onlineInterval);
     });
   };
   // Primer ping tras un pequeño respiro (deja que cargue la sesión).

@@ -53,7 +53,9 @@ services:
       - "127.0.0.1:18521:8000"
     environment:
       PJG_SCHEDULER_EXTERNO: "1"
-      PHP_FPM_MAX_CHILDREN: "4"
+      # 4 se llenaban al abrir el sistema (precarga offline + vistas): el latido /api/health
+      # quedaba en cola y la app decía «sin conexión». Cada proceso ronda 60-80 MB; tope del contenedor 1 GB.
+      PHP_FPM_MAX_CHILDREN: "10"
       APP_NAME: "Import King"
       APP_ENV: production
       APP_DEBUG: "false"
