@@ -18,7 +18,7 @@ const RANGOS = [
   }],
   ['anio', 'Este año', () => [`${new Date().getFullYear()}-01-01`, hoy()]],
 ];
-const DEFAULTS = { date_from: inicioMes(), date_to: hoy() };
+const DEFAULTS = { date_from: inicioMes(), date_to: hoy(), marca: '' };
 const anulada = (e) => ['anulado', 'anulada', 'cancelado', 'void'].includes(String(e || '').toLowerCase());
 
 export function VentasPorMarcaView({ navigate, routeParams }) {
@@ -40,7 +40,7 @@ export function VentasPorMarcaView({ navigate, routeParams }) {
 
   const fijar = (desde, hasta) => { const n = { ...filtros, date_from: desde, date_to: hasta }; setFiltros(n); cargar(n); };
 
-  const { marcas, total, unidades } = useMemo(() => {
+  const { marcas: todasLasMarcas, total: totalGeneral } = useMemo(() => {
     const porMarca = new Map();
     let total = 0; let unidades = 0;
     for (const r of filas) {
@@ -61,6 +61,12 @@ export function VentasPorMarcaView({ navigate, routeParams }) {
     return { marcas, total, unidades };
   }, [filas]);
 
+  // Filtro por marca (botones): la lista, el resumen y el Excel muestran solo esa marca.
+  const { marcas, total, unidades } = useMemo(() => {
+    const marcas = filtros.marca ? todasLasMarcas.filter((m) => m.nombre === filtros.marca) : todasLasMarcas;
+    return { marcas, total: marcas.reduce((a, m) => a + m.total, 0), unidades: marcas.reduce((a, m) => a + m.qty, 0) };
+  }, [todasLasMarcas, filtros.marca]);
+
   // Excel armado en el navegador con lo que se ve: marca, perfume, unidades e importe,
   // con el subtotal de cada marca y el total general.
   const descargarExcel = () => {
@@ -76,7 +82,7 @@ export function VentasPorMarcaView({ navigate, routeParams }) {
       <tr><th colspan="4">Ventas por marca · ${esc(filtros.date_from)} al ${esc(filtros.date_to)}</th></tr>
       <tr><th>Marca</th><th>Perfume</th><th>Unidades</th><th>Importe S/</th></tr>${filasXls}</table></body></html>`;
     const url = URL.createObjectURL(new Blob(['\ufeff' + html], { type: 'application/vnd.ms-excel;charset=utf-8' }));
-    const a = Object.assign(document.createElement('a'), { href: url, download: `ventas_por_marca_${filtros.date_from}_${filtros.date_to}.xls` });
+    const a = Object.assign(document.createElement('a'), { href: url, download: `ventas_por_marca${filtros.marca ? `_${filtros.marca.replace(/\W+/g, '-')}` : ''}_${filtros.date_from}_${filtros.date_to}.xls` });
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
@@ -97,10 +103,23 @@ export function VentasPorMarcaView({ navigate, routeParams }) {
         <Button variant="primary" onClick={descargarExcel} disabled={cargando || !marcas.length}>Descargar Excel</Button>
       </div>
 
+      {todasLasMarcas.length > 0 && (
+        <div className="vpm-chips" role="group" aria-label="Filtrar por marca">
+          {[{ nombre: '', total: totalGeneral }, ...todasLasMarcas].map((m) => (
+            <button key={m.nombre || 'todas'} type="button" aria-pressed={filtros.marca === m.nombre}
+              className={filtros.marca === m.nombre ? 'on' : ''} onClick={() => setFiltros({ ...filtros, marca: m.nombre })}>
+              <b>{m.nombre || 'Todas'}</b><small>{money(m.total)}</small>
+            </button>
+          ))}
+        </div>
+      )}
+
       <div className="vpm-resumen">
         <div><span>Vendido</span><b>{money(total)}</b></div>
         <div><span>Unidades</span><b>{intFmt(unidades)}</b></div>
-        <div><span>Marcas</span><b>{intFmt(marcas.length)}</b></div>
+        {filtros.marca
+          ? <div><span>Perfumes</span><b>{intFmt(marcas[0]?.perfumes.length || 0)}</b></div>
+          : <div><span>Marcas</span><b>{intFmt(marcas.length)}</b></div>}
       </div>
 
       {error && <div className="rpt-notif">{error}</div>}
@@ -110,7 +129,7 @@ export function VentasPorMarcaView({ navigate, routeParams }) {
 
       <div className="vpm-marcas">
         {marcas.map((m) => {
-          const parte = total > 0 ? (m.total / total) * 100 : 0;
+          const parte = totalGeneral > 0 ? (m.total / totalGeneral) * 100 : 0;
           return (
             <details key={m.nombre} className="vpm-marca" open>
               <summary>
