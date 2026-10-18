@@ -530,7 +530,9 @@ function buildQuoteTicketHTML(quote, cfg) {
    ni pretende ser comprobante; si la orden ya se convirtió, muestra el número
    del comprobante que se emitió. */
 function buildOrdenTicketHTML(orden, cfg, extra = {}) {
-  const m = (n) => `S/ ${Number(n || 0).toFixed(2)}`;
+  // Una línea por producto y debajo «cant. x precio | importe»: en 58/80 mm cuatro columnas
+  // se pegaban («Cant.P.UnitImporte», «20 98.001960.00»).
+  const m = (n) => `S/ ${Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   const items = Array.isArray(orden.items) ? orden.items : [];
   const fecha = orden.creado_at ? new Date(String(orden.creado_at).replace(' ', 'T')) : null;
   const estados = { web: 'POR CONFIRMAR PAGO', por_validar: 'POR CONFIRMAR PAGO', pagado: 'PAGADO', en_camino: 'EN CAMINO', por_recoger: 'POR RECOGER', entregado: 'ENTREGADO', cancelado: 'ANULADO', rechazado: 'RECHAZADO', vencido: 'VENCIDO' };
@@ -561,13 +563,12 @@ function buildOrdenTicketHTML(orden, cfg, extra = {}) {
     </table>
     <hr class="line">
     <table>
-      <thead><tr><th>Producto</th><th class="right">Cant.</th><th class="right">P.Unit</th><th class="right">Importe</th></tr></thead>
+      <thead><tr><th>Producto</th><th class="right">Importe</th></tr></thead>
       <tbody>
-        ${items.map((it) => `<tr class="items">
-          <td><b>${htmlEscape(it.nombre || '')}</b></td>
-          <td class="right">${htmlEscape(String(it.qty ?? ''))}</td>
-          <td class="right" style="white-space:nowrap">${Number(it.precio || 0).toFixed(2)}</td>
-          <td class="right bold" style="white-space:nowrap">${Number(it.subtotal ?? Number(it.qty || 0) * Number(it.precio || 0)).toFixed(2)}</td>
+        ${items.map((it) => `<tr class="items"><td colspan="2"><b>${htmlEscape(it.nombre || '')}</b></td></tr>
+        <tr class="items">
+          <td style="white-space:nowrap">${htmlEscape(String(it.qty ?? ''))} x ${m(it.precio)}</td>
+          <td class="right bold" style="white-space:nowrap">${m(it.subtotal ?? Number(it.qty || 0) * Number(it.precio || 0))}</td>
         </tr>`).join('')}
       </tbody>
     </table>

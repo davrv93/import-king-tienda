@@ -825,6 +825,80 @@ function vPedido(main) {
 }
 
 const ETAPAS = ['Recibido', 'Pago por confirmar', 'Pagado', 'En camino', 'Entregado'];
+
+// Documento A4 de la orden («Descargar orden»): solo existe al imprimir. Lleva sus
+// propios márgenes y fondos, así se ve igual aunque el navegador quite márgenes o gráficos.
+function ordenPdfHTML(o, { etapas, fecha, cerrado }) {
+  const etapa = o.etapa ?? 0;
+  const estado = cerrado || etapas[etapa] || '';
+  const tono = cerrado ? 'mal' : etapa >= 2 ? 'ok' : 'pend';
+  const unidades = o.items.reduce((a, i) => a + Number(i.qty || 0), 0);
+  const telTienda = tienda.whatsapp ? String(tienda.whatsapp).replace(/^51/, '') : '';
+  const pg = tienda.pago || {};
+  const t = pg.transferencia || {}; const y = pg.yape || {};
+  const pagoPendiente = !cerrado && etapa < 2;
+  const comp = o.comprobante ? o.comprobante.numero : ({ boleta: 'Boleta', factura: 'Factura', nota: 'Nota de venta' }[o.comprobante_tipo] || '—') + (etapa < 2 ? ' · se emite al confirmar el pago' : '');
+  const fila = (k, v) => (v ? `<div><dt>${k}</dt><dd>${v}</dd></div>` : '');
+  return `<article class="orden-pdf" aria-hidden="true">
+    <header class="opdf-cab">
+      <div class="opdf-emisor">
+        ${tienda.logo ? `<img class="opdf-logo" src="${img(tienda.logo)}" alt="" />` : ''}
+        <div>
+          <div class="opdf-marca">${esc(nombreMarca())}</div>
+          <small>${esc([tienda.razon, tienda.ruc && /^\d{11}$/.test(tienda.ruc) ? `RUC ${tienda.ruc}` : ''].filter(Boolean).join(' · '))}</small>
+          <small>${esc([tienda.direccion, telTienda ? `WhatsApp ${telTienda}` : ''].filter(Boolean).join(' · '))}</small>
+        </div>
+      </div>
+      <div class="opdf-num">
+        <span>Orden de venta</span>
+        <b>${esc(o.codigo)}</b>
+        <small>${fecha.toLocaleString('es-PE', { dateStyle: 'long', timeStyle: 'short' })}</small>
+      </div>
+    </header>
+
+    <div class="opdf-estado">
+      <span class="opdf-chip ${tono}">${esc(estado)}</span>
+      ${o.vence && pagoPendiente ? `<span>Vigente hasta el ${new Date(o.vence.replace(' ', 'T')).toLocaleDateString('es-PE', { dateStyle: 'long' })}</span>` : ''}
+    </div>
+
+    <dl class="opdf-datos">
+      ${fila('Cliente', esc(o.cliente || '—'))}
+      ${fila('Entrega', o.modalidad === 'delivery' ? `Delivery · ${esc(o.direccion || '')}` : 'Recojo en tienda')}
+      ${fila('Pago', esc(o.pago ? o.pago[0].toUpperCase() + o.pago.slice(1) : '—'))}
+      ${fila('Comprobante', esc(comp))}
+    </dl>
+
+    <table class="opdf-items">
+      <thead><tr><th class="n">#</th><th>Producto</th><th class="d">Cant.</th><th class="d">P. unit.</th><th class="d">Importe</th></tr></thead>
+      <tbody>${o.items.map((i, n) => `<tr>
+        <td class="n">${n + 1}</td>
+        <td><div class="opdf-prod">${i.img ? `<img src="${img(i.img)}" alt="" />` : '<span></span>'}<div><small>${esc(i.marca || '')}</small>${esc(i.nombre)}</div></div></td>
+        <td class="d">${i.qty}</td><td class="d">${soles(i.precio)}</td><td class="d"><b>${soles(i.subtotal)}</b></td></tr>`).join('')}</tbody>
+    </table>
+
+    <div class="opdf-cierre">
+      <div class="opdf-nota">
+        ${pagoPendiente && (y.numero || t.cuenta || t.cci) ? `<h3>Datos para pagar</h3><dl>
+          ${y.numero ? fila('Yape', `${esc(y.numero)}${y.titular ? ` · ${esc(y.titular)}` : ''}`) : ''}
+          ${t.cuenta ? fila(esc(t.banco || 'Cuenta'), esc(t.cuenta)) : ''}
+          ${t.cci ? fila('CCI', esc(t.cci)) : ''}
+          ${t.titular && !y.titular ? fila('Titular', esc(t.titular)) : ''}
+        </dl>` : ''}
+        <h3>Compra en preventa</h3>
+        <p>Una vez realizado el pago, el pedido queda confirmado y no se puede cambiar ni modificar.</p>
+      </div>
+      <div class="opdf-total">
+        <div><span>Unidades</span><b>${unidades}</b></div>
+        <div class="grande"><span>Total</span><b>${soles(o.total)}</b></div>
+      </div>
+    </div>
+
+    <footer class="opdf-pie">
+      <span>Documento interno, no es comprobante de pago SUNAT.</span>
+      <span>${esc(nombreMarca())}${telTienda ? ` · WhatsApp ${telTienda}` : ''}</span>
+    </footer>
+  </article>`;
+}
 async function vOrden(main, codigo, firma) {
   const o = await api.orden(codigo, firma);
   let recien = null;
@@ -906,6 +980,7 @@ async function vOrden(main, codigo, firma) {
           <button class="btn linea pequeño no-print" type="button" data-imprimir>Imprimir o guardar PDF</button>
         </footer>
       </article>
+      ${ordenPdfHTML(o, { etapas, fecha, cerrado })}
     </section>`;
   if (recien) rodarCodigo(main.querySelector('[data-codigo]'), o.codigo);
   main.querySelectorAll('[data-imprimir]').forEach((b) => (b.onclick = () => print()));

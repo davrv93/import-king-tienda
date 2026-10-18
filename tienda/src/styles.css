@@ -1017,3 +1017,57 @@ main[data-vista="catalogo"] .catalogo { max-width: 1440px; margin-inline: auto; 
   .rep-items tfoot td { padding-inline: 0; }
   .rep-items tfoot td:last-child { font-size: 24px; white-space: nowrap; }
 }
+
+/* ── Orden en PDF (A4) ─────────────────────────────────────────────────────
+   Hoja propia: márgenes internos y fondos forzados, para que «Guardar como PDF»
+   salga igual con o sin márgenes y con o sin «gráficos en segundo plano». */
+.orden-pdf { display: none; }
+@media print {
+  @page { size: A4; margin: 0; }
+  .sec.orden > :not(.orden-pdf) { display: none !important; } /* !important: el PDF es solo la hoja A4 */
+  .orden-pdf {
+    display: block; box-sizing: border-box; width: 210mm; min-height: 296mm; padding: 14mm 15mm 12mm;
+    position: relative; font: 400 10pt/1.45 var(--sans); color: #1a140e; background: #fff;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  .opdf-cab { display: flex; justify-content: space-between; align-items: center; gap: 10mm; background: #1a140e; color: #f6eedf; margin: -14mm -15mm 0; padding: 10mm 15mm; border-bottom: 1.2mm solid #b08a3e; }
+  .opdf-emisor { display: flex; align-items: center; gap: 5mm; min-width: 0; }
+  .opdf-logo { width: 20mm; height: 20mm; object-fit: contain; background: #fff; border-radius: 50%; padding: 1mm; }
+  .opdf-marca { font: 500 17pt/1 var(--didone); letter-spacing: .28em; color: #e6c77a; margin-bottom: 2.5mm; }
+  .opdf-emisor small { display: block; font-size: 8.5pt; color: #d9c9ac; }
+  .opdf-num { text-align: right; display: grid; gap: 1.5mm; flex: none; }
+  .opdf-num span { font: 600 7.5pt/1 var(--sans); letter-spacing: .24em; text-transform: uppercase; color: #e6c77a; }
+  .opdf-num b { font: 700 21pt/1 var(--sans); letter-spacing: .02em; font-variant-numeric: tabular-nums lining-nums; color: #fff; }
+  .opdf-num small { font-size: 8.5pt; color: #d9c9ac; }
+  .opdf-estado { display: flex; align-items: center; justify-content: space-between; gap: 6mm; margin: 7mm 0 5mm; font-size: 9pt; color: #6f6455; }
+  .opdf-chip { font: 600 8pt/1 var(--sans); letter-spacing: .16em; text-transform: uppercase; padding: 2.2mm 4mm; border-radius: 99px; }
+  .opdf-chip.pend { background: #fdf1d8; color: #8a5a00; }
+  .opdf-chip.ok { background: #e3f3ea; color: #0b6b47; }
+  .opdf-chip.mal { background: #f8e1de; color: #a33b2c; }
+  .opdf-datos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; margin: 0 0 7mm; border: .3mm solid #e6dccb; border-radius: 2mm; overflow: hidden; }
+  .opdf-datos div { padding: 3.5mm 4mm; border-right: .3mm solid #e6dccb; background: #fbf6ec; }
+  .opdf-datos div:last-child { border-right: 0; }
+  .opdf-datos dt, .opdf-cierre dt { font: 600 7pt/1 var(--sans); letter-spacing: .2em; text-transform: uppercase; color: #9a7836; margin-bottom: 1.8mm; }
+  .opdf-datos dd, .opdf-cierre dd { margin: 0; font-size: 9.5pt; }
+  .opdf-items { width: 100%; border-collapse: collapse; font-size: 9.5pt; }
+  .opdf-items th { font: 600 7pt/1 var(--sans); letter-spacing: .18em; text-transform: uppercase; color: #6f6455; text-align: left; padding: 0 2.5mm 2.5mm; border-bottom: .5mm solid #1a140e; }
+  .opdf-items td { padding: 2.5mm; border-bottom: .3mm solid #ece3d3; vertical-align: middle; }
+  .opdf-items tbody tr:nth-child(even) td { background: #fbf8f2; }
+  .opdf-items .n { width: 7mm; color: #a49784; text-align: center; }
+  .opdf-items .d { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; width: 24mm; }
+  .opdf-prod { display: flex; align-items: center; gap: 3.5mm; }
+  .opdf-prod img, .opdf-prod > span { width: 11mm; height: 13mm; object-fit: contain; background: #f2e6cf; flex: none; }
+  .opdf-prod small { display: block; font: 600 6.5pt/1.4 var(--sans); letter-spacing: .18em; text-transform: uppercase; color: #9a7836; }
+  .opdf-items tr { break-inside: avoid; }
+  .opdf-cierre { display: grid; grid-template-columns: 1fr 70mm; gap: 8mm; margin-top: 7mm; break-inside: avoid; }
+  .opdf-nota h3 { font: 600 7.5pt/1 var(--sans); letter-spacing: .2em; text-transform: uppercase; color: #1a140e; margin: 0 0 2.5mm; }
+  .opdf-nota dl { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm 6mm; margin: 0 0 5mm; }
+  .opdf-nota p { margin: 0; font-size: 9pt; color: #3a3027; }
+  .opdf-total { border: .4mm solid #b08a3e; border-radius: 2mm; overflow: hidden; align-self: start; }
+  .opdf-total div { display: flex; justify-content: space-between; align-items: baseline; padding: 3mm 5mm; font-size: 9.5pt; }
+  .opdf-total span { font: 600 7.5pt/1 var(--sans); letter-spacing: .2em; text-transform: uppercase; color: #6f6455; }
+  .opdf-total .grande { background: #1a140e; }
+  .opdf-total .grande span { color: #e6c77a; }
+  .opdf-total .grande b { font: 700 17pt/1 var(--sans); color: #fff; font-variant-numeric: tabular-nums lining-nums; }
+  .opdf-pie { position: absolute; left: 15mm; right: 15mm; bottom: 10mm; display: flex; justify-content: space-between; gap: 6mm; padding-top: 3mm; border-top: .3mm solid #e6dccb; font-size: 8pt; color: #6f6455; }
+}
