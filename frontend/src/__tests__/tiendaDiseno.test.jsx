@@ -10,14 +10,14 @@ afterEach(cleanup);
 it('permite editar la presentación sin perder otras opciones ni convertir números en texto', () => {
   let resultado;
   function Editor() {
-    const [diseno, setDiseno] = useState({ catalogo_por_pagina: 12, ciudad_activa: true, animaciones: false });
+    const [diseno, setDiseno] = useState({ catalogo_columnas: 4, ciudad_activa: true, animaciones: false });
     return <TiendaDisenoPanel value={diseno} onChange={(next) => { resultado = next; setDiseno(next); }} />;
   }
   render(<Editor />);
-  fireEvent.change(screen.getByRole('combobox', { name: 'Perfumes por página' }), { target: { value: '8' } });
+  fireEvent.change(screen.getByRole('combobox', { name: 'Columnas en escritorio' }), { target: { value: '3' } });
   fireEvent.click(screen.getByRole('checkbox', { name: 'Mostrar la ciudad árabe y la reseña en el inicio' }));
   fireEvent.change(screen.getByRole('textbox', { name: 'Reseña de marca' }), { target: { value: 'Nuestra reseña desde el Sistema.' } });
-  expect(resultado.catalogo_por_pagina).toBe(8);
+  expect(resultado.catalogo_columnas).toBe(3);
   expect(resultado.ciudad_activa).toBe(false);
   expect(resultado.animaciones).toBe(false);
   expect(resultado.ciudad_resena).toBe('Nuestra reseña desde el Sistema.');
