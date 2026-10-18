@@ -4,7 +4,6 @@
 // lineal sobre la venta desestacionalizada por día de semana, con banda del
 // 80% según el error histórico. Filtros en la URL (sales_forecast?dias=…&horizonte=…).
 import '../styles/vistas/sales-forecast.css';
-import '../styles/vistas/analitica-min.css';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { apiFetch, asArray, Button, money, useDialog } from '../core/shared.jsx';
 import { useRouteQuery, useRouteTab } from '../core/routeState.js';
@@ -342,7 +341,7 @@ export function SalesForecastView({ toast, navigate, routeParams }) {
   const tendenciaTono = r.variacion_pct == null ? 'neutral' : r.variacion_pct > 2 ? 'success' : r.variacion_pct < -2 ? 'danger' : 'neutral';
 
   return (
-    <section className="panel span-12 fc-shell am-skin">
+    <section className="panel span-12 fc-shell">
       <div className="hc-rec-head">
         <div>
           <span className="eyebrow">Analítica</span>
