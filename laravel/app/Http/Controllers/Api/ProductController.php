@@ -748,7 +748,18 @@ class ProductController extends Controller
                     }
                 }
             }
+            $precioAntes = (float) (clone $query)->value('price');
             DB::table('products')->where('id', $id)->update($data);
+
+            // El precio de la ficha manda: los lotes que lo seguían (en 0, como el lote
+            // por defecto INICIAL-IK de la importación, o con el precio anterior) toman el
+            // nuevo. Un lote con precio propio distinto no se toca.
+            if (array_key_exists('price', $data) && Schema::hasColumn('product_lots', 'price')
+                && abs((float) $data['price'] - $precioAntes) >= 0.005 && (float) $data['price'] > 0) {
+                DB::table('product_lots')->where('product_id', $id)
+                    ->where(fn ($q) => $q->where('price', 0)->orWhereBetween('price', [$precioAntes - 0.005, $precioAntes + 0.005]))
+                    ->update(['price' => (float) $data['price'], 'updated_at' => now()]);
+            }
 
             // Punto 9: la ubicación de la ficha es la ubicación física — al
             // cambiarla, los lotes con stock disponible se mueven con ella.
