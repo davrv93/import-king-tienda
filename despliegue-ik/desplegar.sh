@@ -5,7 +5,8 @@
 #   despliegue-ik/desplegar.sh back          # rsync del PHP (bind-mount: sin build) + migrate + clear
 #   despliegue-ik/desplegar.sh sistema       # build del sistema en la Mac + imagen + recrear SOLO ik_frontend
 #   despliegue-ik/desplegar.sh tienda        # build de la tienda en la Mac + copia a /var/www/ik-tienda/web
-#   despliegue-ik/desplegar.sh dominio       # sitio nginx de import-king.org + redirecciones en jmd-learn
+#   despliegue-ik/desplegar.sh dominio       # sitio nginx de import-king.org (+ mapa del motor Go) + redirecciones en jmd-learn
+#   despliegue-ik/desplegar.sh go            # imagen del backend Go (amd64) + arrancar SOLO ik_backend_go
 #   despliegue-ik/desplegar.sh todo          # back + sistema + tienda
 #
 # El servidor no compila JS. Los secretos viven solo en ~/import-king/.env (600).
@@ -29,7 +30,7 @@ subir_config() {
   rsync -az -e "$RSYNC_SSH" "$RAIZ/despliegue-ik/garage.toml" "$HOST:import-king/garage.toml"
   rsync -az -e "$RSYNC_SSH" "$RAIZ/despliegue-ik/Containerfile.sistema" "$HOST:import-king/sistema/Containerfile"
   rsync -az -e "$RSYNC_SSH" "$RAIZ/despliegue-ik/nginx-import-king.block" "$RAIZ/despliegue-ik/seed-empresa.php" \
-    "$RAIZ/despliegue-ik/activar-tienda.php" "$RAIZ/despliegue-ik/nginx-import-king-org.conf" "$HOST:import-king/"
+    "$RAIZ/despliegue-ik/activar-tienda.php" "$RAIZ/despliegue-ik/nginx-import-king-org.conf" "$RAIZ/despliegue-ik/go/nginx-mapa-motor.conf" "$HOST:import-king/"
 }
 
 subir_back() {
@@ -246,6 +247,8 @@ NUEVO=/etc/nginx/sites-available/import-king-org
 cp "$SITIO" ~/jmd-learn.nginx.antes-dominio-$TS
 [ -f "$NUEVO" ] && cp "$NUEVO" ~/import-king-org.nginx.antes-$TS
 sudo cp ~/import-king/nginx-import-king-org.conf "$NUEVO"
+[ -f /etc/nginx/conf.d/ik-motor-mapa.conf ] && cp /etc/nginx/conf.d/ik-motor-mapa.conf ~/ik-motor-mapa.antes-$TS
+sudo cp ~/import-king/nginx-mapa-motor.conf /etc/nginx/conf.d/ik-motor-mapa.conf
 sudo ln -sf "$NUEVO" /etc/nginx/sites-enabled/import-king-org
 sudo python3 - "$SITIO" ~/import-king/nginx-import-king.block <<'PY'
 import sys, re
@@ -260,8 +263,28 @@ else
   sudo nginx -t 2>&1 | tail -3
   sudo cp ~/jmd-learn.nginx.antes-dominio-$TS "$SITIO"
   if [ -f ~/import-king-org.nginx.antes-$TS ]; then sudo cp ~/import-king-org.nginx.antes-$TS "$NUEVO"; fi
+  if [ -f ~/ik-motor-mapa.antes-$TS ]; then sudo cp ~/ik-motor-mapa.antes-$TS /etc/nginx/conf.d/ik-motor-mapa.conf; else sudo rm -f /etc/nginx/conf.d/ik-motor-mapa.conf; fi
   echo "nginx -t falló: respaldos restaurados, nada recargado"; exit 1
 fi
+REMOTO
+}
+
+# Backend Go: imagen amd64 compilada en la Mac (binario estático, sin emular), docker load en el
+# servidor y arranque SOLO de ik_backend_go. Si la salud no responde, se para y nginx sigue en PHP.
+go_backend() {
+  subir_config
+  docker build --platform linux/amd64 --build-arg VERSION="$TS" -t localhost/ik-backend-go:latest "$RAIZ/backend-go" >/dev/null
+  docker save localhost/ik-backend-go:latest | gzip -1 | "${SSH[@]}" 'gunzip | sudo docker load' | tail -1
+  "${SSH[@]}" bash -s -- "$TS" <<'REMOTO'
+set -euo pipefail
+cd ~/import-king
+sudo docker tag localhost/ik-backend-go:latest "localhost/ik-backend-go:$1"
+sudo docker compose -p import-king up -d --no-deps --force-recreate ik_backend_go 2>&1 | tail -1
+for i in 1 2 3 4 5 6 7 8 9 10; do
+  if curl -fsS -m 3 http://127.0.0.1:18522/_go/salud >/dev/null; then echo "backend Go en pie"; exit 0; fi
+  sleep 1
+done
+echo "backend Go no responde: se para (nginx sigue en PHP)"; sudo docker stop ik_tienda_backend_go >/dev/null; exit 1
 REMOTO
 }
 
@@ -270,6 +293,7 @@ case "$MODO" in
   sembrar) sembrar ;;
   nginx) nginx_bloque ;;
   dominio) dominio ;;
+  go) go_backend ;;
   back) back ;;
   sistema) sistema ;;
   tienda) tienda ;;
