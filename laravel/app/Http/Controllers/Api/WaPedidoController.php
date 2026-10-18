@@ -177,6 +177,56 @@ class WaPedidoController extends Controller
     }
 
     /**
+     * POST /botica/wa-pedidos/{id}/anular — anula la orden desde la lista.
+     * - Por confirmar: es el mismo «rechazar» del detalle.
+     * - Pagada (con venta): anula también la nota de venta por SaleController@cancel
+     *   (mismo permiso sales:anular, devuelve el stock y deja auditoría) y cierra la orden.
+     *   Las ventas migradas de Tumisoft nunca descontaron stock aquí: se anulan sin devolverlo.
+     */
+    public function anular(Request $request, $id)
+    {
+        $tid = $this->tenantId();
+        if (! $tid || ! $this->hay()) return response()->json(['message' => 'No disponible.'], 400);
+        $p = DB::table('wa_pedidos')->where('company_id', $tid)->where('id', (int) $id)->first();
+        if (! $p) return response()->json(['message' => 'Pedido no encontrado.'], 404);
+        $motivo = mb_substr(trim((string) $request->input('motivo', '')), 0, 200);
+
+        if (in_array($p->estado, ['por_validar', 'web'], true)) {
+            $r = \App\Support\Botica\ValidacionPedido::rechazar($tid, $p, $request->user(), $motivo);
+            return $r['ok'] ? response()->json(['ok' => true, 'estado' => 'rechazado']) : response()->json(['message' => $r['message']], 422);
+        }
+        if (! in_array($p->estado, ['pagado', 'por_recoger', 'en_camino', 'entregado'], true)) {
+            return response()->json(['message' => "Esta orden ya está «{$p->estado}»."], 422);
+        }
+
+        $numero = null;
+        if ($p->sale_id) {
+            $venta = DB::table('sales')->where('company_id', $tid)->where('id', $p->sale_id)->first(['id', 'number', 'status', 'client_uuid']);
+            if ($venta && $venta->status !== 'anulado') {
+                $numero = $venta->number;
+                if (str_starts_with((string) $venta->client_uuid, 'tumisoft-')) {
+                    if (! \App\Support\Permisos\Permisos::puede($request->user(), 'sales:anular')) {
+                        return response()->json(['message' => 'No tienes el permiso de anular ventas (sales:anular).'], 403);
+                    }
+                    DB::table('sales')->where('id', $venta->id)->update(['status' => 'anulado', 'cancelled_at' => now(), 'cancel_reason' => $motivo ?: 'Orden anulada', 'updated_at' => now()]);
+                } else {
+                    $req = Request::create('/api/sales/' . $venta->id . '/cancel', 'POST', ['reason' => $motivo ?: 'Orden ' . ($p->codigo ?? '') . ' anulada']);
+                    $req->setUserResolver(fn () => $request->user());
+                    $res = app(\App\Http\Controllers\Api\SaleController::class)->cancel($req, $venta->id);
+                    if ($res->getStatusCode() >= 400) {
+                        return response()->json(['message' => json_decode($res->getContent(), true)['message'] ?? 'No se pudo anular la venta.'], $res->getStatusCode());
+                    }
+                }
+            }
+        }
+        DB::table('wa_pedidos')->where('id', $p->id)->update([
+            'estado' => 'cancelado', 'rechazo_motivo' => $motivo ?: null, 'updated_at' => now(),
+        ]);
+        Log::info('wa_pedidos: orden anulada', ['company_id' => $tid, 'id' => $p->id, 'venta' => $numero, 'user_id' => optional($request->user())->id]);
+        return response()->json(['ok' => true, 'estado' => 'cancelado', 'venta_anulada' => $numero]);
+    }
+
+    /**
      * Elimina una orden que no llegó a venta (pendiente, rechazada, vencida o
      * de prueba). Si ya tiene comprobante emitido no se borra: la venta es
      * contable y se anula desde Ventas; borrar solo la orden dejaría una venta

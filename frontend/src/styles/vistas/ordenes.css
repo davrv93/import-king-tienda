@@ -119,3 +119,7 @@
 /* Vista previa del ticket: el papel de 80 mm sobre el fondo del modal. */
 .ord-ticket-vista { display: block; width: 100%; min-height: 360px; max-height: 68vh; border: 1.5px solid var(--line); border-radius: var(--radius-sm); background: #fff; }
 .ord-ticket-pie { display: flex; gap: 8px; justify-content: flex-end; width: 100%; }
+
+/* Anular desde la lista: ícono en rojo, sin relleno, para no competir con la acción principal. */
+.ord-ico.peligro { color: var(--danger); }
+.ord-ico.peligro:hover { border-color: var(--danger-border); background: var(--danger-bg); color: var(--danger); }

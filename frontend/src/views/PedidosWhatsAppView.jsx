@@ -217,6 +217,29 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
     finally { setAccionando(false); }
   };
 
+  // Anular desde la lista: por confirmar = rechazar; pagada = anula también su nota de venta.
+  const anulable = (x) => ['web', 'por_validar', 'pagado', 'por_recoger', 'en_camino', 'entregado'].includes(x.estado);
+  const anularOrden = async (x) => {
+    if (! waCan('wa:rechazar')) { aviso('Tu rol no puede anular órdenes (wa:rechazar).', 'warning'); return; }
+    const conVenta = !!x.comprobante_numero;
+    const motivo = await dialog.prompt({
+      title: `Anular la orden ${x.codigo || ''}`,
+      text: conVenta
+        ? `También se anula la ${x.comprobante_numero} y los perfumes vuelven al stock. No se puede deshacer.`
+        : 'La orden pasa a anulada y el cliente ve el motivo en su página de seguimiento.',
+      label: 'Motivo',
+      placeholder: conVenta ? 'El cliente desistió de la compra…' : 'No se encontró el pago con ese monto…',
+      confirmText: 'Anular', danger: true,
+    });
+    if (motivo === null) return;
+    try {
+      const r = await apiFetch(`/botica/wa-pedidos/${x.id}/anular`, { method: 'POST', body: { motivo } });
+      aviso(r?.venta_anulada ? `Orden ${x.codigo} anulada junto con la ${r.venta_anulada}.` : `Orden ${x.codigo} anulada.`, 'success');
+      if (detalle?.id === x.id) setDetalle(null);
+      cargar(page);
+    } catch (e) { aviso(e.message || 'No se pudo anular.', 'danger'); }
+  };
+
   // Orden sin venta (pendiente, anulada, vencida o de prueba): se borra del todo.
   // Con comprobante emitido el backend se niega: primero se anula la venta.
   const eliminar = async () => {
@@ -324,8 +347,8 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
       ? <span className="ord-mono">{refTumisoft(x.nota)} <span className="muted">(Tumisoft)</span></span>
       : <span className="muted">{['cancelado', 'rechazado', 'vencido'].includes(x.estado) ? '—' : etiquetaComprobante(x.comprobante_tipo) ? `${etiquetaComprobante(x.comprobante_tipo)} · pendiente` : '—'}</span>);
   // Tabla: botones de solo ícono con su tooltip (title + aria-label).
-  const icono = (name, label, onClick, primario = false) => (
-    <button type="button" className={`ord-ico${primario ? ' primario' : ''}`} onClick={onClick} title={label} aria-label={label}>
+  const icono = (name, label, onClick, primario = false, peligro = false) => (
+    <button type="button" className={`ord-ico${primario ? ' primario' : ''}${peligro ? ' peligro' : ''}`} onClick={onClick} title={label} aria-label={label}>
       <NavIcon name={name} size={17} />
     </button>
   );
@@ -339,6 +362,7 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
       {x.estado === 'pagado' && x.modalidad === 'recojo' && icono('check', 'Marcar como recogido', () => marcarEntregado(x.id), true)}
       {x.estado === 'por_recoger' && icono('banknote', 'Cobrar y entregar', () => cobrar(x), true)}
       {x.estado === 'en_camino' && icono('route', 'Ver seguimiento', () => setTrackId(x.id), true)}
+      {esTienda && anulable(x) && icono('ban', 'Anular orden', () => anularOrden(x), false, true)}
     </>
   );
   const acciones = (x) => (
@@ -351,6 +375,7 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
       {x.estado === 'pagado' && x.modalidad === 'recojo' && <Button size="sm" variant="primary" onClick={() => marcarEntregado(x.id)}>Recogido</Button>}
       {x.estado === 'por_recoger' && <Button size="sm" variant="primary" onClick={() => cobrar(x)}>Cobrar y entregar</Button>}
       {x.estado === 'en_camino' && <Button size="sm" variant="primary" onClick={() => setTrackId(x.id)}>Seguimiento</Button>}
+      {esTienda && anulable(x) && <Button size="sm" variant="danger" onClick={() => anularOrden(x)} title="Anular orden" aria-label="Anular orden"><NavIcon name="ban" size={15} /></Button>}
     </>
   );
 
