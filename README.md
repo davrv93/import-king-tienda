@@ -5,6 +5,7 @@ Instancia de pjgfarma convertida en perfumería para **Import King**, servida en
 
 | Carpeta | Qué es |
 |---|---|
+| `backend-go/` | Backend Go (rama `feat/backend-go`): lee el mismo Postgres, sirve las lecturas portadas y deja el resto a PHP. Ver `docs/BACKEND_GO.md`. |
 | `laravel/` | Backend (Laravel 12). Rubro `perfumeria`, API pública de la tienda (`TiendaController`), número de orden por empresa (`Support/Botica/PedidoCodigo.php`). |
 | `frontend/` | Sistema interno (React + Vite): POS, caja, pedidos web, perfumes, comprobantes SUNAT, reportes. |
 | `tienda/` | Tienda web pública (Vite, JS sin framework). |
