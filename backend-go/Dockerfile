@@ -9,14 +9,20 @@
 # descarga otra toolchain o falla, y govulncheck mide una que no es la que
 # corre).
 
-FROM golang:1.27-alpine AS compilacion
+# Compila en la arquitectura de quien construye y produce la del destino:
+# desde la Mac (arm64) sale un binario amd64 para el EC2 sin emular nada
+# (`docker build --platform linux/amd64 …`).
+FROM --platform=$BUILDPLATFORM golang:1.27.2-alpine AS compilacion
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
 ARG VERSION=dev
-ENV CGO_ENABLED=0 GOOS=linux
-RUN go build -trimpath -ldflags="-s -w -X main.version=${VERSION}" -o /ikgo ./cmd/ikgo
+ARG TARGETOS=linux
+ARG TARGETARCH
+ENV CGO_ENABLED=0
+RUN GOOS=$TARGETOS GOARCH=$TARGETARCH \
+    go build -trimpath -ldflags="-s -w -X main.version=${VERSION}" -o /ikgo ./cmd/ikgo
 
 FROM scratch
 # Certificados raíz: hoy Garage va por HTTP interno, pero el día que algo hable
