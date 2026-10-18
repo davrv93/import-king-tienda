@@ -390,3 +390,15 @@
 .catalog-web-toggle.on span { background: var(--success); }
 .catalog-web-toggle.on span::after { transform: translateX(11px); }
 .catalog-web-toggle:focus-visible { outline: none; box-shadow: var(--focus); }
+
+/* Perfumería: filtro por marca sobre la lista (en el teléfono, una fila que se desliza). */
+.catalog-marcas { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px 1px 10px; scroll-snap-type: x proximity; }
+.catalog-marcas::-webkit-scrollbar { display: none; }
+.catalog-marcas button { flex: 0 0 auto; scroll-snap-align: start; display: grid; gap: 2px; text-align: left; min-width: 104px; padding: 9px 14px;
+  border: 1.5px solid var(--line); border-radius: var(--radius-sm); background: var(--panel); color: var(--text); cursor: pointer; }
+.catalog-marcas button b { font-size: 13.5px; }
+.catalog-marcas button small { color: var(--muted); font-size: 11.5px; }
+.catalog-marcas button.on { border-color: var(--primary); background: var(--primary-bg); box-shadow: inset 0 0 0 1px var(--primary); }
+.catalog-marcas button.on small { color: var(--primary); }
+.catalog-marcas button:focus-visible { outline: none; box-shadow: var(--focus); }
+@media (max-width: 640px) { .catalog-marcas button { min-width: 0; padding: 9px 12px; } }

@@ -35,7 +35,7 @@ export function leerAtributos(raw) {
 const GENEROS = [['mujer', 'Mujer'], ['hombre', 'Hombre'], ['unisex', 'Unisex']];
 
 export default function PerfumeFields({
-  form, set, setForm, selected, photo, categoryField,
+  form, set, setForm, selected, photo, categoryField, marcaField,
   precio, costo, onPrecio, onCosto,
   stockInicial, onStockInicial, stockActual, onAjustarStock,
 }) {
@@ -56,8 +56,8 @@ export default function PerfumeFields({
             <Field label="Nombre *">
               <input value={form.name} onChange={(e) => set('name', e.target.value)} placeholder="Ej. Club de Nuit Intense Man" />
             </Field>
-            <Field label="Marca">
-              <input value={form.manufacturer || ''} onChange={(e) => set('manufacturer', e.target.value)} placeholder="Ej. Armaf" />
+            <Field label="Marca" hint={marcaField ? 'Es la categoría del perfume: filtra la tienda, la lista y los reportes.' : undefined}>
+              {marcaField || <input value={form.manufacturer || ''} onChange={(e) => set('manufacturer', e.target.value)} placeholder="Ej. Armaf" />}
             </Field>
             <Field label="Concentración">
               <select value={form.concentration || ''} onChange={(e) => set('concentration', e.target.value)}>

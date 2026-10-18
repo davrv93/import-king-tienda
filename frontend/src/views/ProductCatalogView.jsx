@@ -627,7 +627,7 @@ function FractionCalculator({ modes, loteRegulador, baseMode = 'unidad', labels 
 
 // Combobox de categoría: input con desplegable propio (alto fijo + scroll,
 // anclado al input). Filtra al escribir; si no existe, permite crearla.
-function CategoryCombo({ value, onChange, options }) {
+function CategoryCombo({ value, onChange, options, placeholder = 'Elige, filtra o escribe una nueva…', vacio = 'Sin categorías aún. Escribe una nueva.' }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
   useEffect(() => {
@@ -657,7 +657,7 @@ function CategoryCombo({ value, onChange, options }) {
         .pc-combo-empty { padding:9px 10px; font-size:12px; color:var(--muted,#8b95a1); }
       `}</style>
       <input value={value || ''} onChange={(e) => { onChange(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)}
-        placeholder="Elige, filtra o escribe una nueva…" autoComplete="off" />
+        placeholder={placeholder} autoComplete="off" />
       <span className="pc-caret">▾</span>
       {open && (
         <div className="pc-combo-list">
@@ -665,7 +665,7 @@ function CategoryCombo({ value, onChange, options }) {
           {filtered.map((n) => (
             <button key={n} type="button" className={n.toLowerCase() === q ? 'act' : ''} onMouseDown={(e) => e.preventDefault()} onClick={() => pick(n)}>{n}</button>
           ))}
-          {!filtered.length && !q && <div className="pc-combo-empty">Sin categorías aún. Escribe una nueva.</div>}
+          {!filtered.length && !q && <div className="pc-combo-empty">{vacio}</div>}
           {!filtered.length && q && exact && <div className="pc-combo-empty">Coincide con una existente.</div>}
         </div>
       )}
@@ -1152,7 +1152,10 @@ function ProductCatalogView({ products, setProducts, toast, activeCompany, marke
   // Combobox de categoría: resuelve el id desde el texto — si coincide con una
   // existente la usa; si es nueva la crea (scoped a la empresa) y la agrega.
   const resolveCategoryId = async () => {
-    const cn = (form.categoryName || '').trim();
+    const cn = (form.categoryName || (simpleForm ? form.manufacturer : '') || '').trim();
+    // Perfumería: la marca es la categoría. Sin marca no hay categoría: el «1» por
+    // defecto del formulario era «Para ella» y ahí caía todo perfume nuevo.
+    if (!cn && simpleForm) return null;
     // Sin texto: el id actual solo vale si existe en la lista de la empresa
     // (el «1» por defecto no existe en empresas migradas → FK 500 al crear).
     if (!cn) {
@@ -1504,12 +1507,25 @@ function ProductCatalogView({ products, setProducts, toast, activeCompany, marke
     rx: productosActivos.filter(esRxP).length,
   }), [productosActivos]);
 
-  // Filas visibles según pestaña + chip de filtro activo.
+  // Perfumería: la categoría es la marca. Botones Todas · <marca> con cuántos perfumes
+  // tiene cada una (solo marcas con perfumes activos), igual que en «Ventas por marca».
+  const [marcaFiltro, setMarcaFiltro] = useState('');
+  const marcasConPerfumes = useMemo(() => {
+    if (!simpleForm) return [];
+    const cl = cats.length ? cats : [];
+    const cuenta = new Map();
+    productosActivos.forEach(p => { const id = Number(p.categoryId || p.category_id || 0); if (id) cuenta.set(id, (cuenta.get(id) || 0) + 1); });
+    return cl.filter(c => cuenta.has(Number(c.id))).map(c => ({ ...c, n: cuenta.get(Number(c.id)) }))
+      .sort((a, b) => b.n - a.n || String(a.name).localeCompare(String(b.name), 'es'));
+  }, [simpleForm, cats, productosActivos]);
+
+  // Filas visibles según pestaña + chip de filtro activo (+ marca en perfumería).
   const visibleProducts = useMemo(() => {
-    const base = tabCatalogo === 'bajas' ? productosBaja : productosActivos;
+    const base0 = tabCatalogo === 'bajas' ? productosBaja : productosActivos;
+    const base = marcaFiltro ? base0.filter(p => Number(p.categoryId || p.category_id || 0) === Number(marcaFiltro)) : base0;
     if (tabCatalogo === 'bajas' || filtroStat === 'todos') return base;
     return base.filter(filtroStat === 'noStock' ? esNoStockP : filtroStat === 'lowStock' ? esLowStockP : esRxP);
-  }, [productosActivos, productosBaja, tabCatalogo, filtroStat]);
+  }, [productosActivos, productosBaja, tabCatalogo, filtroStat, marcaFiltro]);
 
   // ── Ruta ↔ pantalla ──────────────────────────────────────────────────
   // 'catalog'        → listado          'catalog/nuevo' → alta
@@ -1688,7 +1704,10 @@ function ProductCatalogView({ products, setProducts, toast, activeCompany, marke
       // si no, el primero disponible (o null). El «1» fijo de antes no existe
       // en empresas migradas y el alta fallaba con 500 por la FK.
       providerId: provList.some(p => Number(p.id) === Number(form.providerId)) ? Number(form.providerId) : (provList[0]?.id ?? null),
-      categoryId: resolvedCategoryId ?? (catList.some(c => Number(c.id) === Number(form.categoryId)) ? Number(form.categoryId) : null),
+      // Perfumería: sin marca, sin categoría (nunca el «1» por defecto, que era «Para ella»).
+      categoryId: resolvedCategoryId ?? (simpleForm ? null : (catList.some(c => Number(c.id) === Number(form.categoryId)) ? Number(form.categoryId) : null)),
+      // y el fabricante es la marca elegida, para que tienda, ticket y reportes digan lo mismo.
+      ...(simpleForm && (form.categoryName || '').trim() ? { manufacturer: form.categoryName.trim() } : {}),
       status: selected?.status || form.status || 'ok',
       fefo:true,
       intakeMode: operationMode,
@@ -2055,6 +2074,16 @@ function ProductCatalogView({ products, setProducts, toast, activeCompany, marke
   return <div className={MICRO_MODE ? `catalog-workspace catalog-${mode} pcv-micro` : `catalog-workspace catalog-${mode}`}>
     {mode === 'list' ? (
       <section className="panel span-12 catalog-list-shell">
+        {simpleForm && marcasConPerfumes.length > 0 && (
+          <div className="catalog-marcas" role="group" aria-label="Filtrar por marca">
+            {[{ id: '', name: 'Todas', n: productosActivos.length }, ...marcasConPerfumes].map(m => (
+              <button key={m.id || 'todas'} type="button" aria-pressed={String(marcaFiltro) === String(m.id)}
+                className={String(marcaFiltro) === String(m.id) ? 'on' : ''} onClick={() => setMarcaFiltro(String(m.id))}>
+                <b>{m.name}</b><small>{m.n} {m.n === 1 ? 'perfume' : 'perfumes'}</small>
+              </button>
+            ))}
+          </div>
+        )}
         <div className="catalog-list-table">
           <DataTable
             movil={{ tituloCol: 'name', subCol: 'code', valorCol: 'price', valorEtiqueta: null, bordeCol: 'conditionSale', ocultar: ['image'] }}
@@ -2199,7 +2228,10 @@ function ProductCatalogView({ products, setProducts, toast, activeCompany, marke
                 onStockInicial={(v) => setLotesAlta(Number(v || 0) > 0 ? [{ ...LOTE_VACIO, qty: v, cost: base?.cost || '', price: base?.price || '' }] : [])}
                 stockActual={Number(selected?.stock ?? form.stock ?? 0)}
                 onAjustarStock={() => selectedId && setLotsModal({ id: selectedId, name: form.name })}
-                categoryField={<Field label="Categoría"><CategoryCombo value={form.categoryName} onChange={(v) => set('categoryName', v)} options={catList} /></Field>}
+                categoryField={null}
+                marcaField={<CategoryCombo value={form.categoryName} options={marcasConPerfumes.length ? marcasConPerfumes : catList}
+                  onChange={(v) => setForm(f => ({ ...f, categoryName: v, manufacturer: v }))}
+                  placeholder="Elige la marca o escribe una nueva" vacio="Sin marcas aún. Escribe una nueva." />}
                 photo={<ProductPhotoField
                   productId={selectedId}
                   product={form}
