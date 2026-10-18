@@ -196,11 +196,19 @@ class WaPedidoController extends Controller
     {
         $tid = $this->tenantId();
         if (! $tid || ! $this->hay() || ! Schema::hasColumn('wa_pedidos', 'archivado_at')) return response()->json(['message' => 'No disponible.'], 400);
-        $p = DB::table('wa_pedidos')->where('company_id', $tid)->where('id', (int) $id)->first(['id', 'estado', 'codigo']);
+        $p = DB::table('wa_pedidos')->where('company_id', $tid)->where('id', (int) $id)->first(['id', 'estado', 'codigo', 'sale_id']);
         if (! $p) return response()->json(['message' => 'Pedido no encontrado.'], 404);
         $archivar = $request->boolean('archivar', true);
-        if ($archivar && ! in_array($p->estado, ['rechazado', 'cancelado', 'vencido', 'entregado'], true)) {
-            return response()->json(['message' => "Solo se archivan órdenes cerradas (anuladas, rechazadas, vencidas o entregadas). Esta está «{$p->estado}»."], 422);
+        // Regla del negocio: una orden archivada NUNCA cuenta en ventas. Por eso solo se archiva
+        // lo que ya no es venta: rechazadas, anuladas o vencidas, y sin nota de venta vigente.
+        if ($archivar && ! in_array($p->estado, ['rechazado', 'cancelado', 'vencido'], true)) {
+            return response()->json(['message' => "Solo se archivan órdenes rechazadas, anuladas o vencidas. Esta está «{$p->estado}»: si no debe contar como venta, anúlala primero."], 422);
+        }
+        if ($archivar && $p->sale_id) {
+            $venta = DB::table('sales')->where('company_id', $tid)->where('id', $p->sale_id)->first(['number', 'status']);
+            if ($venta && ! in_array($venta->status, ['anulado', 'anulada'], true)) {
+                return response()->json(['message' => "La {$venta->number} de esta orden sigue vigente y cuenta en ventas. Anula la orden primero."], 422);
+            }
         }
         DB::table('wa_pedidos')->where('id', $p->id)->update(['archivado_at' => $archivar ? now() : null]);
         return response()->json(['ok' => true, 'archivado' => $archivar]);

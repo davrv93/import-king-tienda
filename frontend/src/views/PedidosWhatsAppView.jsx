@@ -222,7 +222,8 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
 
   // Archivar: saca de la lista una orden CERRADA (no cambia su estado, su venta ni lo que ve
   // el cliente). Se ven en «Archivadas» y se restauran desde ahí.
-  const archivable = (x) => ['rechazado', 'cancelado', 'vencido', 'entregado'].includes(x.estado);
+  // Solo lo que ya no es venta (una archivada nunca cuenta en ventas): rechazadas, anuladas, vencidas.
+  const archivable = (x) => ['rechazado', 'cancelado', 'vencido'].includes(x.estado);
   const archivarOrden = async (x, archivar = true) => {
     if (! waCan('wa:validar')) { aviso('Tu rol no puede archivar órdenes (wa:validar).', 'warning'); return; }
     try {
