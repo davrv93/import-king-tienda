@@ -7,6 +7,7 @@ use App\Support\Botica\HubApp;
 use App\Support\Botica\PedidoCodigo;
 use App\Support\GlobalSetting;
 use App\Support\ProductoVigente;
+use App\Support\TiendaDiseno;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
@@ -143,6 +144,8 @@ class TiendaController extends Controller
             'distrito'  => (string) ($co->distrito ?? ''),
             'titulo'    => (string) ($c['titulo'] ?? ''),
             'bajada'    => (string) ($c['bajada'] ?? ''),
+            'diseno'    => TiendaDiseno::normalizar((array) ($c['diseno'] ?? [])),
+            'destacados' => array_values(array_map(fn ($d) => ['id' => (int) ($d['id'] ?? 0)], (array) ($c['destacados'] ?? []))),
             'horario'   => (string) ($c['horario'] ?? ''),
             'delivery'  => (string) ($c['delivery_texto'] ?? ''),
             'whatsapp'  => $wa,
@@ -355,9 +358,10 @@ class TiendaController extends Controller
         $ofertas = $this->ofertas($this->cfg($tid));
         $items = [];
         $total = 0.0;
-        foreach (collect((array) $in('items', []))->take(20) as $i) {
+        // Venta al por mayor: hasta 9 999 unidades por perfume (mismo tope que la tienda).
+        foreach (collect((array) $in('items', []))->take(50) as $i) {
             $pid = (int) ($i['id'] ?? 0);
-            $q = max(1, min(20, (int) ($i['q'] ?? 0)));
+            $q = max(1, min(9999, (int) ($i['q'] ?? 0)));
             if (! $pid) continue;
             // El precio SIEMPRE del servidor: el navegador solo dice qué y cuánto.
             $p = $this->base($tid)->where('id', $pid)->first(['id', 'name', 'price', 'stock']);

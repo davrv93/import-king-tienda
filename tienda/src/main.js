@@ -2,6 +2,7 @@ import './styles.css';
 import { api, BASE, img, soles, slugify, esc } from './api.js';
 import { revelar, partir, alScroll, rodarCodigo, transicion, QUIETO } from './anim.js';
 import { ciudadHTML, animarCiudad } from './ciudad.js';
+import { disenoTienda, perfumesPortada, paginaCatalogo } from './presentacion.js';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Tienda web de Import King. Sin framework: cada vista es una función que
@@ -22,6 +23,7 @@ function fijarTema(t) {
   document.querySelectorAll('[data-tema-btn]').forEach((b) => b.setAttribute('aria-label', t === 'oscuro' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'));
 }
 let tienda = null;            // GET /public/tienda
+const diseno = () => disenoTienda(tienda?.diseno);
 const GENEROS = { mujer: 'Para ella', hombre: 'Para él', unisex: 'Unisex' };
 
 // ── Almacenamiento local (nunca rompe si el navegador lo bloquea) ───────────
@@ -29,18 +31,22 @@ const leer = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; 
 const guardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* modo privado */ } };
 
 // ── Bolsa ───────────────────────────────────────────────────────────────────
+// Venta al por mayor: cantidades grandes por perfume (el backend aplica el mismo tope).
+const MAX_Q = 9999;
+const cantidad = (v) => Math.max(0, Math.min(MAX_Q, Math.floor(Number(v) || 0)));
+const TACHO = '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const bolsa = {
   items: leer('ik_bolsa_v1', []),
   cuenta() { return this.items.reduce((a, i) => a + i.q, 0); },
   total() { return this.items.reduce((a, i) => a + i.q * i.precio, 0); },
   poner(p, q = 1) {
     const ya = this.items.find((i) => i.id === p.id);
-    if (ya) ya.q = Math.min(20, ya.q + q);
+    if (ya) ya.q = cantidad(ya.q + q);
     else this.items.push({ id: p.id, nombre: p.nombre, marca: p.marca, precio: p.oferta ?? p.precio, img: p.img, q });
     this.cambio();
   },
   fijar(id, q) {
-    this.items = q <= 0 ? this.items.filter((i) => i.id !== id) : this.items.map((i) => (i.id === id ? { ...i, q: Math.min(20, q) } : i));
+    this.items = q <= 0 ? this.items.filter((i) => i.id !== id) : this.items.map((i) => (i.id === id ? { ...i, q: cantidad(q) } : i));
     this.cambio();
   },
   vaciar() { this.items = []; this.cambio(); },
@@ -90,6 +96,13 @@ const L = (p) => BASE + String(p).replace(/^\//, '');
 // ── Armazón ─────────────────────────────────────────────────────────────────
 function armazon() {
   app.innerHTML = `
+    <svg class="filtros-foto" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+      <defs><filter id="ik-contorno" primitiveUnits="objectBoundingBox" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+        <feMorphology in="SourceAlpha" operator="erode" radius=".0018" result="interior"/>
+        <feGaussianBlur in="interior" stdDeviation=".00045" result="borde"/>
+        <feComposite in="SourceGraphic" in2="borde" operator="in"/>
+      </filter></defs>
+    </svg>
     <header class="top" id="top">
       <nav class="top-izq" aria-label="Principal">
         <a href="${BASE}" class="sm-oculto">Inicio</a>
@@ -265,8 +278,11 @@ function pintarBolsa() {
           <li>
             ${i.img ? `<img src="${img(i.img)}" alt="" />` : '<span class="sin-foto"></span>'}
             <div><span class="eyebrow">${esc(i.marca || '')}</span><b>${esc(i.nombre)}</b><span>${soles(i.precio)}</span></div>
-            <div class="paso" role="group" aria-label="Cantidad">
-              <button type="button" data-q="${i.id}" data-d="-1" aria-label="Quitar uno">−</button><span>${i.q}</span><button type="button" data-q="${i.id}" data-d="1" aria-label="Añadir uno">+</button>
+            <div class="bolsa-acc">
+              <div class="paso" role="group" aria-label="Cantidad">
+                <button type="button" data-q="${i.id}" data-d="-1" aria-label="Quitar uno"${i.q <= 1 ? ' disabled' : ''}>−</button><input type="number" inputmode="numeric" min="1" max="${MAX_Q}" value="${i.q}" data-cant="${i.id}" aria-label="Cantidad de ${esc(i.nombre)}" /><button type="button" data-q="${i.id}" data-d="1" aria-label="Añadir uno">+</button>
+              </div>
+              <button type="button" class="tacho" data-quitar="${i.id}" aria-label="Eliminar ${esc(i.nombre)} de la bolsa" title="Eliminar">${TACHO}</button>
             </div>
           </li>`).join('')}
       </ul>
@@ -278,8 +294,15 @@ function pintarBolsa() {
       <div class="bolsa-vacia"><p>Tu bolsa está vacía.</p><a class="btn" href="${L('coleccion')}">Ver la colección</a></div>`}`;
   el.querySelectorAll('[data-q]').forEach((b) => (b.onclick = () => {
     const it = bolsa.items.find((x) => x.id === Number(b.dataset.q));
-    if (it) bolsa.fijar(it.id, it.q + Number(b.dataset.d));
+    if (it) bolsa.fijar(it.id, Math.max(1, it.q + Number(b.dataset.d)));
   }));
+  // Cantidad escrita a mano (por mayor): se aplica al salir del campo o con Enter.
+  el.querySelectorAll('[data-cant]').forEach((inp) => {
+    const aplicar = () => { const n = cantidad(inp.value); bolsa.fijar(Number(inp.dataset.cant), n || 1); };
+    inp.onchange = aplicar;
+    inp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } };
+  });
+  el.querySelectorAll('[data-quitar]').forEach((b) => (b.onclick = () => bolsa.fijar(Number(b.dataset.quitar), 0)));
 }
 function abrirBolsa() {
   pintarBolsa();
@@ -321,8 +344,8 @@ async function buscar(f) {
 
 // ═══════════════════════════ VISTAS ═════════════════════════════════════════
 
-// Trae TODO el catálogo (paginando si hiciera falta): la portada lo muestra entero
-// y filtra en el navegador, sin esperar otra respuesta del servidor.
+// Carga el catálogo para filtros locales. La portada solo presenta una selección;
+// las tarjetas paginadas se montan exclusivamente en la página Catálogo.
 async function catalogoCompleto() {
   const primera = await api.productos({ page: 1 });
   let items = primera.items;
@@ -338,105 +361,109 @@ function categoriasConPerfumes(todos) {
   return (tienda.categorias || []).filter((c) => usadas.has(c.id));
 }
 
-// ── Catálogo reutilizable (portada y página Catálogo) ─────────────────────
-function catalogoHTML(todos, cats, { eyebrow = 'Todo el catálogo', titulo = 'Elige tu fragancia' } = {}) {
-  return `    <section class="sec catalogo" id="catalogo">
-      <div class="sec-cab fila"><div><span class="eyebrow" data-rv>${esc(eyebrow)}</span><h2 class="titular">${partir(titulo)}</h2></div><span class="cuenta-cat" data-cuenta-cat>${todos.length} perfumes</span></div>
-      <div class="barra-cat" role="toolbar" aria-label="Filtrar catálogo">
-        <div class="chips">${[['', 'Todo'], ...cats.map((c) => [String(c.id), c.nombre])].map(([g, l]) => `<button type="button" class="chip${g ? '' : ' on'}" data-cat-f="${g}">${esc(l)}</button>`).join('')}</div>
-        <input type="search" class="busca-cat" placeholder="Buscar en el catálogo" aria-label="Buscar en el catálogo" data-busca-cat />
-        <select data-orden-cat aria-label="Ordenar">
-          <option value="">Destacados</option>
-          <option value="precio_asc">Precio: menor a mayor</option>
-          <option value="precio_desc">Precio: mayor a menor</option>
-          <option value="nombre">Nombre</option>
-        </select>
-      </div>
-      <div class="grilla" data-grilla-cat>${todos.map(tarjeta).join('')}</div>
-      <p class="vacio" data-vacio-cat hidden>Nada con ese filtro.</p>
-    </section>
-`;
+// ── Índice de marcas del inicio; el catálogo completo vive en su ruta ─────
+function marcasHTML(todos) {
+  const cats = categoriasConPerfumes(todos);
+  if (!cats.length) return '';
+  return `<section class="sec marcas marcas-indice" aria-labelledby="marcas-titulo">
+    <div class="sec-cab fila"><div><span class="eyebrow">Nuestra colección</span><h2 class="titular" id="marcas-titulo">${partir('Elige tu marca')}</h2></div><a class="marcas-ver" href="${L('catalogo')}">Ver todo <span aria-hidden="true">↗</span></a></div>
+    <div class="marcas-lista">${cats.map((c) => {
+      const suyos = todos.filter((p) => p.cat === c.id);
+      const foto = suyos.find((p) => p.img);
+      return `<a class="marca-indice" href="${L(`catalogo?cat=${c.id}`)}">${foto ? `<img src="${img(foto.img)}" alt="" loading="lazy" />` : ''}<span><b>${esc(c.nombre)}</b><small>${suyos.length} perfume${suyos.length === 1 ? '' : 's'}</small></span><i aria-hidden="true">↗</i></a>`;
+    }).join('')}</div>
+  </section>`;
 }
 
-// Tarjetas de marca: foto de un perfume de la marca, nombre y cuántos hay.
-function marcasHTML(todos, cats) {
-  if (!cats.length) return '';
-  const tarjetas = cats.map((c) => {
-    const suyos = todos.filter((p) => p.cat === c.id);
-    const foto = suyos.find((p) => p.img);
-    return `<a class="marca-card" data-rv href="${L(`catalogo?cat=${c.id}`)}">
-      ${foto ? `<img src="${img(foto.img)}" alt="" loading="lazy" />` : ''}
-      <span><b>${esc(c.nombre)}</b><small>${suyos.length} perfume${suyos.length === 1 ? '' : 's'}</small></span>
-    </a>`;
-  }).join('');
-  return `<section class="sec marcas">
-      <div class="sec-cab fila"><div><span class="eyebrow" data-rv>Marcas</span><h2 class="titular">${partir('Elige tu marca')}</h2></div><span class="cuenta-cat">${cats.length} marca${cats.length === 1 ? '' : 's'}</span></div>
-      <div class="marcas-grilla" data-rv-grupo>${tarjetas}</div>
+// ── Catálogo paginado ─────────────────────────────────────────────────────
+function catalogoHTML(todos, cats, { eyebrow = 'Catálogo', titulo = 'Encuentra tu fragancia' } = {}) {
+  const d = diseno();
+  return `<section class="sec catalogo" id="catalogo" data-densidad="${d.catalogo_densidad}" data-columnas="${d.catalogo_columnas}" data-detalles="${d.catalogo_detalles}">
+      <div class="sec-cab fila"><div><span class="eyebrow">${esc(eyebrow)}</span><h1 class="titular">${esc(titulo)}</h1></div><span class="cuenta-cat" data-cuenta-cat role="status" aria-live="polite"></span></div>
+      <div class="barra-cat" role="search" aria-label="Buscar y ordenar perfumes">
+        <label class="catalogo-busqueda"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="m15 15 5 5" stroke="currentColor" stroke-width="1.4"/></svg><input type="search" class="busca-cat" placeholder="Nombre o marca" aria-label="Buscar en el catálogo" data-busca-cat /></label>
+        ${cats.length > 1 ? `<label class="catalogo-orden">Marca<select data-marca-cat aria-label="Filtrar por marca"><option value="">Todas</option>${cats.map((c) => `<option value="${c.id}">${esc(c.nombre)}</option>`).join('')}</select></label>` : ''}
+        <label class="catalogo-orden">Ordenar<select data-orden-cat aria-label="Ordenar perfumes"><option value="">Selección</option><option value="precio_asc">Menor precio</option><option value="precio_desc">Mayor precio</option><option value="nombre">Nombre</option></select></label>
+        <button class="catalogo-limpiar" type="button" data-limpiar-cat hidden>Limpiar filtros</button>
+      </div>
+      <div class="grilla" data-grilla-cat></div>
+      <p class="vacio" data-vacio-cat hidden>No encontramos perfumes. Prueba otro nombre o limpia los filtros.</p>
+      <nav class="catalogo-paginas" data-paginas-cat aria-label="Páginas del catálogo"></nav>
     </section>`;
 }
 
-// Filtro, búsqueda y orden en el navegador (instantáneos). Devuelve fijarCat(id).
-function montarCatalogo(main, todos) {
+function montarCatalogo(main, todos, q) {
   const grilla = main.querySelector('[data-grilla-cat]');
-  const tarjetas = [...grilla.children];
-  const porId = new Map(todos.map((p, i) => [tarjetas[i], p]));
-  const estado = { g: '', f: '', o: '' };
-  // Referencias tomadas AHORA: render() mueve estos nodos del contenedor temporal al <main> real.
-  const cuentaEl = main.querySelector('[data-cuenta-cat]');
-  const vacioEl = main.querySelector('[data-vacio-cat]');
-  const botonesCat = [...main.querySelectorAll('[data-cat-f]')];
-  const aplicar = () => {
-    let vis = tarjetas.filter((t) => (!estado.g || t.dataset.cat === estado.g) && (!estado.f || t.dataset.busca.includes(estado.f)));
-    const val = (t) => { const p = porId.get(t); return p.oferta ?? p.precio; };
-    if (estado.o === 'precio_asc') vis.sort((a, b) => val(a) - val(b));
-    else if (estado.o === 'precio_desc') vis.sort((a, b) => val(b) - val(a));
-    else if (estado.o === 'nombre') vis.sort((a, b) => porId.get(a).nombre.localeCompare(porId.get(b).nombre));
-    else vis = tarjetas.filter((t) => vis.includes(t));
-    tarjetas.forEach((t) => (t.hidden = !vis.includes(t)));
-    vis.forEach((t, i) => { grilla.appendChild(t); t.style.setProperty('--i', i % 8); t.classList.add('in'); });
-    cuentaEl.textContent = `${vis.length} perfume${vis.length === 1 ? '' : 's'}`;
-    vacioEl.hidden = vis.length > 0;
+  const cuenta = main.querySelector('[data-cuenta-cat]');
+  const vacio = main.querySelector('[data-vacio-cat]');
+  const paginas = main.querySelector('[data-paginas-cat]');
+  const busca = main.querySelector('[data-busca-cat]');
+  const orden = main.querySelector('[data-orden-cat]');
+  const marca = main.querySelector('[data-marca-cat]');
+  const limpiar = main.querySelector('[data-limpiar-cat]');
+  const estado = { g: q.get('cat') || '', f: q.get('f') || '', o: q.get('orden') || '', pagina: q.get('page') || 1 };
+  const aplicar = (actualizarURL = true) => {
+    const r = paginaCatalogo(todos, estado, diseno().catalogo_por_pagina);
+    estado.pagina = r.pagina;
+    grilla.innerHTML = r.items.map(tarjeta).join('');
+    grilla.querySelectorAll('[data-rv]').forEach((el) => el.classList.add('in'));
+    cuenta.textContent = `${r.total} perfume${r.total === 1 ? '' : 's'}`;
+    vacio.hidden = r.total > 0;
+    limpiar.hidden = !estado.g && !estado.f && !estado.o;
+    busca.value = estado.f; orden.value = estado.o;
+    if (marca) marca.value = estado.g;
+    const numeradas = Array.from({ length: r.paginas }, (_, i) => i + 1).filter((n) => n === 1 || n === r.paginas || Math.abs(n - r.pagina) <= 1);
+    paginas.innerHTML = r.paginas > 1 ? `<button type="button" data-pag-cat="${r.pagina - 1}" ${r.pagina === 1 ? 'disabled' : ''} aria-label="Página anterior">←</button>${numeradas.map((n, i) => `${i && n - numeradas[i - 1] > 1 ? '<span aria-hidden="true">…</span>' : ''}<button type="button" data-pag-cat="${n}" ${n === r.pagina ? 'aria-current="page"' : ''} aria-label="Página ${n}">${n}</button>`).join('')}<button type="button" data-pag-cat="${r.pagina + 1}" ${r.pagina === r.paginas ? 'disabled' : ''} aria-label="Página siguiente">→</button>` : '';
+    if (actualizarURL) {
+      const params = new URLSearchParams();
+      if (estado.g) params.set('cat', estado.g);
+      if (estado.f) params.set('f', estado.f);
+      if (estado.o) params.set('orden', estado.o);
+      if (r.pagina > 1) params.set('page', r.pagina);
+      history.replaceState({}, '', L(`catalogo${params.size ? `?${params}` : ''}`));
+    }
   };
-  const fijarCat = (g) => {
-    estado.g = String(g || '');
-    botonesCat.forEach((b) => b.classList.toggle('on', b.dataset.catF === estado.g));
-    aplicar();
+  busca.oninput = () => { estado.f = busca.value; estado.pagina = 1; aplicar(); };
+  orden.onchange = () => { estado.o = orden.value; estado.pagina = 1; aplicar(); };
+  if (marca) marca.onchange = () => { estado.g = marca.value; estado.pagina = 1; aplicar(); };
+  limpiar.onclick = () => { Object.assign(estado, { g: '', f: '', o: '', pagina: 1 }); aplicar(); };
+  paginas.onclick = (e) => {
+    const b = e.target.closest('[data-pag-cat]');
+    if (!b || b.disabled) return;
+    estado.pagina = b.dataset.pagCat; aplicar();
+    const section = grilla.closest('section');
+    section.scrollIntoView({ behavior: QUIETO || !diseno().animaciones ? 'auto' : 'smooth', block: 'start' });
+    section.querySelector('h1').setAttribute('tabindex', '-1');
+    section.querySelector('h1').focus({ preventScroll: true });
   };
-  botonesCat.forEach((b) => (b.onclick = () => fijarCat(b.dataset.catF)));
-  main.querySelector('[data-busca-cat]').oninput = (e) => { estado.f = e.target.value.trim().toLowerCase(); aplicar(); };
-  main.querySelector('[data-orden-cat]').onchange = (e) => { estado.o = e.target.value; aplicar(); };
-  return fijarCat;
+  aplicar(false);
 }
 
 async function vCatalogo(main, q) {
   const todos = await catalogoCompleto();
   recordar(todos);
-  const cats = categoriasConPerfumes(todos);
-  // Directo a los perfumes: las tarjetas de marca viven en Inicio; aquí la marca
-  // se elige con los botones del filtro.
-  main.innerHTML = catalogoHTML(todos, cats, { eyebrow: 'Catálogo', titulo: 'Todos los perfumes' });
-  const fijarCat = montarCatalogo(main, todos);
-  if (q.get('cat')) fijarCat(q.get('cat'));
+  main.innerHTML = catalogoHTML(todos, categoriasConPerfumes(todos));
+  montarCatalogo(main, todos, q);
 }
 
 async function vInicio(main) {
   const todos = await catalogoCompleto();
   recordar(todos);
-  const cats = categoriasConPerfumes(todos);
-  const conFoto = todos.filter((p) => p.img).sort((a, b) => (b.stock > 0) - (a.stock > 0) || b.precio - a.precio);
-  const destacados = todos.filter((p) => p.destacado && p.img);
-  const estrellas = (destacados.length ? destacados : conFoto).slice(0, 3);
-  const heroe = estrellas[0];
+  const d = diseno();
+  const conFoto = perfumesPortada(todos, tienda.destacados || [], d.inicio_estilo === 'esencial' ? 1 : d.carrusel_limite);
+  const estrellas = perfumesPortada(todos, tienda.destacados || [], 3);
   const lineas = [...new Set(todos.map((p) => (p.nombre.match(/^(Club de Nuit|Odyssey|[A-Z][a-z]+)/) || [])[0]).filter(Boolean))];
   const titulo = tienda.titulo || 'El lujo del perfume árabe';
 
   main.innerHTML = `
-    <section class="heroe" data-heroe>
+    <section class="heroe" data-heroe data-estilo="${d.inicio_estilo}">
       <div class="arabesco" aria-hidden="true"></div>
       <span class="caligrafia" aria-hidden="true">عطور</span>
       <div class="heroe-txt">
         <span class="eyebrow" data-rv>Perfumería árabe · originales</span>
         <h1 class="titular gigante">${partir(titulo)}</h1>
+        ${tienda.bajada ? `<p class="bajada">${esc(tienda.bajada)}</p>` : ''}
+        <a class="heroe-catalogo" href="${L('catalogo')}">Explorar el catálogo <span aria-hidden="true">↗</span></a>
       </div>
       ${conFoto.length ? `
       <div class="carrusel" data-carrusel aria-roledescription="carrusel" aria-label="Perfumes destacados">
@@ -458,46 +485,17 @@ async function vInicio(main) {
 
     ${lineas.length ? `<div class="cinta" aria-hidden="true"><div>${Array(4).fill(lineas.map((l) => `<span>${esc(l)}</span>`).join('<i>✦</i>')).join('<i>✦</i>')}</div></div>` : ''}
 
-    ${marcasHTML(todos, cats)}
-${catalogoHTML(todos, cats)}
-    ${estrellas.length > 1 ? `
-    <section class="relato" style="--n:${estrellas.length}" data-relato>
-      <div class="relato-pega">
-        <div class="relato-num"><span data-relato-i>01</span> / ${String(estrellas.length).padStart(2, '0')}</div>
-        ${estrellas.map((p, i) => `
-          <article class="relato-item${i === 0 ? ' on' : ''}" data-relato-item>
-            <div class="relato-foto"><div class="relato-disco"><img src="${img(p.img)}" alt="" loading="lazy" /></div></div>
-            <div class="relato-txt">
-              <span class="eyebrow">${esc(p.marca || 'Selección')}</span>
-              <h3>${esc(p.nombre)}</h3>
-              <p>${esc([p.conc, p.ml ? `${p.ml} ml` : '', p.familia].filter(Boolean).join(' · '))}</p>
-              <div class="relato-cta"><b>${soles(p.oferta ?? p.precio)}</b><button class="btn oro" type="button" data-poner="${p.id}">Añadir a la bolsa</button></div>
-            </div>
-          </article>`).join('')}
-      </div>
-    </section>` : ''}
+    ${marcasHTML(todos)}
 
-    <section class="sec info-local">${bloqueLocal()}</section>
-    <a class="flota-cat" href="#catalogo" data-ir-catalogo data-flota-cat>Ver catálogo</a>`;
+    ${d.ciudad_activa ? ciudadHTML({ nombre: nombreMarca() }, { portada: true, perfumes: estrellas, titulo: d.ciudad_titulo, resena: d.ciudad_resena }) : ''}
 
-  const fijarCat = montarCatalogo(main, todos);
-  const cat = main.querySelector('#catalogo');
-  main.querySelectorAll('[data-ir-catalogo]').forEach((a) => (a.onclick = (e) => {
-    e.preventDefault();
-    if (a.dataset.irCatalogo !== undefined && a.dataset.irCatalogo !== '') fijarCat(a.dataset.irCatalogo);
-    cat.scrollIntoView({ behavior: QUIETO ? 'auto' : 'smooth', block: 'start' });
-  }));
-  // Botón flotante: solo entre la portada y el catálogo (en la portada ya
-  // están los botones; dentro del catálogo sobra).
-  const flota = main.querySelector('[data-flota-cat]');
-  const heroeEl = main.querySelector('[data-heroe]');
-  const verFlota = () => {
-    if (!flota.isConnected) { removeEventListener('scroll', verFlota); return; }
-    const pasoHeroe = heroeEl.getBoundingClientRect().bottom < innerHeight * 0.35;
-    const enCatalogo = cat.getBoundingClientRect().top < innerHeight * 0.6;
-    flota.classList.toggle('on', pasoHeroe && !enCatalogo);
-  };
-  addEventListener('scroll', verFlota, { passive: true });
+    <section class="sec cierre-inicio">
+      <span class="eyebrow">Tu próxima fragancia</span><h2 class="titular">${partir('Elige la que va contigo')}</h2>
+      <a class="btn negro" href="${L('catalogo')}">Ver los ${todos.length} perfumes</a>
+    </section>
+    <section class="sec info-local">${bloqueLocal()}</section>`;
+
+  animarCiudad(main.querySelector('[data-ciudad]'), { quieta: !d.animaciones });
 
   // ── Carrusel de la portada: el del centro manda; avanza solo y se detiene
   // cuando la persona lo toca o lo recorre.
@@ -516,7 +514,7 @@ ${catalogoHTML(todos, cats)}
     const ir = (i) => {
       const n = (i + items.length) % items.length;
       const it = items[n];
-      pista.scrollTo({ left: it.offsetLeft - (pista.clientWidth - it.clientWidth) / 2, behavior: QUIETO ? 'auto' : 'smooth' });
+      pista.scrollTo({ left: it.offsetLeft - (pista.clientWidth - it.clientWidth) / 2, behavior: QUIETO || !d.animaciones ? 'auto' : 'smooth' });
     };
     let raf = 0;
     pista.addEventListener('scroll', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(marcar); }, { passive: true });
@@ -525,7 +523,7 @@ ${catalogoHTML(todos, cats)}
     const pausa = () => { quieto = Date.now(); };
     ['pointerdown', 'wheel', 'touchstart', 'focusin'].forEach((ev) => pista.addEventListener(ev, pausa, { passive: true }));
     car.addEventListener('pointerenter', pausa);
-    if (!QUIETO) reloj = setInterval(() => {
+    if (!QUIETO && d.animaciones && items.length > 1) reloj = setInterval(() => {
       if (!car.isConnected) { clearInterval(reloj); return; }
       if (Date.now() - quieto > 6000 && !car.matches(':hover') && document.visibilityState === 'visible') ir(activo + 1);
     }, 3200);
@@ -533,18 +531,7 @@ ${catalogoHTML(todos, cats)}
   }
 
   const h = main.querySelector('[data-heroe]');
-  alScroll(h, (p) => h.style.setProperty('--p', p.toFixed(4)));
-  const rel = main.querySelector('[data-relato]');
-  if (rel) {
-    const items = [...rel.querySelectorAll('[data-relato-item]')];
-    const num = rel.querySelector('[data-relato-i]');
-    alScroll(rel, (p) => {
-      const i = Math.min(items.length - 1, Math.floor(p * items.length));
-      rel.style.setProperty('--p', p.toFixed(4));
-      items.forEach((el, j) => el.classList.toggle('on', j === i));
-      num.textContent = String(i + 1).padStart(2, '0');
-    }, { pegado: true });
-  }
+  if (d.animaciones) alScroll(h, (p) => h.style.setProperty('--p', p.toFixed(4)));
 }
 
 function bloqueLocal() {
@@ -626,7 +613,7 @@ async function vProducto(main, id) {
         ${p.descripcion ? `<p class="ficha-desc" data-rv>${esc(p.descripcion)}</p>` : ''}
         ${p.stock > 0 ? `
           <div class="ficha-compra" data-rv>
-            <div class="paso grande" role="group" aria-label="Cantidad"><button type="button" data-d="-1" aria-label="Menos">−</button><span data-q>1</span><button type="button" data-d="1" aria-label="Más">+</button></div>
+            <div class="paso grande" role="group" aria-label="Cantidad"><button type="button" data-d="-1" aria-label="Menos">−</button><input type="number" inputmode="numeric" min="1" max="${MAX_Q}" value="1" data-q aria-label="Cantidad" /><button type="button" data-d="1" aria-label="Más">+</button></div>
             <button class="btn negro ancho" type="button" data-anadir>Añadir a la bolsa</button>
           </div>
           <small class="stock-txt" data-rv>${p.stock <= 3 ? `Quedan ${p.stock}` : 'Disponible'} · Recojo en tienda o delivery</small>`
@@ -644,12 +631,11 @@ async function vProducto(main, id) {
       <div class="sec-cab"><span class="eyebrow" data-rv>También te puede gustar</span></div>
       <div class="grilla" data-rv-grupo>${p.relacionados.map(tarjeta).join('')}</div>
     </section>` : ''}`;
-  const span = main.querySelector('[data-q]');
-  main.querySelectorAll('.ficha-compra [data-d]').forEach((b) => (b.onclick = () => {
-    q = Math.max(1, Math.min(Math.min(20, p.stock), q + Number(b.dataset.d)));
-    span.textContent = q;
-  }));
-  animarCiudad(main.querySelector('[data-ciudad]'));
+  const campoQ = main.querySelector('[data-q]');
+  const fijarQ = (n) => { q = Math.max(1, cantidad(n)); if (campoQ) campoQ.value = q; };
+  main.querySelectorAll('.ficha-compra [data-d]').forEach((b) => (b.onclick = () => fijarQ(q + Number(b.dataset.d))));
+  if (campoQ) campoQ.onchange = () => fijarQ(campoQ.value);
+  animarCiudad(main.querySelector('[data-ciudad]'), { quieta: !diseno().animaciones });
   main.querySelector('[data-anadir]')?.addEventListener('click', () => {
     bolsa.poner(p, q);
     volarABolsa(main.querySelector('.ficha-foto img'));
@@ -703,7 +689,7 @@ function vPedido(main) {
   const comps = (tienda.comprobantes || ['nota']).filter((c) => NOMBRE_COMP[c]);
   if (!comps.length) comps.push('nota');
   if (!bolsa.items.length) {
-    main.innerHTML = `<section class="sec angosta"><h1 class="titular grande">${partir('Tu bolsa está vacía')}</h1><a class="btn negro" href="${BASE}#catalogo">Ver el catálogo</a></section>`;
+    main.innerHTML = `<section class="sec angosta"><h1 class="titular grande">${partir('Tu bolsa está vacía')}</h1><a class="btn negro" href="${L('catalogo')}">Ver el catálogo</a></section>`;
     return;
   }
   const previo = leer('ik_cliente_v1', {});
@@ -756,6 +742,10 @@ function vPedido(main) {
           <h2>Resumen</h2>
           <ul>${bolsa.items.map((i) => `<li>${i.img ? `<img src="${img(i.img)}" alt="" />` : ''}<span>${i.q} × ${esc(i.nombre)}</span><b>${soles(i.q * i.precio)}</b></li>`).join('')}</ul>
           <div class="fila-total"><span>Total</span><b>${soles(bolsa.total())}</b></div>
+          <div class="co-preventa" data-terminos>
+            <p><b>Compra en preventa.</b> Una vez realizado el pago, el pedido queda confirmado y no se puede cambiar ni modificar. Verifica el perfume, la presentación y tus datos antes de pagar.</p>
+            <label><input type="checkbox" name="terminos" value="v1" /><span>Leí y acepto los <a href="${L('legal/terminos')}" target="_blank" rel="noopener">términos y condiciones</a></span></label>
+          </div>
           <button class="btn negro ancho" type="submit">Enviar pedido</button>
           <p class="co-error" role="alert" hidden></p>
           <small class="co-nota">Validamos tu voucher y emitimos tu comprobante. Recibes tu número de orden al instante.</small>
@@ -776,6 +766,7 @@ function vPedido(main) {
     if (lbl) lbl.innerHTML = form.comprobante.value === 'factura' ? 'RUC' : 'DNI <small>opcional</small>';
   };
   form.addEventListener('change', (e) => { if (e.target.name !== 'voucher') sync(); });
+  form.terminos.addEventListener('change', () => form.querySelector('[data-terminos]').classList.remove('mal'));
   sync();
   form.voucher.addEventListener('change', async () => {
     const f = form.voucher.files[0];
@@ -794,6 +785,11 @@ function vPedido(main) {
     const fd = new FormData(form);
     const err = form.querySelector('.co-error'); err.hidden = true;
     form.querySelectorAll('.mal').forEach((x) => x.classList.remove('mal'));
+    if (!form.terminos.checked) {
+      form.querySelector('[data-terminos]').classList.add('mal');
+      err.hidden = false; err.textContent = 'Acepta los términos de la preventa para enviar tu pedido.';
+      return;
+    }
     if (!voucher) {
       form.querySelector('[data-voucher-caja]').classList.add('mal');
       err.hidden = false; err.textContent = 'Adjunta la captura de tu Yape o de tu transferencia.';
@@ -1027,6 +1023,7 @@ async function render(conTransicion = false) {
 (async function arrancar() {
   try {
     tienda = await api.inicio();
+    document.documentElement.dataset.movimiento = diseno().animaciones ? 'activo' : 'reducido';
   } catch (e) {
     app.innerHTML = `<div class="caida"><div class="marca">IMPORT KING</div><p>${e.status === 404 ? 'La tienda en línea no está disponible ahora.' : 'No pudimos conectar con la tienda.'}</p><button class="btn negro" onclick="location.reload()">Reintentar</button></div>`;
     return;
