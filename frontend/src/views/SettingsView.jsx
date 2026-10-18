@@ -1946,7 +1946,9 @@ useEffect(() => {
                     {id:'servicios', icon:'🗓️', label:'Servicios'},
                     {id:'lavanderia', icon:'🧺', label:'Lavandería'},
                     {id:'perfumeria', icon:'🧴', label:'Perfumería'},
-                  ].map(g => (
+                  // En la perfumería solo tiene sentido su giro (o el automático):
+                  // ofrecerle farmacia o frigorífico era ruido.
+                  ].filter(g => getActiveVertical()?.id !== 'perfumeria' || ['', 'tienda', 'perfumeria'].includes(g.id)).map(g => (
                     <button key={g.id || 'auto'} type="button" onClick={()=>sf('loginGiro', g.id)} style={{
                       padding:'10px 8px', borderRadius:10, cursor:'pointer', textAlign:'center',
                       border: (editingCompany.loginGiro||'') === g.id ? `2px solid ${editingCompany.accentColor||'#1e3a5f'}` : '1.5px solid var(--line)',
