@@ -991,3 +991,6 @@ main[data-vista="catalogo"] .catalogo { max-width: 1440px; margin-inline: auto; 
 .bolsa-acc { display: flex; align-items: center; gap: 6px; }
 .tacho { width: 34px; height: 34px; display: inline-grid; place-items: center; border: 1px solid var(--filete); background: none; color: var(--gris); cursor: pointer; }
 .tacho:hover, .tacho:focus-visible { color: var(--rojo); border-color: var(--rojo); outline: none; }
+
+/* Marcas del catálogo como botones, siempre a la vista sobre la búsqueda. */
+.catalogo .marcas-chips { margin-bottom: 14px; }

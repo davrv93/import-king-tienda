@@ -380,9 +380,11 @@ function catalogoHTML(todos, cats, { eyebrow = 'Catálogo', titulo = 'Encuentra 
   const d = diseno();
   return `<section class="sec catalogo" id="catalogo" data-densidad="${d.catalogo_densidad}" data-columnas="${d.catalogo_columnas}" data-detalles="${d.catalogo_detalles}">
       <div class="sec-cab fila"><div><span class="eyebrow">${esc(eyebrow)}</span><h1 class="titular">${esc(titulo)}</h1></div><span class="cuenta-cat" data-cuenta-cat role="status" aria-live="polite"></span></div>
+      ${cats.length ? `<div class="chips marcas-chips" role="group" aria-label="Filtrar por marca">
+        <button type="button" class="chip" data-marca-cat="">Todo</button>${cats.map((c) => `<button type="button" class="chip" data-marca-cat="${c.id}">${esc(c.nombre)}</button>`).join('')}
+      </div>` : ''}
       <div class="barra-cat" role="search" aria-label="Buscar y ordenar perfumes">
         <label class="catalogo-busqueda"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="m15 15 5 5" stroke="currentColor" stroke-width="1.4"/></svg><input type="search" class="busca-cat" placeholder="Nombre o marca" aria-label="Buscar en el catálogo" data-busca-cat /></label>
-        ${cats.length > 1 ? `<label class="catalogo-orden">Marca<select data-marca-cat aria-label="Filtrar por marca"><option value="">Todas</option>${cats.map((c) => `<option value="${c.id}">${esc(c.nombre)}</option>`).join('')}</select></label>` : ''}
         <label class="catalogo-orden">Ordenar<select data-orden-cat aria-label="Ordenar perfumes"><option value="">Selección</option><option value="precio_asc">Menor precio</option><option value="precio_desc">Mayor precio</option><option value="nombre">Nombre</option></select></label>
         <button class="catalogo-limpiar" type="button" data-limpiar-cat hidden>Limpiar filtros</button>
       </div>
@@ -399,7 +401,9 @@ function montarCatalogo(main, todos, q) {
   const paginas = main.querySelector('[data-paginas-cat]');
   const busca = main.querySelector('[data-busca-cat]');
   const orden = main.querySelector('[data-orden-cat]');
-  const marca = main.querySelector('[data-marca-cat]');
+  // Botones de marca: siempre visibles (aunque haya una sola) y marcados según el filtro,
+  // también cuando se llega con la marca ya elegida desde Inicio (?cat=).
+  const marcas = [...main.querySelectorAll('[data-marca-cat]')];
   const limpiar = main.querySelector('[data-limpiar-cat]');
   const estado = { g: q.get('cat') || '', f: q.get('f') || '', o: q.get('orden') || '', pagina: q.get('page') || 1 };
   const aplicar = (actualizarURL = true) => {
@@ -411,7 +415,7 @@ function montarCatalogo(main, todos, q) {
     vacio.hidden = r.total > 0;
     limpiar.hidden = !estado.g && !estado.f && !estado.o;
     busca.value = estado.f; orden.value = estado.o;
-    if (marca) marca.value = estado.g;
+    marcas.forEach((b) => { const on = b.dataset.marcaCat === String(estado.g); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
     const numeradas = Array.from({ length: r.paginas }, (_, i) => i + 1).filter((n) => n === 1 || n === r.paginas || Math.abs(n - r.pagina) <= 1);
     paginas.innerHTML = r.paginas > 1 ? `<button type="button" data-pag-cat="${r.pagina - 1}" ${r.pagina === 1 ? 'disabled' : ''} aria-label="Página anterior">←</button>${numeradas.map((n, i) => `${i && n - numeradas[i - 1] > 1 ? '<span aria-hidden="true">…</span>' : ''}<button type="button" data-pag-cat="${n}" ${n === r.pagina ? 'aria-current="page"' : ''} aria-label="Página ${n}">${n}</button>`).join('')}<button type="button" data-pag-cat="${r.pagina + 1}" ${r.pagina === r.paginas ? 'disabled' : ''} aria-label="Página siguiente">→</button>` : '';
     if (actualizarURL) {
@@ -425,7 +429,7 @@ function montarCatalogo(main, todos, q) {
   };
   busca.oninput = () => { estado.f = busca.value; estado.pagina = 1; aplicar(); };
   orden.onchange = () => { estado.o = orden.value; estado.pagina = 1; aplicar(); };
-  if (marca) marca.onchange = () => { estado.g = marca.value; estado.pagina = 1; aplicar(); };
+  marcas.forEach((b) => (b.onclick = () => { estado.g = b.dataset.marcaCat; estado.pagina = 1; aplicar(); }));
   limpiar.onclick = () => { Object.assign(estado, { g: '', f: '', o: '', pagina: 1 }); aplicar(); };
   paginas.onclick = (e) => {
     const b = e.target.closest('[data-pag-cat]');
