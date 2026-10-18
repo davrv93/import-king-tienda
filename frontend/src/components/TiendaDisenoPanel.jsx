@@ -29,7 +29,6 @@ export default function TiendaDisenoPanel({ value = {}, onChange }) {
       {selector('carrusel_limite', 'Máximo de perfumes de portada', [[3, '3 perfumes'], [6, '6 perfumes'], [9, '9 perfumes']], true)}
       {selector('catalogo_densidad', 'Espacio entre productos', [['compacta', 'Compacto'], ['amplia', 'Amplio']])}
       {selector('catalogo_columnas', 'Columnas en escritorio', [[3, '3 columnas'], [4, '4 columnas']], true)}
-      {selector('catalogo_por_pagina', 'Perfumes por página', [[8, '8 perfumes'], [12, '12 perfumes'], [24, '24 perfumes']], true)}
     </div>
     <div className="tienda-diseno-opciones">
       {[['ciudad_activa', 'Mostrar la ciudad árabe y la reseña en el inicio'], ['ciudad_ficha', 'Mostrar la ciudad árabe en la ficha de cada perfume'], ['ciudad_animada', 'Animar la ciudad árabe (recorrido al bajar)'], ['catalogo_detalles', 'Mostrar concentración y tamaño en las tarjetas'], ['animaciones', 'Activar movimiento de portada y ciudad']].map(([clave, texto]) =>

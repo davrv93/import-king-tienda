@@ -407,7 +407,8 @@ function montarCatalogo(main, todos, q) {
   const limpiar = main.querySelector('[data-limpiar-cat]');
   const estado = { g: q.get('cat') || '', f: q.get('f') || '', o: q.get('orden') || '', pagina: q.get('page') || 1 };
   const aplicar = (actualizarURL = true) => {
-    const r = paginaCatalogo(todos, estado, diseno().catalogo_por_pagina);
+    // Sin paginación (pedido del dueño): todos los perfumes en una sola lista; búsqueda, marca y orden siguen.
+    const r = paginaCatalogo(todos, { ...estado, pagina: 1 }, Math.max(1, todos.length));
     estado.pagina = r.pagina;
     grilla.innerHTML = r.items.map(tarjeta).join('');
     grilla.querySelectorAll('[data-rv]').forEach((el) => el.classList.add('in'));
@@ -423,7 +424,6 @@ function montarCatalogo(main, todos, q) {
       if (estado.g) params.set('cat', estado.g);
       if (estado.f) params.set('f', estado.f);
       if (estado.o) params.set('orden', estado.o);
-      if (r.pagina > 1) params.set('page', r.pagina);
       history.replaceState({}, '', L(`catalogo${params.size ? `?${params}` : ''}`));
     }
   };
