@@ -85,9 +85,12 @@ function SalesItemsReportView({ toast, marketMode = false, navigate, routeParams
   const kpi = useMemo(() => {
     const grouped = filters.group_by !== "none";
     return activeRows.reduce((acc, r) => {
+      // Las líneas de ventas anuladas no suman (los grupos del backend ya las excluyen).
+      if (!grouped && ["anulado", "anulada"].includes(String(r.estado || "").toLowerCase())) return acc;
       acc.ventas += grouped ? Number(r.sales_count || 0) : 1;
-      acc.qty += Number(r.qty || 0);
-      acc.base += Number(r.base || 0);
+      // Grupos traen qty/base; las líneas sueltas, cantidad/valor_venta (antes sumaban 0).
+      acc.qty += Number((grouped ? r.qty : r.cantidad) || 0);
+      acc.base += Number((grouped ? r.base : r.valor_venta) || 0);
       acc.igv += Number(r.igv || 0);
       acc.total += Number(r.total || 0);
       return acc;

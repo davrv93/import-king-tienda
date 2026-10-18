@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   apiFetch, Button, Badge, money, downloadApiFile,
   tipoComprobante, labelPago, htmlEscape,
+  useDialog,
 } from '../core/shared.jsx';
 import { printSaleTicket } from '../core/impresion.js';
 
@@ -75,6 +76,7 @@ const lbl = {
 };
 
 export default function SalesDailyReportView({ toast }) {
+  const { dialog, dialogEl } = useDialog();
   const [filters, setFilters] = useState({ ...DEFAULTS });
   const [rows, setRows]       = useState([]);
   const [cashiers, setCashiers] = useState([]);
@@ -230,10 +232,16 @@ export default function SalesDailyReportView({ toast }) {
     }
   };
 
+  // La ruta real es POST /sales/{id}/cancel (la de «/anular» no existía: daba 404).
   const handleVoid = async (row) => {
-    if (!window.confirm(`¿Anular ${row.number || 'esta venta'}?`)) return;
+    const motivo = await dialog.prompt({
+      title: `¿Anular ${row.number || 'esta venta'}?`,
+      text: 'Los productos vuelven al stock. No se puede deshacer.',
+      label: 'Motivo', placeholder: 'El cliente desistió…', confirmText: 'Anular', danger: true,
+    });
+    if (motivo === null) return;
     try {
-      await apiFetch(`/sales/${row.id}/anular`, { method: 'POST' });
+      await apiFetch(`/sales/${row.id}/cancel`, { method: 'POST', body: JSON.stringify({ reason: motivo || 'Anulación de venta' }) });
       showNotice(`${row.number} anulado`);
       loadSales(filters, page, sortDir);
     } catch (e) {
@@ -260,6 +268,7 @@ export default function SalesDailyReportView({ toast }) {
 
   return (
     <div style={{ padding: '0 12px 32px' }}>
+      {dialogEl}
       {/* ── Title ── */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 16, marginTop: 4 }}>
         <h2 style={{ margin: 0, fontSize: 20, fontWeight: 800 }}>Reportes</h2>
