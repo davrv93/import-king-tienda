@@ -98,6 +98,13 @@
 .wv-ajuste-campos { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; align-items: end; padding-top: 6px; border-top: 1.5px solid var(--line); }
 
 /* Chat */
+.wv-chat-vistas { display: flex; gap: 4px; border-bottom: 1.5px solid var(--line); }
+.wv-chat-vistas button {
+  border: 0; background: none; padding: 7px 12px; font: 700 12.5px/1 var(--font); color: var(--muted);
+  border-bottom: 2.5px solid transparent; margin-bottom: -1.5px; cursor: pointer;
+}
+.wv-chat-vistas button.on { color: var(--primary); border-bottom-color: var(--primary); }
+.wv-chat-vistas button:focus-visible { outline: none; box-shadow: var(--focus); border-radius: var(--radius-xs); }
 .wv-chat { display: grid; gap: 10px; min-width: 0; }
 .wv-chat-cab { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .wv-chat-etapas { display: flex; gap: 5px; overflow-x: auto; scrollbar-width: none; }

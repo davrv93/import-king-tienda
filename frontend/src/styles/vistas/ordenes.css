@@ -164,3 +164,8 @@
   .ord-aviso-items { flex-direction: column; align-items: stretch; }
   .ord-editor-fila { grid-template-columns: minmax(0, 1fr) 70px 90px 38px; gap: 6px; }
 }
+
+/* Trazas de la orden («Cómo llegó esta orden») */
+.ord-trazas { margin-top: 12px; font-size: 12.5px; }
+.ord-trazas > summary { cursor: pointer; font-weight: 700; color: var(--primary); width: max-content; margin-bottom: 8px; }
+.ord-trazas > summary:focus-visible { outline: none; box-shadow: var(--focus); border-radius: var(--radius-xs); }

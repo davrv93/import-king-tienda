@@ -7,6 +7,7 @@ use App\Support\Avisos\Cola;
 use App\Support\Botica\PagoWhatsApp;
 use App\Support\Botica\PedidoCodigo;
 use App\Support\Botica\Prospectos;
+use App\Support\Botica\Traza;
 use App\Support\GlobalSetting;
 use App\Support\WhatsApp;
 use Illuminate\Http\Request;
@@ -177,6 +178,20 @@ class WhatsAppVentasController extends Controller
         ]);
     }
 
+    /** GET /botica/whatsapp/trazas?numero=&pedido_id=&tipo=&limite= — qué pasó y por qué. */
+    public function trazas(Request $request)
+    {
+        $tid = $this->tenantId();
+        if (! $tid) return response()->json(['message' => 'Empresa no resuelta.'], 400);
+        $numero = $request->filled('numero') ? (string) $request->input('numero') : null;
+        $pedido = $request->filled('pedido_id') ? (int) $request->input('pedido_id') : null;
+        $tipo = $request->filled('tipo') ? (string) $request->input('tipo') : null;
+        return response()->json([
+            'items' => Traza::lista($tid, $numero, $pedido, $tipo, (int) $request->input('limite', 200)),
+            'disponible' => Traza::disponible(),
+        ]);
+    }
+
     /** GET /botica/whatsapp/adjunto/{inboxId} — la foto o el archivo de un mensaje, bajado al vuelo. */
     public function adjunto(Request $request, $inboxId)
     {
@@ -205,9 +220,12 @@ class WhatsAppVentasController extends Controller
             return response()->json(['message' => 'Etapa no válida.'], 422);
         }
         $n = self::digitos($numero);
+        $antes = DB::table('whatsapp_conversaciones')->where('company_id', $tid)->where('numero', $n)->value('etapa');
         $hecho = DB::table('whatsapp_conversaciones')->where('company_id', $tid)->where('numero', $n)
             ->update(['etapa' => $etapa, 'etapa_at' => now(), 'updated_at' => now()]);
         if (! $hecho) return response()->json(['message' => 'Conversación no encontrada.'], 404);
+        Traza::anotar($tid, $n, 'etapa', 'etapa.manual', "{$antes} → {$etapa} (a mano)",
+            ['de' => $antes, 'a' => $etapa, 'motivo' => 'la movió ' . (optional($request->user())->name ?? 'una persona')]);
         return response()->json(['ok' => true, 'etapa' => $etapa]);
     }
 
@@ -223,7 +241,7 @@ class WhatsAppVentasController extends Controller
     {
         $tid = $this->tenantId();
         if (! $tid) return response()->json(['message' => 'Empresa no resuelta.'], 400);
-        Prospectos::devolver($tid, $numero);
+        Prospectos::devolver($tid, $numero, optional($request->user())->id);
         return response()->json(['ok' => true, 'tomada' => false]);
     }
 
@@ -244,6 +262,8 @@ class WhatsAppVentasController extends Controller
             return response()->json(['message' => 'No se pudo poner el mensaje en la cola (¿número válido?).'], 422);
         }
         $r = Cola::drenar(1, 0, 0, $tid, 'respuesta');
+        Traza::anotar($tid, $numero, 'persona', 'respuesta', mb_substr($texto, 0, 180),
+            ['por' => optional($request->user())->name, 'enviado' => $r['enviados'] > 0]);
         return response()->json(['ok' => $r['enviados'] > 0, 'message' => $r['enviados'] > 0 ? 'Enviado.' : 'Quedó en cola: sale en la próxima pasada.']);
     }
 }

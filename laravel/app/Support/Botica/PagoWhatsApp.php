@@ -114,14 +114,19 @@ class PagoWhatsApp
             // Un prospecto dado por perdido que vuelve a escribir, vuelve al embudo.
             if (($c->etapa ?? null) === 'perdido') { $cambios['etapa'] = 'interesado'; $cambios['etapa_at'] = now(); }
             DB::table('whatsapp_conversaciones')->where('id', $c->id)->update($cambios);
+            if (isset($cambios['etapa'])) {
+                Traza::anotar($cid, $n, 'etapa', 'etapa.cambio', 'perdido → interesado', ['de' => 'perdido', 'a' => 'interesado', 'motivo' => 'volvió a escribir']);
+            }
         }
 
         $pedido = $texto !== '' ? self::ordenEnTexto($cid, $texto) : null;
         if ($pedido) {
-            self::vincular($cid, $n, $pedido);
+            Traza::anotar($cid, $n, 'orden', 'codigo.detectado', 'Nombró la orden ' . PedidoCodigo::de($pedido),
+                ['estado' => $pedido->estado, 'total' => $pedido->total !== null ? (float) $pedido->total : null], (int) $pedido->id);
+            self::vincular($cid, $n, $pedido, 'nombró su orden');
         } elseif ($texto !== '' && ($etapa = Prospectos::etapaPorTexto($texto)) !== null) {
             // Sin IA todavía: palabras de precio → cotizando; de catálogo → interesado.
-            self::avanzar($cid, $n, $etapa);
+            self::avanzar($cid, $n, $etapa, $etapa === 'cotizando' ? 'palabras de precio o cantidad' : 'palabras de catálogo o stock');
         }
         return $pedido;
     }
@@ -147,7 +152,7 @@ class PagoWhatsApp
     }
 
     /** Deja la orden como parámetro de la conversación y mueve la etapa. */
-    public static function vincular(int $cid, string $numero, object $pedido): void
+    public static function vincular(int $cid, string $numero, object $pedido, string $motivo = 'orden unida'): void
     {
         $n = self::digitos($numero);
         DB::table('whatsapp_conversaciones')->where('company_id', $cid)->where('numero', $n)->update([
@@ -158,7 +163,7 @@ class PagoWhatsApp
             ! empty($pedido->yape_ruta) || $pedido->estado === 'por_validar' => 'pago',
             default => 'orden',
         };
-        self::avanzar($cid, $n, $etapa);
+        self::avanzar($cid, $n, $etapa, $motivo . ' (' . PedidoCodigo::de($pedido) . ')', (int) $pedido->id);
 
         // La orden se reclama desde otro celular (un familiar, el número del
         // trabajo): se une igual, porque el código solo lo tiene quien hizo la
@@ -167,7 +172,10 @@ class PagoWhatsApp
             $marca = 'Reclamada por WhatsApp desde +' . $n;
             if ((string) $pedido->numero === '') {
                 DB::table('wa_pedidos')->where('id', $pedido->id)->update(['numero' => $n, 'updated_at' => DB::raw('updated_at')]);
+                Traza::anotar($cid, $n, 'orden', 'orden.celular', 'La orden ' . PedidoCodigo::de($pedido) . ' no tenía celular: queda el de este chat', [], (int) $pedido->id);
             } elseif (! str_contains((string) $pedido->nota, $marca)) {
+                Traza::anotar($cid, $n, 'orden', 'reclamada.otro_celular', 'La orden ' . PedidoCodigo::de($pedido) . ' es de otro celular: se une igual y queda anotado',
+                    ['celular_de_la_orden' => '…' . substr((string) $pedido->numero, -3)], (int) $pedido->id);
                 DB::table('wa_pedidos')->where('id', $pedido->id)->update([
                     'nota' => mb_substr(trim(((string) $pedido->nota) . ' · ' . $marca, ' ·'), 0, 1000),
                     'updated_at' => DB::raw('updated_at'),
@@ -177,7 +185,7 @@ class PagoWhatsApp
     }
 
     /** Sube la etapa de prospección; nunca la baja (el kanban la puede mover a mano). */
-    public static function avanzar(int $cid, string $numero, string $etapa): void
+    public static function avanzar(int $cid, string $numero, string $etapa, string $motivo = '', ?int $pedidoId = null): void
     {
         if (! isset(self::ETAPAS[$etapa])) return;
         $n = self::digitos($numero);
@@ -186,6 +194,7 @@ class PagoWhatsApp
         $actual = self::ETAPAS[$c->etapa] ?? -1;
         if (self::ETAPAS[$etapa] > $actual || $c->etapa === 'perdido') {
             DB::table('whatsapp_conversaciones')->where('id', $c->id)->update(['etapa' => $etapa, 'etapa_at' => now(), 'updated_at' => now()]);
+            Traza::anotar($cid, $n, 'etapa', 'etapa.cambio', "{$c->etapa} → {$etapa}", ['de' => $c->etapa, 'a' => $etapa, 'motivo' => $motivo ?: null], $pedidoId);
         }
     }
 
@@ -204,6 +213,7 @@ class PagoWhatsApp
             $r = self::procesar($cid, $numero, $instancia, $waId, $mime, $tamano, $nombre);
         } catch (\Throwable $e) {
             Log::warning("PagoWhatsApp {$numero}/{$waId}: " . $e->getMessage());
+            Traza::anotar($cid, $numero, 'error', 'captura.error', 'No se pudo procesar la captura: ' . mb_substr($e->getMessage(), 0, 120), [], null, $waId);
             return ['estado' => 'error'];
         }
         self::avisos($cid, $numero, $r);
@@ -218,12 +228,17 @@ class PagoWhatsApp
 
         // Reintento del webhook: este mensaje ya se atendió.
         $previo = DB::table('wa_pedido_pagos')->where('company_id', $cid)->where('wa_id', $waId)->first();
-        if ($previo) return ['estado' => 'duplicada', 'pago_id' => (int) $previo->id, 'pedido' => self::orden($previo->pedido_id)];
+        if ($previo) {
+            Traza::anotar($cid, $n, 'pago', 'captura.duplicada', 'Reintento del webhook: esta captura ya se atendió', ['por' => 'id del mensaje', 'pago_id' => (int) $previo->id], $previo->pedido_id ? (int) $previo->pedido_id : null, $waId);
+            return ['estado' => 'duplicada', 'pago_id' => (int) $previo->id, 'pedido' => self::orden($previo->pedido_id)];
+        }
 
         $medio = WhatsApp::bajarMedia($instancia, $waId);
-        if ($medio === null) return ['estado' => 'sin_archivo'];
-        $bin = base64_decode((string) $medio['base64'], true);
-        if ($bin === false || $bin === '') return ['estado' => 'sin_archivo'];
+        $bin = $medio === null ? false : base64_decode((string) $medio['base64'], true);
+        if ($bin === false || $bin === '') {
+            Traza::anotar($cid, $n, 'error', 'captura.sin_archivo', 'WhatsApp no entregó el archivo de la captura', [], null, $waId);
+            return ['estado' => 'sin_archivo'];
+        }
 
         return self::registrarArchivo($cid, $n, $waId, $bin, (string) ($medio['mime'] ?: $mime), $nombre);
     }
@@ -242,14 +257,23 @@ class PagoWhatsApp
 
         $huella = hash('sha256', $bin);
         $ya = DB::table('wa_pedido_pagos')->where('company_id', $cid)->where('huella', $huella)->first();
-        if ($ya) return ['estado' => 'duplicada', 'pago_id' => (int) $ya->id, 'pedido' => self::orden($ya->pedido_id)];
+        if ($ya) {
+            Traza::anotar($cid, $n, 'pago', 'captura.duplicada', 'La misma foto ya estaba registrada: no cuenta dos veces', ['por' => 'huella del archivo', 'pago_id' => (int) $ya->id], $ya->pedido_id ? (int) $ya->pedido_id : null, $waId);
+            return ['estado' => 'duplicada', 'pago_id' => (int) $ya->id, 'pedido' => self::orden($ya->pedido_id)];
+        }
 
         // La lectura es lo lento: va FUERA del candado para no hacer esperar
         // a las otras capturas del mismo cliente más de lo necesario.
+        $t0 = microtime(true);
         $l = $lectura ?? (LectorVoucher::disponible() ? LectorVoucher::leer($bin, $mime) : null);
         $esPago = $l['es_pago'] ?? null;
         $operacion = self::operacion($l['operacion'] ?? null);
         $monto = isset($l['monto']) && is_numeric($l['monto']) ? round((float) $l['monto'], 2) : null;
+        Traza::anotar($cid, $n, 'pago', 'captura.leida',
+            $l === null ? 'Captura recibida; la IA no la pudo leer' : ($esPago === false ? 'La IA no ve un pago en la foto' : 'La IA leyó ' . ($monto !== null ? 'S/ ' . number_format($monto, 2) : 'un pago sin monto legible')),
+            ['es_pago' => $esPago, 'medio' => $l['medio'] ?? null, 'monto' => $monto, 'operacion' => $operacion !== null ? '…' . substr($operacion, -4) : null,
+             'motivo' => $l['motivo'] ?? null, 'lectura' => $lectura !== null ? 'dada' : ($l === null ? 'sin IA' : 'IA')],
+            null, $waId, (int) round((microtime(true) - $t0) * 1000));
 
         // Ruta fija por huella: si dos procesos la guardan a la vez, escriben el mismo archivo.
         $ruta = "vouchers/{$cid}/wa-" . substr($huella, 0, 24) . ".{$ext}";
@@ -297,20 +321,30 @@ class PagoWhatsApp
                         'pedido_id' => $pid, 'duplicado_de' => $otro->id ?? null,
                     ]);
                     $p = self::orden($pid);
-                    if ($p) self::vincular($cid, $n, $p);
+                    Traza::anotar($cid, $n, 'pago', 'captura.duplicada', 'Otra captura del mismo pago (misma operación): no suma'
+                        . ($p ? ', queda en ' . PedidoCodigo::de($p) : ''), ['por' => $otro ? 'operación repetida' : 'operación del voucher web', 'pago_id' => $id, 'duplicado_de' => $otro->id ?? null], $pid ? (int) $pid : null, $waId);
+                    if ($p) self::vincular($cid, $n, $p, 'misma operación que su voucher');
                     return ['estado' => 'duplicada', 'pago_id' => $id, 'pedido' => $p, 'lectura' => $l];
                 }
             }
 
-            $pedido = self::ordenPara($cid, $n, $monto);
+            [$pedido, $regla] = self::ordenPara($cid, $n, $monto);
             $creada = false;
+            if ($pedido) {
+                Traza::anotar($cid, $n, 'orden', 'orden.elegida', 'Va a ' . PedidoCodigo::de($pedido) . ': ' . $regla,
+                    ['regla' => $regla, 'estado' => $pedido->estado, 'total' => $pedido->total !== null ? (float) $pedido->total : null], (int) $pedido->id, $waId);
+            }
 
             if ($esPago === false) {
                 // La IA dice que no es un pago (la foto de un perfume, una
                 // selfie): solo se guarda si el cliente ya tiene orden, para
                 // que la caja lo vea; nunca crea una orden.
-                if (! $pedido) return ['estado' => 'no_es_pago', 'lectura' => $l];
+                if (! $pedido) {
+                    Traza::anotar($cid, $n, 'pago', 'captura.no_es_pago', 'No es un pago y no tiene orden: no se crea nada', [], null, $waId);
+                    return ['estado' => 'no_es_pago', 'lectura' => $l];
+                }
                 $id = DB::table('wa_pedido_pagos')->insertGetId($fila + ['pedido_id' => $pedido->id]);
+                Traza::anotar($cid, $n, 'pago', 'captura.no_es_pago', 'No parece un pago: queda en ' . PedidoCodigo::de($pedido) . ' para que la caja la vea, sin mover la orden', ['pago_id' => $id], (int) $pedido->id, $waId);
                 return ['estado' => 'no_es_pago', 'pago_id' => $id, 'pedido' => $pedido, 'lectura' => $l];
             }
 
@@ -319,17 +353,25 @@ class PagoWhatsApp
                     // Sin lectura (la IA no respondió) y sin orden: no se puede
                     // saber si es un pago. Se guarda suelto; la caja lo ve en la conversación.
                     $id = DB::table('wa_pedido_pagos')->insertGetId($fila + ['pedido_id' => null]);
+                    Traza::anotar($cid, $n, 'pago', 'captura.sin_orden', 'Sin lectura de la IA y sin orden: se guarda suelta para la caja', ['pago_id' => $id], null, $waId);
                     return ['estado' => 'sin_orden', 'pago_id' => $id, 'lectura' => $l];
                 }
                 $pedido = self::crearOrden($cid, $n, $nombre, $monto, $l['medio'] ?? null);
                 $creada = true;
+                Traza::anotar($cid, $n, 'orden', 'orden.creada', 'Llegó un pago sin orden: se crea ' . PedidoCodigo::de($pedido) . ' (faltan los productos)',
+                    ['monto' => $monto], (int) $pedido->id, $waId);
             }
 
             $id = DB::table('wa_pedido_pagos')->insertGetId($fila + ['pedido_id' => $pedido->id]);
+            $antes = $pedido;
             self::aplicarAOrden($pedido, $fila, $l);
             $pedido = self::orden($pedido->id);
-            self::vincular($cid, $n, $pedido);
-            self::avanzar($cid, $n, 'pago');
+            Traza::anotar($cid, $n, 'pago', 'captura.unida', 'Captura unida a ' . PedidoCodigo::de($pedido)
+                . ($antes->estado !== $pedido->estado ? " ({$antes->estado} → {$pedido->estado})" : ''),
+                ['pago_id' => $id, 'voucher_principal' => $pedido->yape_ruta === $fila['ruta'], 'cuadra' => $monto !== null && $pedido->total !== null && abs($monto - (float) $pedido->total) < 0.1],
+                (int) $pedido->id, $waId);
+            self::vincular($cid, $n, $pedido, 'mandó su voucher');
+            self::avanzar($cid, $n, 'pago', 'mandó su voucher', (int) $pedido->id);
 
             return ['estado' => $creada ? 'creada' : 'unida', 'pago_id' => $id, 'pedido' => $pedido, 'lectura' => $l];
         });
@@ -342,14 +384,15 @@ class PagoWhatsApp
      * 3) entre varias abiertas, la única cuyo total cuadra con el monto leído;
      * 4) si nada decide, la más reciente — con una nota para que la caja revise.
      */
-    private static function ordenPara(int $cid, string $n, ?float $monto): ?object
+    /** @return array{0: ?object, 1: string} la orden y la regla que la eligió */
+    private static function ordenPara(int $cid, string $n, ?float $monto): array
     {
         $c = DB::table('whatsapp_conversaciones')->where('company_id', $cid)->where('numero', $n)->first(['pedido_id']);
         if ($c && $c->pedido_id) {
             $p = self::orden($c->pedido_id);
             if ($p && (int) $p->company_id === $cid && empty($p->archivado_at ?? null)) {
-                if (in_array($p->estado, self::ABIERTOS, true)) return $p;
-                if ($p->estado === 'vencido' && strtotime((string) $p->created_at) > time() - self::DIAS_REABRIR * 86400) return $p;
+                if (in_array($p->estado, self::ABIERTOS, true)) return [$p, 'la orden que nombró en el chat'];
+                if ($p->estado === 'vencido' && strtotime((string) $p->created_at) > time() - self::DIAS_REABRIR * 86400) return [$p, 'la orden que nombró (estaba vencida: se reabre)'];
             }
         }
 
@@ -359,11 +402,12 @@ class PagoWhatsApp
             ->where('created_at', '>', now()->subDays(self::DIAS_REABRIR))
             ->when(Schema::hasColumn('wa_pedidos', 'archivado_at'), fn ($q) => $q->whereNull('archivado_at'))
             ->orderByDesc('id')->get();
-        if ($abiertas->count() <= 1) return $abiertas->first();
+        if ($abiertas->count() === 0) return [null, 'no tiene órdenes abiertas'];
+        if ($abiertas->count() === 1) return [$abiertas->first(), 'su única orden abierta'];
 
         if ($monto !== null) {
             $cuadran = $abiertas->filter(fn ($p) => $p->total !== null && abs((float) $p->total - $monto) < 0.1);
-            if ($cuadran->count() === 1) return $cuadran->first();
+            if ($cuadran->count() === 1) return [$cuadran->first(), 'entre ' . $abiertas->count() . ' abiertas, la que cuadra con el monto'];
         }
 
         $p = $abiertas->first();
@@ -372,7 +416,7 @@ class PagoWhatsApp
         if (! str_contains((string) $p->nota, 'otras órdenes abiertas')) {
             DB::table('wa_pedidos')->where('id', $p->id)->update(['nota' => mb_substr(trim(((string) $p->nota) . ' · ' . $marca, ' ·'), 0, 1000)]);
         }
-        return self::orden($p->id);
+        return [self::orden($p->id), 'entre ' . $abiertas->count() . ' abiertas ninguna cuadra: la más reciente, con nota para revisar'];
     }
 
     /** Orden nueva para un pago que llegó sin orden: la caja carga los productos al validar. */
@@ -432,6 +476,7 @@ class PagoWhatsApp
 
             if (self::acuseActivo($cid) && ($txt = self::textoCliente($r['estado'], $codigo, $monto)) !== null) {
                 Cola::encolar($cid, 'bot', self::digitos($numero), $txt, 'pago_wa:' . ($r['pago_id'] ?? md5($txt)), 1);
+                Traza::anotar($cid, $numero, 'bot', 'acuse.encolado', mb_substr($txt, 0, 180), ['estado' => $r['estado']], $p ? (int) $p->id : null);
                 Cola::drenar(5, 0, 0, $cid, 'bot');
             }
 
@@ -444,6 +489,7 @@ class PagoWhatsApp
                     . ($monto !== null ? 'Captura: S/ ' . number_format((float) $monto, 2) . ($r['estado'] === 'creada' ? '' : ($cuadra ? ' ✅ cuadra' : ' ⚠️ no cuadra con S/ ' . number_format((float) $p->total, 2))) : 'Captura sin monto legible') . "\n"
                     . "Confírmalo en Órdenes de venta, o responde *ok {$codigo}*.",
                     'pago_wa_aviso:' . ($r['pago_id'] ?? $p->id), 6);
+                Traza::anotar($cid, $numero, 'persona', 'aviso.validador', 'Aviso al validador: llegó el pago de ' . $codigo, ['estado' => $r['estado']], (int) $p->id);
                 Cola::drenar(5, 0, 0, $cid, 'venta_wa');
             }
         } catch (\Throwable $e) {

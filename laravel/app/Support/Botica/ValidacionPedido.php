@@ -74,6 +74,16 @@ class ValidacionPedido
             'estado' => $opts['estado_final'] ?? 'pagado', 'sale_id' => $saleId ?: null,
             'validado_por' => $user->id ?? null, 'validado_at' => now(), 'updated_at' => now(),
         ]);
+        // La conversación de WhatsApp de este cliente pasa a «Venta cerrada».
+        try {
+            if ($p->numero && class_exists(PagoWhatsApp::class) && PagoWhatsApp::activo($cid)) {
+                Traza::anotar($cid, (string) $p->numero, 'orden', 'orden.confirmada', 'Pago confirmado por ' . ($user->name ?? 'una persona') . ': ' . PedidoCodigo::de($p) . ' pasa a ' . ($opts['estado_final'] ?? 'pagado'),
+                    ['sale_id' => $saleId ?: null], (int) $p->id);
+                PagoWhatsApp::avanzar($cid, (string) $p->numero, 'cerrada', 'pago confirmado (' . PedidoCodigo::de($p) . ')', (int) $p->id);
+            }
+        } catch (\Throwable $e) {
+            Log::warning('ValidacionPedido etapa: ' . $e->getMessage());
+        }
 
         // Recojo pagado por adelantado: horario de la vitrina en la confirmación.
         $horario = '';
@@ -134,6 +144,9 @@ class ValidacionPedido
             'estado' => 'rechazado', 'rechazo_motivo' => $motivo ?: null,
             'validado_por' => $user->id ?? null, 'validado_at' => now(), 'updated_at' => now(),
         ]);
+        if ($p->numero) {
+            Traza::anotar($cid, (string) $p->numero, 'orden', 'orden.anulada', PedidoCodigo::de($p) . ' anulada por ' . ($user->name ?? 'una persona') . ($motivo ? ": {$motivo}" : ''), [], (int) $p->id);
+        }
         self::avisar($cid, $p->numero,
             "Tu pedido *" . \App\Support\Botica\PedidoCodigo::de($p) . "* no pudo confirmarse" . ($motivo ? ": {$motivo}" : '.')
             . "\nSi ya pagaste, responde este mensaje y la tienda lo revisa contigo. 🙏");

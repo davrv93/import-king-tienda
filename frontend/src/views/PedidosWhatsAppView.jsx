@@ -14,6 +14,7 @@ import { usePermission } from '../core/permissions.js';
 import { getActiveVertical } from '../verticals/index.js';
 import { buildOrdenTicketHTML, openPrintWindow } from '../core/impresion.js';
 import NavIcon from '../components/NavIcon.jsx';
+import TrazasLista from '../components/TrazasLista.jsx';
 import { getTicketCfg, ticketCSS } from '../core/shared.jsx';
 
 const soles = (v) => 'S/ ' + Number(v || 0).toFixed(2);
@@ -706,6 +707,14 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
                   </div>
                 )}
               </div>
+
+              {/* Por qué la orden está como está: qué voucher llegó, con qué regla se unió, quién la confirmó. */}
+              {esTienda && (
+                <details className="ord-trazas">
+                  <summary>Cómo llegó esta orden</summary>
+                  <TrazasLista pedidoId={p.id} vacio="Esta orden no tiene trazas: llegó antes de que existieran o no pasó por WhatsApp." />
+                </details>
+              )}
 
               {esTienda && !p.sale_id && (
                 <button type="button" className="ord-eliminar" onClick={eliminar} disabled={accionando}>

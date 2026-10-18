@@ -822,6 +822,8 @@ class AvisosController extends Controller
                 && ! $this->esTitular($companyId, $numero)) {
                 try {
                     $nombrePerfil = trim((string) ($data['pushName'] ?? $d['pushName'] ?? ''));
+                    \App\Support\Botica\Traza::anotar($companyId, $numero, 'entrada', 'mensaje.' . $tipo,
+                        $texto !== '' ? $texto : '[' . $tipo . ']', ['tipo' => $tipo, 'nombre' => $nombrePerfil ?: null], null, (string) ($data['key']['id'] ?? ''));
                     \App\Support\Botica\PagoWhatsApp::anotarMensaje($companyId, $numero, $texto, $tipo, $nombrePerfil);
                     $medioPago = self::medio($data['message'] ?? []);
                     $idPago = trim((string) ($data['key']['id'] ?? ''));
@@ -1264,6 +1266,7 @@ class AvisosController extends Controller
                 ->when($texto !== '', fn ($q) => $q->where('texto', $texto))
                 ->exists();
             if ($delSistema) return;
+            \App\Support\Botica\Traza::anotar($cid, $numero, 'entrada', 'mensaje.del_vendedor', $texto !== '' ? $texto : '[adjunto del vendedor]', [], null, (string) ($data['key']['id'] ?? ''));
             \App\Support\Botica\Prospectos::tomar($cid, $numero, null);
         } catch (\Throwable $e) {
             Log::warning('Entrante propio: ' . $e->getMessage());

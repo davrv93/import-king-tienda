@@ -1813,6 +1813,7 @@ Route::middleware(['oauth', 'tenant'])->group(function () {
         Route::post('/prospectos/{numero}/devolver',         'Api\WhatsAppVentasController@devolver')->where('numero', '[0-9]+');
         Route::post('/prospectos/{numero}/responder',        'Api\WhatsAppVentasController@responder')->where('numero', '[0-9]+');
         Route::get('/adjunto/{id}',                          'Api\WhatsAppVentasController@adjunto')->where('id', '[0-9]+');
+        Route::get('/trazas',                                'Api\WhatsAppVentasController@trazas');
     });
     Route::delete('/botica/wa-pedidos/{id}',        'Api\WaPedidoController@eliminar')->middleware('puede:wa:validar');
     Route::post('/botica/wa-pedidos/{id}/anular',   'Api\WaPedidoController@anular')->middleware('puede:wa:rechazar');

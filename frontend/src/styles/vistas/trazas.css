@@ -1,0 +1,30 @@
+/* ── Trazas del canal de WhatsApp (TrazasLista) · prefijo tz- ─────────────── */
+.tz { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 46vh; overflow-y: auto; }
+.tz-fila {
+  display: grid; grid-template-columns: 78px minmax(0, 1fr); gap: 10px; align-items: start;
+  padding: 8px 10px; border: 1.5px solid var(--line); border-radius: var(--radius-sm); background: var(--panel);
+}
+.tz-tipo {
+  justify-self: start; padding: 2px 8px; border-radius: 999px; font: 700 10.5px/1.6 var(--font);
+  text-transform: uppercase; letter-spacing: .04em; background: var(--panel-2); color: var(--muted);
+}
+.tz-etapa .tz-tipo { background: var(--primary-bg); color: var(--primary); }
+.tz-orden .tz-tipo { background: var(--info-bg); color: var(--info); }
+.tz-pago .tz-tipo { background: var(--warning-bg); color: var(--warning); }
+.tz-persona .tz-tipo { background: var(--success-bg); color: var(--success); }
+.tz-bot .tz-tipo { background: var(--primary-bg); color: var(--primary-2); }
+.tz-error { border-color: var(--danger-border); }
+.tz-error .tz-tipo { background: var(--danger-bg); color: var(--danger); }
+.tz-cuerpo { display: grid; gap: 2px; min-width: 0; }
+.tz-resumen { font-size: 12.5px; color: var(--text); overflow-wrap: anywhere; }
+.tz-meta { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 11px; color: var(--muted); }
+.tz-paso { font-family: ui-monospace, Menlo, monospace; }
+.tz-det { font-size: 11.5px; }
+.tz-det summary { cursor: pointer; color: var(--primary); font-weight: 700; width: max-content; }
+.tz-det summary:focus-visible { outline: none; box-shadow: var(--focus); border-radius: var(--radius-xs); }
+.tz-det dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 2px 10px; margin: 6px 0 0; }
+.tz-det dt { color: var(--muted); }
+.tz-det dd { margin: 0; overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+  .tz-fila { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+}

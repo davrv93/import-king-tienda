@@ -129,6 +129,20 @@ try {
     $e2 = DB::table('wa_pedidos')->find($e->id);
     caso('se reabre la misma orden (no se crea otra)', $r['estado'] === 'unida' && $e2->estado === 'web' && DB::table('wa_pedidos')->where('company_id', $cid)->where('numero', '51900000008')->count() === 1);
 
+    // ── 8b. Trazas: cada decisión deja su porqué ────────────────────────────
+    echo "Trazas\n";
+    $tr = fn (string $n, string $paso) => DB::table('wa_trazas')->where('company_id', $cid)->where('numero', $n)->where('paso', $paso)->orderBy('id')->get();
+    caso('código detectado en el mensaje de la tienda', $tr('51900000001', 'codigo.detectado')->count() >= 1);
+    caso('etapa nuevo → orden con su motivo', (bool) $tr('51900000001', 'etapa.cambio')->first(fn ($t) => str_contains((string) $t->detalle, 'nombró su orden')));
+    caso('duplicada por huella', (bool) $tr('51900000001', 'captura.duplicada')->first(fn ($t) => str_contains((string) $t->detalle, 'huella')));
+    caso('duplicada por operación', (bool) $tr('51900000001', 'captura.duplicada')->first(fn ($t) => str_contains((string) $t->detalle, 'operación')));
+    caso('orden elegida por monto entre varias', (bool) $tr('51900000007', 'orden.elegida')->first(fn ($t) => str_contains($t->resumen, 'cuadra con el monto')));
+    caso('orden creada para el pago sin orden', $tr('51900000003', 'orden.creada')->count() === 1);
+    caso('reabierta al pagar una vencida', (bool) $tr('51900000008', 'orden.elegida')->first(fn ($t) => str_contains($t->resumen, 'vencida')));
+    caso('reclamada desde otro celular', $tr('51900000009', 'reclamada.otro_celular')->count() === 1);
+    caso('lectura de la IA con su duración', (bool) $tr('51900000001', 'captura.leida')->first(fn ($t) => $t->duracion_ms !== null));
+    caso('la operación no queda completa en la traza', ! $tr('51900000001', 'captura.leida')->first(fn ($t) => str_contains((string) $t->detalle, '111222')));
+
     // ── 9. Validación sin productos ─────────────────────────────────────────
     echo "Validar una orden que llegó sin productos\n";
     $v = \App\Support\Botica\ValidacionPedido::aceptar($cid, DB::table('wa_pedidos')->find($c3->id), \App\Models\User::where('company_id', $cid)->first(), ['desde_estado' => 'web']);

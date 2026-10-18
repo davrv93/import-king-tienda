@@ -45,12 +45,17 @@ class Prospectos
             ['company_id' => $cid, 'numero' => self::digitos($numero)],
             ['estado' => 'humano', 'tomada_por' => $userId, 'tomada_at' => now(), 'updated_at' => now()]
         );
+        $quien = $userId ? (string) (DB::table('users')->where('id', $userId)->value('name') ?? 'una persona') : null;
+        Traza::anotar($cid, $numero, 'persona', $userId ? 'tomada' : 'tomada.desde_celular',
+            $userId ? "La tomó {$quien}: el bot se calla " . self::HORAS_MANO . ' h' : 'El vendedor escribió desde el celular: el bot se calla ' . self::HORAS_AUTO . ' h',
+            ['user_id' => $userId]);
     }
 
-    public static function devolver(int $cid, string $numero): void
+    public static function devolver(int $cid, string $numero, ?int $userId = null): void
     {
         DB::table('whatsapp_conversaciones')->where('company_id', $cid)->where('numero', self::digitos($numero))
             ->update(['estado' => 'bot', 'tomada_por' => null, 'updated_at' => now()]);
+        Traza::anotar($cid, $numero, 'persona', 'devuelta', 'Devuelta al bot', ['user_id' => $userId]);
     }
 
     /** Días sin mensajes para dar un prospecto por perdido (ajuste de la empresa; 7 por defecto). */

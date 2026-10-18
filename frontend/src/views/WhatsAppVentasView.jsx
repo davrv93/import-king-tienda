@@ -18,6 +18,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { apiFetch, asArray, Button, Field, Modal, fetchApiBlob, useDialog, useToast } from '../core/shared.jsx';
 import NavIcon from '../components/NavIcon.jsx';
 import { AVISOS_CSS, VinculacionWhatsApp } from './AvisosWhatsAppView.jsx';
+import TrazasLista from '../components/TrazasLista.jsx';
 
 const ETAPAS = [
   { id: 'nuevo',      label: 'Nuevo',              ayuda: 'Primer mensaje' },
@@ -214,6 +215,7 @@ function Chat({ numero, onClose, aviso, navigate, canal }) {
   const [texto, setTexto] = useState('');
   const [enviando, setEnviando] = useState(false);
   const [imagenes, setImagenes] = useState({});
+  const [vista, setVista] = useState('chat');     // chat · trazas
   const finRef = useRef(null);
 
   const cargar = useCallback(async () => {
@@ -293,6 +295,13 @@ function Chat({ numero, onClose, aviso, navigate, canal }) {
               ))}
             </div>
           )}
+          <div className="wv-chat-vistas" role="tablist" aria-label="Ver">
+            <button type="button" role="tab" aria-selected={vista === 'chat'} className={vista === 'chat' ? 'on' : ''} onClick={() => setVista('chat')}>Mensajes</button>
+            <button type="button" role="tab" aria-selected={vista === 'trazas'} className={vista === 'trazas' ? 'on' : ''} onClick={() => setVista('trazas')}>Trazas</button>
+          </div>
+          {vista === 'trazas' ? (
+            <TrazasLista numero={d.numero} vacio="Todavía no hay trazas de esta conversación." />
+          ) : (
           <div className="wv-mensajes">
             {asArray(d.mensajes).length === 0 && <p className="muted">Sin mensajes guardados.</p>}
             {asArray(d.mensajes).map((m) => (
@@ -310,6 +319,7 @@ function Chat({ numero, onClose, aviso, navigate, canal }) {
             ))}
             <div ref={finRef} />
           </div>
+          )}
         </div>
       )}
     </Modal>

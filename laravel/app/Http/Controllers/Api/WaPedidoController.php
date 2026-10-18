@@ -209,6 +209,11 @@ class WaPedidoController extends Controller
         DB::table('wa_pedidos')->where('id', $p->id)->update([
             'items' => json_encode($items, JSON_UNESCAPED_UNICODE), 'total' => $total, 'nota' => $nota ?: null, 'updated_at' => now(),
         ]);
+        if ($p->numero) {
+            \App\Support\Botica\Traza::anotar($tid, (string) $p->numero, 'orden', 'productos.cargados',
+                'Productos de ' . ($p->codigo ?? 'la orden') . ' cargados por ' . (optional($request->user())->name ?? 'una persona') . ': S/ ' . number_format($total, 2),
+                ['items' => count($items)], (int) $p->id);
+        }
         Log::info('wa_pedidos: productos de la orden cambiados', ['company_id' => $tid, 'id' => $p->id, 'codigo' => $p->codigo ?? null, 'total' => $total, 'user_id' => optional($request->user())->id]);
         return response()->json($this->fila(DB::table('wa_pedidos')->where('id', $p->id)->first()));
     }
