@@ -1,3 +1,4 @@
+import '../styles/vistas/analitica-min.css';
 // Cartera predictiva — vista macro de Perfiles de compra (misma microapp).
 // Toda la cartera, conocidos y no conocidos, ordenada por dinero en riesgo con
 // la decisión sugerida por perfil y los retornos esperados por semana.
@@ -92,7 +93,7 @@ export function PerfilesCarteraView({ toast: tp, navigate, routeParams }) {
   const meta = { total: d?.total || 0, page: d?.page || 1, per_page: d?.per_page || 25, last_page: d?.last_page || 1 };
 
   return (
-    <section className="panel span-12 fc-shell">
+    <section className="panel span-12 fc-shell am-skin">
       <div className="hc-rec-head">
         <div>
           <span className="eyebrow">Analítica</span>

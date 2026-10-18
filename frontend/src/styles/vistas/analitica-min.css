@@ -1,0 +1,151 @@
+/* ── Analítica minimalista (Pronóstico, Clientes y recompra, Cartera predictiva) ─────────────
+   Prefijo am-. Pronóstico usa estas piezas directamente; Perfiles de compra y Cartera
+   predictiva llevan la clase raíz `am-skin`, que solo cambia la piel (espacios, tarjetas,
+   tipografía de las cifras) sin tocar su lógica, sus gráficos ni sus opciones.
+   Todo con tokens del sistema: se ve igual en los cinco temas y en oscuro. */
+
+.am { display: grid; gap: 16px; max-width: 1240px; min-width: 0; }
+.am-cargando { opacity: .6; transition: opacity .2s; }
+
+/* Encabezado */
+.am-cab { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; padding: 4px 2px 0; }
+.am-eyebrow { font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--primary); }
+.am-cab h1 { margin: 4px 0 2px; font-size: 24px; font-weight: 800; letter-spacing: -.02em; color: var(--text); }
+.am-cab p { margin: 0; font-size: 13px; color: var(--muted); }
+.am-ctls { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+.am-ctl { display: grid; gap: 4px; }
+.am-ctl > span { font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.am-seg { display: inline-flex; padding: 3px; gap: 2px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 999px; }
+.am-seg button { height: 30px; padding: 0 12px; border: 0; border-radius: 999px; background: transparent; color: var(--text-2); font: 600 12.5px/1 var(--font); cursor: pointer; white-space: nowrap; }
+.am-seg button.on { background: var(--panel); color: var(--text); box-shadow: var(--shadow-sm); }
+.am-seg button:focus-visible, .am-ico:focus-visible, .am-link:focus-visible { outline: none; box-shadow: var(--focus); }
+.am-ico { width: 38px; height: 38px; display: inline-grid; place-items: center; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--text-2); cursor: pointer; }
+.am-ico:hover { border-color: var(--primary-border); color: var(--primary); }
+
+/* Titular */
+.am-hero { display: grid; grid-template-columns: minmax(0, 280px) minmax(0, 1fr); gap: 24px; align-items: center; padding: 22px 24px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
+.am-hero-num { display: grid; gap: 6px; padding-right: 24px; border-right: 1px solid var(--line); }
+.am-label { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.am-hero-num strong { display: inline-flex; align-items: center; gap: 6px; font-size: clamp(30px, 3.4vw, 40px); font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; line-height: 1.05; }
+.am-hero.riesgo .am-hero-num strong { color: var(--danger); }
+.am-hero.ok .am-hero-num strong { color: var(--success); }
+.am-hero-num small { font-size: 12.5px; color: var(--muted); }
+.am-hero-txt p { margin: 0; font-size: 14px; line-height: 1.6; color: var(--text-2); }
+.am-hero-txt small { display: block; margin-top: 8px; font-size: 11px; color: var(--muted-2); }
+
+/* Indicadores: cifra grande, etiqueta pequeña, sin cajas pesadas */
+.am-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.am-kpi { display: grid; gap: 4px; padding: 14px 16px; background: var(--panel); min-width: 0; }
+.am-kpi span { font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.am-kpi b { font-size: 24px; font-weight: 800; letter-spacing: -.01em; font-variant-numeric: tabular-nums; color: var(--text); overflow-wrap: anywhere; }
+.am-kpi small { font-size: 12px; color: var(--muted); }
+.am-kpi.riesgo b { color: var(--danger); }
+.am-kpi.ok b { color: var(--success); }
+.am-kpi.info b { color: var(--info); }
+
+/* Tarjetas */
+.am-card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; min-width: 0; }
+.am-card h2 { margin: 0 0 4px; font-size: 15px; font-weight: 750; color: var(--text); }
+.am-sub { margin: 0 0 12px; font-size: 12.5px; color: var(--muted); }
+.am-vacio { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
+.am-pie { margin: 12px 0 0; font-size: 11.5px; color: var(--muted); line-height: 1.5; }
+.am-nota { margin: -4px 2px 0; font-size: 12.5px; color: var(--muted); }
+.am-dos { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 16px; align-items: start; }
+
+/* Plan de acción */
+.am-acciones { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 0; }
+.am-acciones li { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto auto; gap: 14px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); }
+.am-acciones li:first-child { border-top: 0; padding-top: 4px; }
+.am-acc-n { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; background: var(--panel-2); color: var(--text-2); font-size: 12px; font-weight: 800; }
+.am-acciones li.riesgo .am-acc-n { background: var(--danger-bg); color: var(--danger); }
+.am-acciones li.info .am-acc-n { background: var(--primary-bg); color: var(--primary); }
+.am-acc-txt b { display: block; font-size: 13.5px; }
+.am-acc-txt small { display: block; margin-top: 2px; font-size: 12px; color: var(--muted); line-height: 1.45; }
+.am-acc-imp { text-align: right; }
+.am-acc-imp small { display: block; font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.am-acc-imp b { font-size: 15px; font-variant-numeric: tabular-nums; }
+.am-link { border: 0; background: none; padding: 6px 0; color: var(--primary); font: 700 12.5px var(--font); cursor: pointer; white-space: nowrap; }
+
+/* Tabla mínima */
+.am-tabla-wrap { overflow-x: auto; }
+.am-tabla { width: 100%; border-collapse: collapse; font-size: 13px; }
+.am-tabla th { text-align: left; font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: 0 0 8px; border-bottom: 1px solid var(--line); }
+.am-tabla td { padding: 9px 0; border-bottom: 1px solid var(--line); }
+.am-tabla th:not(:first-child), .am-tabla td:not(:first-child) { text-align: right; padding-left: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.am-tabla tr:last-child td { border-bottom: 0; }
+
+.am-leyenda { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 10px; font-size: 11.5px; color: var(--muted); }
+.am-leyenda i { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+
+.am-como { padding: 14px 18px; border: 1px dashed var(--line-strong); border-radius: var(--radius); background: transparent; }
+.am-como summary { cursor: pointer; font-size: 13px; font-weight: 700; color: var(--text-2); }
+.am-como p { margin: 10px 0 0; font-size: 12.5px; line-height: 1.6; color: var(--text-2); }
+
+@media (max-width: 900px) {
+  .am-dos { grid-template-columns: minmax(0, 1fr); }
+  .am-hero { grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 18px; }
+  .am-hero-num { padding: 0 0 14px; border-right: 0; border-bottom: 1px solid var(--line); }
+}
+@media (max-width: 640px) {
+  .am-cab h1 { font-size: 21px; }
+  .am-ctls { width: 100%; }
+  .am-ctl { flex: 1 1 auto; }
+  .am-seg { width: 100%; }
+  .am-seg button { flex: 1; padding: 0 6px; }
+  .am-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .am-kpi b { font-size: 20px; }
+  .am-acciones li { grid-template-columns: 28px minmax(0, 1fr); }
+  .am-acc-imp, .am-link { grid-column: 2; text-align: left; }
+  .am-card { padding: 16px; }
+}
+
+/* ── Piel minimalista para Perfiles de compra y Cartera predictiva ─────────────────────── */
+.am-skin.panel { background: transparent; border: 0; box-shadow: none; }
+.am-skin .hc-rec-head { padding: 4px 2px 14px; align-items: flex-end; }
+.am-skin .hc-rec-head .eyebrow { font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--primary); }
+.am-skin .hc-rec-head h2 { font-size: 24px !important; font-weight: 800; letter-spacing: -.02em; } /* !important: el título trae fontSize en línea */
+.am-skin .hc-rec-head p.muted { font-size: 13px !important; } /* !important: idem, tamaño en línea */
+.am-skin .cash-scope-bar { background: var(--panel-2); border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
+.am-skin .pc-tabs { padding: 0 2px; gap: 18px; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+.am-skin .pc-tab { padding: 10px 0; font-size: 13.5px; }
+.am-skin .hc-rep-body { padding: 14px 0 0; gap: 16px !important; } /* !important: el gap viene en línea */
+
+.am-skin .agenda-reporte-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.am-skin .agenda-kpi { border: 0; border-radius: 0; padding: 14px 16px; min-width: 0; background: var(--panel); display: grid; gap: 4px; align-content: start; }
+.am-skin .agenda-kpi span { font-size: 10.5px; letter-spacing: .08em; }
+.am-skin .agenda-kpi strong { display: block; font-size: 24px; font-weight: 800; letter-spacing: -.01em; line-height: 1.1; }
+.am-skin .agenda-kpi small { display: block; font-size: 12px; line-height: 1.4; }
+.am-skin .agenda-kpi[role="button"] { cursor: pointer; }
+.am-skin .agenda-kpi[role="button"]:hover { background: var(--panel-2); }
+.am-skin .pc-kpi-danger strong { color: var(--danger); }
+
+.am-skin .pc-card { border-radius: var(--radius); padding: 18px 20px; box-shadow: none; }
+.am-skin .viz-scroll { background: transparent; padding: 4px 0 0; }
+.am-skin .viz-title { font-size: 14px; font-weight: 750; }
+.am-skin .hc-graficos-grid { gap: 16px; margin-top: 0; }
+.am-skin .std-table thead th { background: transparent; font-size: 10.5px; letter-spacing: .08em; }
+.am-skin .std-table td { border-color: var(--line); }
+.am-skin .state-card { border-radius: var(--radius); }
+
+@media (max-width: 900px) {
+  .am-skin .hc-graficos-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .am-skin .hc-rec-head h2 { font-size: 21px !important; } /* !important: tamaño en línea */
+  .am-skin .agenda-reporte-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .am-skin .agenda-kpi strong { font-size: 20px; }
+  .am-skin .pc-tabs { gap: 14px; overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; }
+  .am-skin .pc-tab { white-space: nowrap; }
+  .am-skin .pc-card { padding: 16px; }
+}
+
+/* Cartera: los cuatro cuadrantes en 2×2 (en 4 columnas angostas se cortaban las etiquetas). */
+.am-skin .pc-cuad { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.am-skin .pc-cuad-c { border-radius: var(--radius-sm); padding: 10px 12px; }
+.am-skin .pc-cuad-c b { display: block; font-size: 20px; font-weight: 800; margin: 2px 0; }
+
+/* En 2 columnas, una cifra impar suelta ocupa toda la fila (si no, queda un hueco gris). */
+@media (max-width: 640px) {
+  .am-kpis .am-kpi:last-child:nth-child(odd),
+  .am-skin .agenda-reporte-kpis .agenda-kpi:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}

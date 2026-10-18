@@ -94,7 +94,9 @@ export function ColumnChart({ items = [], baseline = null, baselineLabel = '', h
 
   return (
     <div style={{ overflowX: 'auto' }}>
-      <div style={{ display: 'flex', alignItems: 'flex-end', gap: 6, height, minWidth: items.length * 34, position: 'relative' }}>
+      {/* Con pocas columnas (una tienda con 1-2 meses de historia) cada una se
+          estiraba a todo el ancho y el gráfico era un bloque: ancho máximo y centradas. */}
+      <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'center', gap: 6, height, minWidth: items.length * 34, position: 'relative' }}>
         {baseline !== null && (
           <div style={{
             position: 'absolute', left: 0, right: 0, bottom: 22 + alto(baseline) - 1,
@@ -108,7 +110,7 @@ export function ColumnChart({ items = [], baseline = null, baselineLabel = '', h
           </div>
         )}
         {items.map((it, i) => (
-          <div key={i} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', flex: '1 0 28px', minWidth: 28 }}>
+          <div key={i} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', flex: '1 0 28px', minWidth: 28, maxWidth: 72 }}>
             <div style={{ fontSize: 9.5, fontWeight: 700, marginBottom: 2, fontVariantNumeric: 'tabular-nums' }}>
               {formatValue(it.value)}
             </div>

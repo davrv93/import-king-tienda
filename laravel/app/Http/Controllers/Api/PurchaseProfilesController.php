@@ -77,7 +77,7 @@ class PurchaseProfilesController extends Controller
     private const SLUG = 'customers-repurchase';
     private const APP_NAME = 'Perfiles de compra';
     /** Sube al cambiar las reglas del motor: invalida la caché aunque no haya expirado. */
-    private const VERSION = 'v7';
+    private const VERSION = 'v8'; // v8: textos de tienda (clientes probables, productos) en vez de botica
     /**
      * Cuánto se considera FRESCO el cálculo: 8 h (antes 45 min). Los perfiles
      * miran 12 meses de ventas con ritmos de semanas; un día de ventas mueve
@@ -422,7 +422,7 @@ class PurchaseProfilesController extends Controller
         $perPage = max(5, min(200, (int) $request->query('per_page', 25))); $page = max(1, (int) $request->query('page', 1));
         return response()->json(['kpis' => $cart['kpis'], 'semanas' => $cart['semanas'], 'cuadrantes' => $cart['cuadrantes'], 'por_tipo' => $cart['por_tipo'], 'top' => array_slice($cart['filas'], 0, 10),
             'data' => array_slice($rows, ($page - 1) * $perPage, $perPage), 'total' => $total, 'page' => $page, 'per_page' => $perPage, 'last_page' => max(1, (int) ceil($total / $perPage)),
-            'periodo' => $data['resumen']['periodo'], 'nota' => 'Valor en riesgo = valor esperado 90 días × probabilidad de abandono. Las tasas de respuesta a las acciones son típicas, no medidas aún en esta botica.']);
+            'periodo' => $data['resumen']['periodo'], 'nota' => 'Valor en riesgo = valor esperado 90 días × probabilidad de abandono. Las tasas de respuesta a las acciones son típicas, no medidas aún en esta tienda.']);
     }
 
     private function cartera(array $perfiles): array
@@ -832,7 +832,7 @@ class PurchaseProfilesController extends Controller
             'tipos_tratamiento' => array_map(fn ($k) => ['tipo' => $k, 'perfiles' => $tiposTrat[$k]], array_keys($tiposTrat)),
             'top_fuga' => array_slice($topFuga, 0, 8),
             'excluidos' => array_merge($excluidos, array_map(fn ($e) => ['id' => $e['id'], 'etiqueta' => $e['etiqueta'] ?? '', 'motivo' => ($e['motivo'] ?? 'excluido a mano') . ' (sin compras en el período)', 'compras' => 0], array_filter($exclusiones, fn ($e) => ! in_array($e['id'], array_column($excluidos, 'id'), true)))),
-            'metodo' => 'Identidad por cliente, documento o nombre de la boleta; sin identidad, cadenas de tickets que repiten el mismo tratamiento con cantidad, ritmo, pago y hora parecidos (≥3 compras, intervalos regulares). Estado según la propia cadencia de cada perfil.',
+            'metodo' => 'Identidad por cliente, documento o nombre de la boleta; sin identidad, cadenas de tickets que repiten el mismo producto con cantidad, ritmo, pago y hora parecidos (≥3 compras, intervalos regulares). Estado según la propia cadencia de cada perfil.',
         ];
 
         return ['resumen' => $resumen, 'perfiles' => $perfiles, 'tratamientos' => $tratamientos];
@@ -1248,11 +1248,11 @@ class PurchaseProfilesController extends Controller
         $txt = null;
         if ($this->iaPermitida) {
             $agg = ['kpis' => array_intersect_key($k, array_flip(['perfiles', 'perfiles_identificados', 'perfiles_anonimos', 'perdiendo', 'valor_mensual_perdiendo', 'por_vencer', 'activos', 'perdidos', 'perfiles_con_credito', 'credito_saldo', 'credito_vencido', 'perdiendo_con_deuda', 'credito_vencido_perdiendo', 'tickets_analizados'])), 'estados' => $r['estados'], 'top_tratamientos_perdiendo' => array_map(fn ($t) => ['tratamiento' => $this->nombreCorto($t['nombre']), 'condicion' => $t['condicion'], 'perfiles' => $t['perfiles'], 'perdiendo' => $t['perdiendo'], 'valor_mensual_perdiendo' => $t['valor_perdiendo']], array_slice($r['top_fuga'], 0, 5))];
-            $txt = $this->narrate('asesor comercial de una botica peruana', $agg,
-                'explica en 3 o 4 frases qué perfiles de compra se detectaron, cuánta venta mensual está en juego con los que están perdiendo fidelización, qué tratamientos concentran esa fuga y una acción concreta para esta semana. Ojo: solo los perfiles identificados (kpis.perfiles_identificados) tienen contacto; los pacientes probables son anónimos y la acción con ellos es en el mostrador (preguntar, apuntarlos, asegurar stock), nunca llamarlos. Si hay perfiles perdiendo con crédito vencido (perdiendo_con_deuda), dilo: suelen dejar de venir por la deuda y la salida es un acuerdo de pago.', 360);
+            $txt = $this->narrate('asesor comercial de una perfumería peruana', $agg,
+                'explica en 3 o 4 frases qué perfiles de compra se detectaron, cuánta venta mensual está en juego con los que están perdiendo fidelización, qué productos concentran esa fuga y una acción concreta para esta semana. Ojo: solo los perfiles identificados (kpis.perfiles_identificados) tienen contacto; los clientes probables son anónimos y la acción con ellos es en el mostrador (preguntar, apuntarlos, asegurar stock), nunca llamarlos. Si hay perfiles perdiendo con crédito vencido (perdiendo_con_deuda), dilo: suelen dejar de venir por la deuda y la salida es un acuerdo de pago.', 360);
             if ($txt) { Cache::put($key, $txt, self::LECTURA_TTL); return $txt; }
         }
-        return sprintf('Se detectaron %d perfiles de compra (%d identificados y %d pacientes probables sin documento) sobre %s tickets. %d perfiles ya se pasaron de su ritmo de recompra: S/ %s al mes en juego. %s',
+        return sprintf('Se detectaron %d perfiles de compra (%d identificados y %d clientes probables sin documento) sobre %s tickets. %d perfiles ya se pasaron de su ritmo de recompra: S/ %s al mes en juego. %s',
             $k['perfiles'], $k['perfiles_identificados'], $k['perfiles_anonimos'], number_format($k['tickets_analizados']), $k['perdiendo'], number_format($k['valor_mensual_perdiendo'], 2),
             $r['top_fuga'] ? 'La fuga se concentra en ' . $this->nombreCorto($r['top_fuga'][0]['nombre']) . ': revisa stock y precio, y avisa a los identificados por WhatsApp.' : '');
     }

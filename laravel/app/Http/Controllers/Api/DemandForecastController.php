@@ -325,7 +325,7 @@ class DemandForecastController extends Controller
         $k = $payload['kpis'];
         $top = array_slice($payload['quiebres_proyectados'], 0, 3);
         $texto = $this->narrate(
-            'analista de inventario de una botica peruana',
+            'analista de inventario de una perfumería peruana',
             [
                 'horizonte_dias'       => $horizonte,
                 'quiebres_proyectados' => $k['quiebres_proyectados'],

@@ -1,3 +1,4 @@
+import '../styles/vistas/analitica-min.css';
 // Perfiles de compra — microapp customers-repurchase (v2).
 //
 // Perfila a TODOS los compradores por comportamiento, no solo a los que tienen
@@ -22,7 +23,7 @@ const ESTADOS = {
   perdiendo: { label: 'Perdiendo fidelización', tone: 'danger', hint: 'Ya se pasó de su ritmo de recompra y no volvió.' },
   perdido: { label: 'Perdido', tone: 'muted', hint: 'Lleva más de tres ciclos (o 45 días) sin volver.' },
 };
-const TIPOS_TRAT = { cronico: 'Crónico', recurrente: 'Recurrente', agudo: 'Agudo', ocasional: 'Ocasional', desconocido: 'Sin clasificar', negocio: 'Negocio / institución', variado: 'Compras variadas' };
+const TIPOS_TRAT = { cronico: 'Fiel (muy frecuente)', recurrente: 'Recurrente', agudo: 'Puntual', ocasional: 'Ocasional', desconocido: 'Sin clasificar', negocio: 'Negocio / institución', variado: 'Compras variadas' };
 const num = (v) => Number(v || 0).toLocaleString('es-PE');
 const fecha = (f) => (f ? `${f.slice(8, 10)}/${f.slice(5, 7)}/${f.slice(0, 4)}` : '—');
 const fmtDia = (f) => (f ? `${f.slice(8, 10)}/${f.slice(5, 7)}` : '');
@@ -40,7 +41,7 @@ function TipoChip({ perfil }) {
   if (perfil.tipo_cliente === 'empresa') return <span className="pc-chip pc-chip-id" title="RUC o razón social: compra insumos para su negocio">🏢 Empresa / institución</span>;
   return perfil.tipo === 'identificado'
     ? <span className="pc-chip pc-chip-id" title="Cliente con nombre, documento o ficha">👤 Identificado</span>
-    : <span className="pc-chip" title="Patrón de compra repetido; no identifica a la persona">🧩 Paciente probable · {perfil.confianza_pct}%</span>;
+    : <span className="pc-chip" title="Patrón de compra repetido; no identifica a la persona">🧩 Cliente probable · {perfil.confianza_pct}%</span>;
 }
 
 function Card({ children, style }) {
@@ -61,7 +62,7 @@ function Filtros({ f, patch, fijos = {} }) {
       <select value={f.tipo} onChange={(e) => patch({ tipo: e.target.value, page: '1' })}>
         <option value="">Identificados y probables</option>
         <option value="identificado">Solo identificados</option>
-        <option value="anonimo">Solo pacientes probables</option>
+        <option value="anonimo">Solo clientes probables</option>
       </select>
       <select value={f.credito} onChange={(e) => patch({ credito: e.target.value, page: '1' })}>
         <option value="">Con y sin crédito</option>
@@ -108,7 +109,7 @@ function TablaPerfiles({ rows, cargando, conAccion, abrir, vacio }) {
       <table className="std-table hc-rec-tabla pc-tabla">
         <thead>
           <tr>
-            <th>Perfil</th><th>Tratamiento</th><th>Ritmo</th><th>Última compra</th><th>Estado</th><th className="r">Valor mensual</th>{conAccion && <th>Qué hacer</th>}<th></th>
+            <th>Perfil</th><th>Producto</th><th>Ritmo</th><th>Última compra</th><th>Estado</th><th className="r">Valor mensual</th>{conAccion && <th>Qué hacer</th>}<th></th>
           </tr>
         </thead>
         <tbody>
@@ -615,7 +616,7 @@ function DetallePerfil({ id, months, volver, irProducto, onExcluir }) {
           </table>
         </div>
       </Card>
-      <p className="muted" style={{ fontSize: 11.5, margin: 0 }}>🔒 {p.tipo === 'anonimo' ? 'Un paciente probable es un patrón de compra repetido; no identifica a la persona ni deduce sus datos. ' : ''}Una compra no demuestra un diagnóstico: aquí se habla de canastas y patrones de compra, no de tratamientos.</p>
+      <p className="muted" style={{ fontSize: 11.5, margin: 0 }}>🔒 {p.tipo === 'anonimo' ? 'Un cliente probable es un patrón de compra repetido; no identifica a la persona ni deduce sus datos. ' : ''}Aquí se habla de canastas y patrones de compra, no de personas.</p>
     </div>
   );
 }
@@ -682,7 +683,7 @@ export function PerfilesCompraView({ toast: tp, navigate, routeParams }) {
   const exportarCsv = useCallback(async () => {
     try {
       const r = await fetchProfiles({ months, estado: tab === 'riesgo' ? 'perdiendo' : f.estado, tipo: f.tipo, q: f.q, producto: f.producto, credito: f.credito, orden: f.orden, page: 1, per_page: 200 });
-      const cab = ['Perfil', 'Tipo', 'Confianza %', 'Condición', 'Tratamiento', 'Cadencia (días)', 'Compras', 'Última compra', 'Próxima esperada', 'Días de atraso', 'Estado', 'Valor mensual', 'Crédito pendiente', 'Crédito vencido', 'Teléfono', 'Qué hacer'];
+      const cab = ['Perfil', 'Tipo', 'Confianza %', 'Condición', 'Producto', 'Cadencia (días)', 'Compras', 'Última compra', 'Próxima esperada', 'Días de atraso', 'Estado', 'Valor mensual', 'Crédito pendiente', 'Crédito vencido', 'Teléfono', 'Qué hacer'];
       const filas = (r.data || []).map((p) => [p.etiqueta, p.tipo, p.confianza_pct, p.condicion || '', p.principal?.nombre || 'Compras variadas', p.cadencia_dias || '', p.compras, p.ultima_compra, p.proxima_esperada || '', p.dias_atraso, ESTADOS[p.estado]?.label || p.estado, p.valor_mensual, p.credito?.saldo || 0, p.credito?.vencido || 0, p.telefono || '', p.accion]);
       const csv = [cab, ...filas].map((l) => l.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' })); a.download = `perfiles-${tab}-${new Date().toISOString().slice(0, 10)}.csv`; a.click(); URL.revokeObjectURL(a.href);
@@ -697,13 +698,13 @@ export function PerfilesCompraView({ toast: tp, navigate, routeParams }) {
   const disponible = !!resumen?.disponible;
 
   return (
-    <section className="panel span-12 fc-shell">
+    <section className="panel span-12 fc-shell am-skin">
       {dialogEl}
       <div className="hc-rec-head">
         <div>
           <span className="eyebrow">Analítica</span>
           <h2 style={{ margin: '2px 0 0', fontSize: 17 }}>Perfiles de compra</h2>
-          <p className="muted" style={{ margin: '2px 0 0', fontSize: 12 }}>Quién vuelve, cada cuánto, por qué tratamiento y quién está dejando de venir, con o sin DNI.</p>
+          <p className="muted" style={{ margin: '2px 0 0', fontSize: 12 }}>Quién vuelve, cada cuánto, qué perfume compra y quién está dejando de venir, con o sin DNI.</p>
         </div>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
           <div className="cash-scope-bar" role="group" aria-label="Período" style={{ margin: 0 }}>
@@ -715,7 +716,7 @@ export function PerfilesCompraView({ toast: tp, navigate, routeParams }) {
       </div>
 
       <div className="pc-tabs" role="tablist">
-        {[['resumen', 'Resumen'], ['perfiles', `Perfiles${disponible ? ` (${num(k.perfiles)})` : ''}`], ['riesgo', `Perdiendo fidelización${disponible ? ` (${num(k.perdiendo)})` : ''}`], ['tratamientos', `Tratamientos${disponible ? ` (${num(k.tratamientos_recurrentes)})` : ''}`]].map(([id, label]) => (
+        {[['resumen', 'Resumen'], ['perfiles', `Perfiles${disponible ? ` (${num(k.perfiles)})` : ''}`], ['riesgo', `Perdiendo fidelización${disponible ? ` (${num(k.perdiendo)})` : ''}`], ['tratamientos', `Compras recurrentes${disponible ? ` (${num(k.tratamientos_recurrentes)})` : ''}`]].map(([id, label]) => (
           <button key={id} type="button" role="tab" aria-selected={tab === id} className={`pc-tab${tab === id ? ' on' : ''}${id === 'riesgo' ? ' pc-tab-riesgo' : ''}`} onClick={() => setTab(id)}>{label}</button>
         ))}
       </div>
@@ -729,7 +730,7 @@ export function PerfilesCompraView({ toast: tp, navigate, routeParams }) {
         <div className="hc-rep-body" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           <div className="agenda-reporte-kpis">
             <div className="agenda-kpi"><span>Tickets analizados</span><strong>{num(k.tickets_analizados)}</strong><small className="muted">{k.pct_identificados}% con identidad · {k.pct_tickets_en_perfiles}% dentro de un perfil</small></div>
-            <div className="agenda-kpi"><span>Perfiles detectados</span><strong>{num(k.perfiles)}</strong><small className="muted">{num(k.perfiles_identificados)} identificados · {num(k.perfiles_anonimos)} pacientes probables</small></div>
+            <div className="agenda-kpi"><span>Perfiles detectados</span><strong>{num(k.perfiles)}</strong><small className="muted">{num(k.perfiles_identificados)} identificados · {num(k.perfiles_anonimos)} clientes probables</small></div>
             <div className="agenda-kpi pc-kpi-danger" role="button" tabIndex={0} onClick={() => setTab('riesgo')} onKeyDown={(e) => e.key === 'Enter' && setTab('riesgo')}><span>Perdiendo fidelización</span><strong>{num(k.perdiendo)}</strong><small className="muted">{money(k.valor_mensual_perdiendo)} al mes en juego</small></div>
             <div className="agenda-kpi"><span>Vuelven pronto</span><strong>{num(k.por_vencer)}</strong><small className="muted">{money(k.valor_mensual_por_vencer)} al mes · asegurar stock</small></div>
             <div className="agenda-kpi"><span>Activos</span><strong>{num(k.activos)}</strong><small className="muted">{money(k.valor_mensual_activos)} al mes</small></div>
@@ -753,17 +754,17 @@ export function PerfilesCompraView({ toast: tp, navigate, routeParams }) {
           <div className="hc-graficos-grid">
             <Card><BarChart title="Perfiles por estado" data={estadosChart} series={[{ key: 'perfiles', label: 'Perfiles' }]} colors={['var(--viz-1)']} height={200} valueFormat={num} /></Card>
             <Card><BarChart title="Venta mensual por estado (S/)" data={estadosChart} series={[{ key: 'valor', label: 'S/ al mes' }]} colors={['var(--viz-2)']} height={200} valueFormat={num} /></Card>
-            <Card><BarChart title="Perfiles por tipo de tratamiento" data={tiposChart} series={[{ key: 'perfiles', label: 'Perfiles' }]} colors={['var(--viz-3)']} height={200} valueFormat={num} /></Card>
+            <Card><BarChart title="Perfiles por tipo de compra" data={tiposChart} series={[{ key: 'perfiles', label: 'Perfiles' }]} colors={['var(--viz-3)']} height={200} valueFormat={num} /></Card>
           </div>
 
           <Card>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 6 }}>
               <strong style={{ fontSize: 12.5 }}>Dónde se concentra la fuga</strong>
-              <Button size="sm" onClick={() => setTab('tratamientos')}>Ver todos los tratamientos</Button>
+              <Button size="sm" onClick={() => setTab('tratamientos')}>Ver todas las compras recurrentes</Button>
             </div>
             <div className="pc-tabla-wrap">
               <table className="std-table hc-rec-tabla">
-                <thead><tr><th>Tratamiento</th><th>Condición</th><th className="r">Perfiles</th><th className="r">Perdiendo</th><th className="r">Retención</th><th className="r">S/ al mes en juego</th><th></th></tr></thead>
+                <thead><tr><th>Producto</th><th>Condición</th><th className="r">Perfiles</th><th className="r">Perdiendo</th><th className="r">Retención</th><th className="r">S/ al mes en juego</th><th></th></tr></thead>
                 <tbody>
                   {(resumen.top_fuga || []).map((t) => (
                     <tr key={t.product_id}>
@@ -772,7 +773,7 @@ export function PerfilesCompraView({ toast: tp, navigate, routeParams }) {
                       <td><Button size="sm" onClick={() => navigate?.('customers_repurchase', { id: 'riesgo', ...f, producto: String(t.product_id), page: '1' })}>Ver quiénes</Button></td>
                     </tr>
                   ))}
-                  {!(resumen.top_fuga || []).length && <tr><td className="empty" colSpan={7}>Ningún tratamiento con perfiles perdiendo fidelización. 🎉</td></tr>}
+                  {!(resumen.top_fuga || []).length && <tr><td className="empty" colSpan={7}>Ningún producto con clientes perdiendo fidelización. 🎉</td></tr>}
                 </tbody>
               </table>
             </div>
@@ -799,7 +800,7 @@ export function PerfilesCompraView({ toast: tp, navigate, routeParams }) {
           {tab === 'riesgo' && (
             <div className="state-card danger" style={{ margin: 0 }}>
               <strong>{num(k.perdiendo)} perfiles ya se pasaron de su ritmo de recompra · {money(k.valor_mensual_perdiendo)} al mes en juego</strong>
-              <p style={{ margin: '4px 0 0' }}>Ordenados por prioridad: primero los de mayor valor y patrón más claro. Los identificados se contactan por WhatsApp; con los pacientes probables la acción es en el mostrador y en el stock.</p>
+              <p style={{ margin: '4px 0 0' }}>Ordenados por prioridad: primero los de mayor valor y patrón más claro. Los identificados se contactan por WhatsApp; con los clientes probables la acción es en el mostrador y en el stock.</p>
             </div>
           )}
           <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
@@ -822,7 +823,7 @@ export function PerfilesCompraView({ toast: tp, navigate, routeParams }) {
                   const tot = Math.max(1, t.perfiles);
                   return (
                     <tr key={t.product_id}>
-                      <td style={{ whiteSpace: 'normal', minWidth: 200 }}>{t.nombre}{t.mensaje && <div className="muted" style={{ fontSize: 11 }} title="Mensaje sugerido por la IA para el paciente">💬 {t.mensaje}</div>}</td>
+                      <td style={{ whiteSpace: 'normal', minWidth: 200 }}>{t.nombre}{t.mensaje && <div className="muted" style={{ fontSize: 11 }} title="Mensaje sugerido por la IA para el cliente">💬 {t.mensaje}</div>}</td>
                       <td><span className={`pc-chip${t.tipo === 'cronico' ? ' pc-chip-cron' : ''}`}>{TIPOS_TRAT[t.tipo] || t.tipo}</span></td>
                       <td>{t.condicion || <span className="muted">—</span>}</td>
                       <td className="r">{t.perfiles}<div className="muted" style={{ fontSize: 11 }}>{t.identificados} id · {t.anonimos} prob.</div></td>
@@ -837,8 +838,8 @@ export function PerfilesCompraView({ toast: tp, navigate, routeParams }) {
                     </tr>
                   );
                 })}
-                {!trat && <tr><td className="empty" colSpan={10}>Cargando tratamientos…</td></tr>}
-                {trat && !trat.length && <tr><td className="empty" colSpan={10}>Sin tratamientos con compradores recurrentes en el período.</td></tr>}
+                {!trat && <tr><td className="empty" colSpan={10}>Cargando compras recurrentes…</td></tr>}
+                {trat && !trat.length && <tr><td className="empty" colSpan={10}>Sin productos con compradores recurrentes en el período.</td></tr>}
               </tbody>
             </table>
           </div>
