@@ -67,7 +67,7 @@ class Analytics360Controller extends Controller
         $items = DB::selectOne(
             "SELECT COALESCE(SUM(si.qty),0) AS unidades,
                     COALESCE(SUM(si.total),0) AS revenue,
-                    COALESCE(SUM(si.qty * COALESCE(pl.cost, p.cost, 0)),0) AS cogs,
+                    COALESCE(SUM(si.qty * COALESCE(NULLIF(pl.cost, 0), p.cost, 0)),0) AS cogs,
                     COUNT(*) AS items_total,
                     COUNT(*) FILTER (WHERE si.product_lot_id IS NOT NULL AND COALESCE(pl.cost,0) > 0) AS items_lot
              FROM sale_items si

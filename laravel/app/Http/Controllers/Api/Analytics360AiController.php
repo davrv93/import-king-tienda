@@ -209,7 +209,7 @@ class Analytics360AiController extends Controller
         // cuántas fueron para que el contexto no mienta.
         $i = DB::selectOne(
             "SELECT COALESCE(SUM(si.qty),0) AS unidades, COALESCE(SUM(si.total),0) AS revenue,
-                    COALESCE(SUM(si.qty * COALESCE(pl.cost, p.cost, 0)),0) AS cogs,
+                    COALESCE(SUM(si.qty * COALESCE(NULLIF(pl.cost, 0), p.cost, 0)),0) AS cogs,
                     COUNT(*) AS items_total,
                     COUNT(*) FILTER (WHERE si.product_lot_id IS NOT NULL AND COALESCE(pl.cost,0) > 0) AS items_lot
              FROM sale_items si JOIN sales s ON s.id = si.sale_id
@@ -493,7 +493,7 @@ class Analytics360AiController extends Controller
                     COALESCE(SUM(si.total) FILTER (WHERE s.created_at >= ? AND s.created_at < ?),0) AS last3,
                     COALESCE(SUM(si.total) FILTER (WHERE s.created_at >= ? AND s.created_at < ?),0) AS prev3,
                     COALESCE(SUM(si.total),0) AS total,
-                    COALESCE(SUM(si.qty * COALESCE(pl.cost, p.cost, 0)),0) AS cogs
+                    COALESCE(SUM(si.qty * COALESCE(NULLIF(pl.cost, 0), p.cost, 0)),0) AS cogs
              FROM sale_items si
              JOIN sales s ON s.id = si.sale_id
              LEFT JOIN products p ON p.id = si.product_id
@@ -543,7 +543,7 @@ class Analytics360AiController extends Controller
             "SELECT p.name,
                     COALESCE(SUM(si.qty),0) AS qty,
                     COALESCE(SUM(si.total),0) AS revenue,
-                    COALESCE(SUM(si.qty*COALESCE(pl.cost, p.cost, 0)),0) AS cogs,
+                    COALESCE(SUM(si.qty*COALESCE(NULLIF(pl.cost, 0), p.cost, 0)),0) AS cogs,
                     COUNT(DISTINCT to_char(s.created_at,'YYYY-MM')) AS meses
              FROM sale_items si JOIN sales s ON s.id = si.sale_id JOIN products p ON p.id = si.product_id
              LEFT JOIN product_lots pl ON pl.id = si.product_lot_id
@@ -551,7 +551,7 @@ class Analytics360AiController extends Controller
              GROUP BY p.name
              HAVING COALESCE(SUM(si.total),0) > 0
                 AND COUNT(DISTINCT to_char(s.created_at,'YYYY-MM')) >= 2
-                AND (COALESCE(SUM(si.total),0) - COALESCE(SUM(si.qty*COALESCE(pl.cost, p.cost, 0)),0)) / NULLIF(COALESCE(SUM(si.total),0),0) >= 0.25
+                AND (COALESCE(SUM(si.total),0) - COALESCE(SUM(si.qty*COALESCE(NULLIF(pl.cost, 0), p.cost, 0)),0)) / NULLIF(COALESCE(SUM(si.total),0),0) >= 0.25
              ORDER BY revenue DESC LIMIT 8",
             [$cid, $d90]
         );
@@ -700,7 +700,7 @@ class Analytics360AiController extends Controller
             $rows = DB::select(
                 "SELECT COALESCE(p.manufacturer,'(sin laboratorio)') AS lab,
                         COALESCE(SUM(si.total),0) AS revenue,
-                        COALESCE(SUM(si.qty*COALESCE(pl.cost, p.cost, 0)),0) AS cogs
+                        COALESCE(SUM(si.qty*COALESCE(NULLIF(pl.cost, 0), p.cost, 0)),0) AS cogs
                  FROM sale_items si JOIN sales s ON s.id = si.sale_id JOIN products p ON p.id = si.product_id
                  LEFT JOIN product_lots pl ON pl.id = si.product_lot_id
                  WHERE si.company_id = ? AND s.created_at >= now() - interval '90 days' AND {$this->notVoid('s')}

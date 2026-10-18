@@ -302,7 +302,7 @@ class ExecutiveDashboardController extends Controller
             if (Schema::hasTable('product_lots') && Schema::hasColumn('sale_items', 'product_lot_id')) {
                 $items->leftJoin('product_lots as pl', 'pl.id', '=', 'si.product_lot_id');
                 $costExpr = Schema::hasTable('products')
-                    ? 'COALESCE(pl.cost, p.cost, 0)'
+                    ? 'COALESCE(NULLIF(pl.cost, 0), p.cost, 0)'
                     : 'COALESCE(pl.cost, 0)';
             } else {
                 $costExpr = Schema::hasTable('products') ? 'COALESCE(p.cost, 0)' : '0';
@@ -361,7 +361,7 @@ class ExecutiveDashboardController extends Controller
         if (Schema::hasTable('product_lots') && Schema::hasColumn('sale_items', 'product_lot_id')) {
             $q->leftJoin('product_lots as pl', 'pl.id', '=', 'si.product_lot_id');
             $costExpr = Schema::hasTable('products')
-                ? "COALESCE(pl.cost, p.cost, 0)"
+                ? "COALESCE(NULLIF(pl.cost, 0), p.cost, 0)"
                 : "COALESCE(pl.cost, 0)";
         }
 
@@ -516,7 +516,7 @@ class ExecutiveDashboardController extends Controller
                         " . ($lotCol ? "pl.$lotCol" : "''") . " as lot,
                         pl.$expiryCol as expiry,
                         COALESCE(pl.$stockCol, 0) as stock,
-                        COALESCE(pl.cost, p.cost, 0) as cost,
+                        COALESCE(NULLIF(pl.cost, 0), p.cost, 0) as cost,
                         COALESCE(pl.price, p.price, 0) as price
                     ")
                     ->get()
