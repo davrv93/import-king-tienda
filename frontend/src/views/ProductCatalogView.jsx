@@ -1053,6 +1053,9 @@ function ProductCatalogView({ products, setProducts, toast, activeCompany, marke
   const [form, setForm] = useState(() => createEmptyForm());
   const [mode, setMode] = useState('list'); // list | form
   const [selectedId, setSelectedId] = useState(null);
+  // Último producto abierto: al volver a la lista, la tabla salta a su página y lo resalta.
+  const [ultimoEditado, setUltimoEditado] = useState(null);
+  useEffect(() => { if (selectedId) setUltimoEditado(selectedId); }, [selectedId]);
   const [lotsModal, setLotsModal] = useState(null); // { id, name }
   // Edición de lote a medias: cerrar el modal pregunta antes de descartar.
   const [lotsDirty, setLotsDirty] = useState(false);
@@ -1509,7 +1512,9 @@ function ProductCatalogView({ products, setProducts, toast, activeCompany, marke
 
   // Perfumería: la categoría es la marca. Botones Todas · <marca> con cuántos perfumes
   // tiene cada una (solo marcas con perfumes activos), igual que en «Ventas por marca».
-  const [marcaFiltro, setMarcaFiltro] = useState('');
+  // El filtro de marca se recuerda en la sesión (volver de una ficha no lo borra).
+  const [marcaFiltro, setMarcaFiltroEstado] = useState(() => { try { return sessionStorage.getItem('catalogo:marca') || ''; } catch { return ''; } });
+  const setMarcaFiltro = (v) => { setMarcaFiltroEstado(v); try { sessionStorage.setItem('catalogo:marca', v); } catch { /* sin almacenamiento */ } };
   const marcasConPerfumes = useMemo(() => {
     if (!simpleForm) return [];
     const cl = cats.length ? cats : [];
@@ -2092,6 +2097,8 @@ function ProductCatalogView({ products, setProducts, toast, activeCompany, marke
             rows={visibleProducts}
             pageSize={15}
             pageSizeOptions={[15, 50, 100]}
+            memoria={`catalogo-${tabCatalogo}`}
+            enfocarId={mode === 'list' ? ultimoEditado : null}
             allowAll
             sizeInFooter
             searchable

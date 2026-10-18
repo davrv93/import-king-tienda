@@ -621,6 +621,7 @@ export function ListaMovil({
         return (
           <article
             key={clave}
+            data-row-id={fila?.id ?? undefined}
             className={joinClasses(
               'mv-tarjeta',
               borde && `mv-borde-${borde}`,
@@ -695,15 +696,26 @@ export function ListaMovil({
 
 export function DataTable({ title, rows, columns, pageSize = 10, pageSizeOptions = [8, 10, 15, 25], searchable = true, actions, summary,
                      selectedId, onSelectRow, renderInlineEdit, sizeInFooter = false, compact = false, toolbarLeft = null, allowAll = false,
-                     movil = null, sinTarjetas = false }) {
+                     movil = null, sinTarjetas = false, memoria = null, enfocarId = null }) {
   // Garantiza que el tamaño inicial siempre sea una opción válida del selector
   // (evita que el <select> muestre un valor en blanco si pageSize no está listado).
   const sizeOptions = pageSizeOptions.includes(pageSize) ? pageSizeOptions : [...pageSizeOptions, pageSize].sort((a, b) => a - b);
   rows = asArray(rows);
   columns = asArray(columns);
-  const [query, setQuery] = useState('');
-  const [page, setPage] = useState(1);
-  const [size, setSize] = useState(pageSize);
+  // `memoria`: clave para recordar búsqueda, página (en la sesión) y filas por página
+  // (en el equipo). Así volver de editar un registro no regresa a la página 1 con 15 filas.
+  const leerMem = (almacen, k, def) => { if (!memoria) return def; try { const v = JSON.parse(window[almacen].getItem(`dt:${memoria}:${k}`)); return v ?? def; } catch { return def; } };
+  const [query, setQuery] = useState(() => leerMem('sessionStorage', 'q', ''));
+  const [page, setPage] = useState(() => leerMem('sessionStorage', 'page', 1));
+  const [size, setSize] = useState(() => { const v = leerMem('localStorage', 'size', pageSize); return (v === 0 && allowAll) || sizeOptions.includes(v) ? v : pageSize; });
+  useEffect(() => {
+    if (!memoria) return;
+    try {
+      sessionStorage.setItem(`dt:${memoria}:q`, JSON.stringify(query));
+      sessionStorage.setItem(`dt:${memoria}:page`, JSON.stringify(page));
+      localStorage.setItem(`dt:${memoria}:size`, JSON.stringify(size));
+    } catch { /* modo privado: no se recuerda, sin más */ }
+  }, [memoria, query, page, size]);
   const hasHeading = Boolean(title || summary || toolbarLeft);
 
   // Texto de búsqueda precalculado. Antes se serializaba el objeto entero de
@@ -733,7 +745,30 @@ export function DataTable({ title, rows, columns, pageSize = 10, pageSizeOptions
   const start = (page - 1) * effSize;
   const visible = filtered.slice(start, start + effSize);
 
-  useEffect(() => { if (page > pages) setPage(1); }, [pages, page]);
+  // Con filas aún vacías (cargando) no se toca la página recordada.
+  useEffect(() => { if (rows.length && page > pages) setPage(1); }, [pages, page, rows.length]);
+
+  // `enfocarId`: al volver de editar, ir a la página donde quedó ese registro, llevarlo a
+  // la vista y resaltarlo un momento. Una sola vez por id.
+  const enfocadoRef = useRef(null);
+  useEffect(() => {
+    if (enfocarId == null || enfocadoRef.current === enfocarId || !filtered.length) return;
+    const i = filtered.findIndex((r) => String(r?.id) === String(enfocarId));
+    if (i < 0) return;
+    enfocadoRef.current = enfocarId;
+    const destino = Math.floor(i / effSize) + 1;
+    if (destino !== page) setPage(destino);
+    let intentos = 0;
+    const buscar = () => {
+      const el = document.querySelector(`[data-row-id="${CSS.escape(String(enfocarId))}"]`);
+      if (el) {
+        el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        el.classList.add('dt-enfocada');
+        setTimeout(() => el.classList.remove('dt-enfocada'), 2600);
+      } else if (intentos++ < 20) requestAnimationFrame(buscar);
+    };
+    requestAnimationFrame(buscar);
+  }, [enfocarId, filtered, effSize]); // eslint-disable-line react-hooks/exhaustive-deps
   const handleSearch = (e) => { setQuery(e.target.value); setPage(1); };
 
   // En pantalla angosta la tabla se sirve como lista de tarjetas. Se decide en
@@ -793,6 +828,7 @@ export function DataTable({ title, rows, columns, pageSize = 10, pageSizeOptions
               return (
                 <React.Fragment key={row.id ?? idx}>
                   <tr
+                    data-row-id={row.id ?? undefined}
                     className={isSelected ? 'row-selected' : ''}
                     onClick={() => onSelectRow && onSelectRow(isSelected ? null : row)}
                     style={{ cursor: onSelectRow ? 'pointer' : 'default' }}

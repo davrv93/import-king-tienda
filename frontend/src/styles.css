@@ -15212,3 +15212,7 @@ textarea {
 .caja-nueva .cash-main-tabs.caja-main-chico .cmt-txt small { font-size: 10.5px; }
 
 /* ── Estrecho: el conteo manda, lo demás baja ──────────────────────────── */
+
+/* DataTable · registro recién editado: al volver a la lista se resalta un momento. */
+.std-table tr.dt-enfocada td, .mv-tarjeta.dt-enfocada { background: var(--primary-bg); transition: background .6s ease; }
+.mv-tarjeta.dt-enfocada { box-shadow: 0 0 0 2px var(--primary-border); }
