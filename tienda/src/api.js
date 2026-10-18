@@ -1,7 +1,7 @@
 // Cliente de la API pública de la tienda (TiendaController). Sin sesión: la
 // empresa la pone nginx con X-Tenant-Slug.
 
-export const BASE = import.meta.env.BASE_URL;            // '/import-king/'
+export const BASE = import.meta.env.BASE_URL;            // '/' (https://import-king.org)
 export const API = `${BASE}api`;
 
 const cache = new Map();

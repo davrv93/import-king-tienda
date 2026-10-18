@@ -1,7 +1,7 @@
-# Import King (perfumería) en el EC2 3.151.56.55 · https://jmd-learn.online/import-king/
+# Import King (perfumería) en el EC2 3.151.56.55 · https://import-king.org (antes jmd-learn.online/import-king/)
 # Proyecto compose `import-king` en ~/import-king. Mismo esquema que ~/jmdboticas (Farmaconfianza):
 #   · backend = imagen localhost/pjg_backend:laravel12 con ./laravel montado (deploy de PHP = rsync, sin build);
-#   · frontend del sistema = imagen de jmdboticas (nginx + env.js en runtime) con el dist de /import-king/sistema/;
+#   · frontend del sistema = imagen de jmdboticas (nginx + env.js en runtime) con el dist de /sistema/;
 #   · la tienda web es estática y la sirve el nginx del host desde /var/www/ik-tienda;
 #   · Garage propio para fotos y certificados (sin almacén, el disco s3 devuelve false y la foto se pierde);
 #   · programador por cron del host (/etc/cron.d/import-king-schedule), PJG_SCHEDULER_EXTERNO=1.
@@ -58,8 +58,8 @@ services:
       APP_ENV: production
       APP_DEBUG: "false"
       APP_KEY: ${APP_KEY}
-      APP_URL: https://jmd-learn.online/import-king
-      PUBLIC_APP_URL: https://jmd-learn.online/import-king
+      APP_URL: https://import-king.org
+      PUBLIC_APP_URL: https://import-king.org
       CACHE_DRIVER: file
       CACHE_PREFIX: ik_cache
       SESSION_COOKIE: ik_session
@@ -111,8 +111,8 @@ services:
     ports:
       - "127.0.0.1:18520:80"
     environment:
-      VITE_PUBLIC_BASE: /import-king/sistema/
-      VITE_API_BASE_URL: /import-king/api
+      VITE_PUBLIC_BASE: /sistema/
+      VITE_API_BASE_URL: /api
       VITE_API_UPSTREAM: ik_tienda_backend:8000
       VITE_OAUTH_CLIENT_ID: ${OAUTH_CLIENT_ID}
       VITE_OAUTH_CLIENT_SECRET: ${OAUTH_CLIENT_SECRET}

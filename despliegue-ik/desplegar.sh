@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# Despliega Import King en el EC2 3.151.56.55 (https://jmd-learn.online/import-king/).
+# Despliega Import King en el EC2 3.151.56.55 (https://import-king.org; jmd-learn.online/import-king/ redirige).
 #
 #   despliegue-ik/desplegar.sh primera-vez   # .env con secretos aleatorios, vendor, Postgres, Garage, backend, cron
 #   despliegue-ik/desplegar.sh back          # rsync del PHP (bind-mount: sin build) + migrate + clear
 #   despliegue-ik/desplegar.sh sistema       # build del sistema en la Mac + imagen + recrear SOLO ik_frontend
-#   despliegue-ik/desplegar.sh tienda        # build de la tienda en la Mac + copia a /var/www/ik-tienda
+#   despliegue-ik/desplegar.sh tienda        # build de la tienda en la Mac + copia a /var/www/ik-tienda/web
+#   despliegue-ik/desplegar.sh dominio       # sitio nginx de import-king.org + redirecciones en jmd-learn
 #   despliegue-ik/desplegar.sh todo          # back + sistema + tienda
 #
 # El servidor no compila JS. Los secretos viven solo en ~/import-king/.env (600).
@@ -28,7 +29,7 @@ subir_config() {
   rsync -az -e "$RSYNC_SSH" "$RAIZ/despliegue-ik/garage.toml" "$HOST:import-king/garage.toml"
   rsync -az -e "$RSYNC_SSH" "$RAIZ/despliegue-ik/Containerfile.sistema" "$HOST:import-king/sistema/Containerfile"
   rsync -az -e "$RSYNC_SSH" "$RAIZ/despliegue-ik/nginx-import-king.block" "$RAIZ/despliegue-ik/seed-empresa.php" \
-    "$RAIZ/despliegue-ik/activar-tienda.php" "$HOST:import-king/"
+    "$RAIZ/despliegue-ik/activar-tienda.php" "$RAIZ/despliegue-ik/nginx-import-king-org.conf" "$HOST:import-king/"
 }
 
 subir_back() {
@@ -56,8 +57,8 @@ sistema() {
   cd "$RAIZ/frontend"
   [ -e node_modules ] || { echo "falta frontend/node_modules" >&2; exit 1; }
   rm -rf dist
-  VITE_BUSINESS_MODE=perfumeria VITE_API_BASE_URL=/import-king/api VITE_BRAND_APP_NAME="Import King" \
-    npx vite build --base=/import-king/sistema/ >/dev/null
+  VITE_BUSINESS_MODE=perfumeria VITE_API_BASE_URL=/api VITE_BRAND_APP_NAME="Import King" \
+    npx vite build --base=/sistema/ >/dev/null
   # Sin sello el service worker no invalida su caché y el teléfono sigue con el build viejo.
   [ -f dist/sw.js ] && sed -i.bak "s/__BUILD__/ik-$TS/g" dist/sw.js && rm -f dist/sw.js.bak
   COPYFILE_DISABLE=1 tar czf "$TMP/sistema.tgz" -C dist .
@@ -97,14 +98,15 @@ tienda() {
 set -euo pipefail
 TS=$1
 B=/var/www/ik-tienda
-sudo mkdir -p "$B/import-king.new"
-sudo tar xzf "/tmp/ik-tienda-$TS.tgz" -C "$B/import-king.new"
+D=web
+sudo mkdir -p "$B/$D.new"
+sudo tar xzf "/tmp/ik-tienda-$TS.tgz" -C "$B/$D.new"
 # Los assets del build anterior se conservan: una pestaña abierta los sigue pidiendo.
-if [ -d "$B/import-king/assets" ]; then sudo cp -n "$B/import-king/assets/"* "$B/import-king.new/assets/" 2>/dev/null || true; fi
-if [ -d "$B/import-king" ]; then sudo mv "$B/import-king" "$B/import-king.prev-$TS"; fi
-sudo mv "$B/import-king.new" "$B/import-king"
+if [ -d "$B/$D/assets" ]; then sudo cp -n "$B/$D/assets/"* "$B/$D.new/assets/" 2>/dev/null || true; fi
+if [ -d "$B/$D" ]; then sudo mv "$B/$D" "$B/$D.prev-$TS"; fi
+sudo mv "$B/$D.new" "$B/$D"
 sudo chmod -R a+rX "$B"
-ls -1dt "$B"/import-king.prev-* 2>/dev/null | tail -n +3 | xargs -r sudo rm -rf
+ls -1dt "$B/$D".prev-* 2>/dev/null | tail -n +3 | xargs -r sudo rm -rf
 rm -f "/tmp/ik-tienda-$TS.tgz"
 REMOTO
 }
@@ -232,10 +234,42 @@ fi
 REMOTO
 }
 
+# import-king.org: instala el sitio propio y cambia el bloque de jmd-learn por las redirecciones.
+# Respaldo de los dos archivos; si nginx -t falla, se restauran y no se recarga nada.
+dominio() {
+  subir_config
+  "${SSH[@]}" bash -s -- "$TS" <<'REMOTO'
+set -euo pipefail
+TS=$1
+SITIO=/etc/nginx/sites-available/jmd-learn
+NUEVO=/etc/nginx/sites-available/import-king-org
+cp "$SITIO" ~/jmd-learn.nginx.antes-dominio-$TS
+[ -f "$NUEVO" ] && cp "$NUEVO" ~/import-king-org.nginx.antes-$TS
+sudo cp ~/import-king/nginx-import-king-org.conf "$NUEVO"
+sudo ln -sf "$NUEVO" /etc/nginx/sites-enabled/import-king-org
+sudo python3 - "$SITIO" ~/import-king/nginx-import-king.block <<'PY'
+import sys, re
+sitio, bloque = sys.argv[1], open(sys.argv[2]).read().rstrip("\n")
+s = open(sitio).read()
+i, j = s.index("    # >>> import-king >>>"), s.index("# <<< import-king <<<") + len("# <<< import-king <<<")
+open(sitio, "w").write(s[:i] + bloque + s[j:])
+PY
+if sudo nginx -t >/dev/null 2>&1; then
+  sudo systemctl reload nginx && echo "nginx recargado"
+else
+  sudo nginx -t 2>&1 | tail -3
+  sudo cp ~/jmd-learn.nginx.antes-dominio-$TS "$SITIO"
+  if [ -f ~/import-king-org.nginx.antes-$TS ]; then sudo cp ~/import-king-org.nginx.antes-$TS "$NUEVO"; fi
+  echo "nginx -t falló: respaldos restaurados, nada recargado"; exit 1
+fi
+REMOTO
+}
+
 case "$MODO" in
   primera-vez) primera_vez ;;
   sembrar) sembrar ;;
   nginx) nginx_bloque ;;
+  dominio) dominio ;;
   back) back ;;
   sistema) sistema ;;
   tienda) tienda ;;
