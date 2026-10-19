@@ -354,7 +354,7 @@ final class Motor
         if (! $filas) return self::derivacion($S, 'stock_lista', 'sin productos con stock en el catálogo', '§10.2', 'Ahorita no tengo el stock a la mano mi king. Déjame confirmarlo con el asesor y te aviso 🙌');
         $p = Plantillas::stock($cfg, $filas);
         $S['etapa'] = ['interesado', 'pidió la lista de stock'];
-        return self::r($S, ['Te paso lo que tengo en stock mi king 👇', $p['texto']], 'stock_lista', '§10.3', $p);
+        return self::r($S, ['Te paso el catálogo mi king 👇', $p['texto']], 'stock_lista', '§10.3', $p);
     }
 
     /** «¿Tienes X?» y «¿a cuánto el X?» (modelo §4.4). */

@@ -35,9 +35,9 @@ final class Intencion
         'voucher' => 'voucher', 'orden' => 'orden_estado', 'envio' => 'envio_info', 'tips' => 'consejo_revender',
         'asesor' => 'asesor', 'menu' => 'menu',
     ];
-    // Mismo orden que Plantillas::OPCIONES_MENU. Preventa y «tips para revender» salieron del menú (siguen
+    // Mismo orden que Plantillas::OPCIONES_MENU. Preventa, consolidado, remates y «tips para revender» salieron del menú (siguen
     // entendiéndose si el cliente las escribe, y el id de una fila vieja de un chat anterior aún funciona).
-    private const MENU_NUMEROS = ['stock', 'consolidado', 'remate', 'voucher', 'orden', 'envio', 'asesor'];
+    private const MENU_NUMEROS = ['stock', 'voucher', 'orden', 'envio', 'asesor'];
 
     private const NO_PERFUME = 'celulares|iphone|samsung|laptop|computadora|zapatill|zapato|ropa|polos|polera|camisa|pantalon|reloj|televisor|television|maquillaje|labial|cremas|shampoo|jabon|comida|motocicleta|carro|autos|licor|cigarro|medicina|pastilla|medicamento|bolso|cartera|joyas|collar|anillo|lentes|gafas|tablet|consola|playstation|audifonos';
 

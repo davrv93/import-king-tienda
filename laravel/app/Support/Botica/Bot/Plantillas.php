@@ -15,9 +15,7 @@ namespace App\Support\Botica\Bot;
 final class Plantillas
 {
     public const OPCIONES_MENU = [
-        ['id' => 'ik:stock',       'titulo' => 'Ver stock disponible'],
-        ['id' => 'ik:consolidado', 'titulo' => 'Consolidado'],
-        ['id' => 'ik:remate',      'titulo' => 'Remates'],
+        ['id' => 'ik:stock',       'titulo' => 'Ver catálogo'],
         ['id' => 'ik:voucher',     'titulo' => 'Ya pagué: enviar voucher'],
         ['id' => 'ik:orden',       'titulo' => 'Estado de mi orden'],
         ['id' => 'ik:envio',       'titulo' => 'Envíos Shalom o recojo'],
@@ -155,7 +153,7 @@ final class Plantillas
     {
         $url = trim((string) ($cfg['negocio']['tienda_url'] ?? ''));
         if ($url === '' || ! $filas) return null;
-        $l = ['📦 STOCK DISPONIBLE 🔥', ''];
+        $l = ['📦 CATÁLOGO DISPONIBLE 🔥', ''];
         foreach ($filas as $f) {
             $n = (int) $f->stock;
             $l[] = '✨ ' . $f->name . ' — ' . Texto::soles($f->price);

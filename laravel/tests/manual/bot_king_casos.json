@@ -1139,7 +1139,7 @@
     "derivar": false,
     "contiene": [
      "mi king",
-     "STOCK DISPONIBLE",
+     "CATÁLOGO DISPONIBLE",
      "tienda"
     ],
     "no_contiene": [],
@@ -1473,7 +1473,7 @@
   },
   {
    "id": "C61",
-   "fuente": "chat real 18/10 (3 tras el stock)",
+   "fuente": "chat real 18/10 (número tras el catálogo)",
    "preset": "completa",
    "mensajes": [
     {
@@ -1485,20 +1485,20 @@
      "tipo": "texto"
     },
     {
-     "texto": "2",
+     "texto": "3",
      "tipo": "texto"
     }
    ],
    "esperado": {
-    "intencion": "consolidado_info",
+    "intencion": "orden_estado",
     "derivar": false,
     "contiene": [
      "mi king",
-     "CONSOLIDADO"
+     "OV01"
     ],
     "no_contiene": [
      "pago confirmado",
-     "STOCK DISPONIBLE"
+     "CATÁLOGO DISPONIBLE"
     ]
    }
   },
@@ -1516,19 +1516,19 @@
      "tipo": "texto"
     },
     {
-     "texto": "3",
+     "texto": "4",
      "tipo": "texto"
     }
    ],
    "esperado": {
-    "intencion": "remate_info",
+    "intencion": "envio_info",
     "derivar": false,
     "contiene": [
      "mi king"
     ],
     "no_contiene": [
      "pago confirmado",
-     "STOCK DISPONIBLE"
+     "CATÁLOGO DISPONIBLE"
     ]
    }
   },
@@ -1542,7 +1542,7 @@
      "tipo": "texto"
     },
     {
-     "texto": "2",
+     "texto": "3",
      "tipo": "texto"
     },
     {
@@ -1550,7 +1550,7 @@
      "tipo": "texto"
     },
     {
-     "texto": "7",
+     "texto": "5",
      "tipo": "texto"
     }
    ],
