@@ -584,17 +584,16 @@ class WhatsApp
 
     /**
      * ¿Este número queda FUERA del piloto? Con piloto activo, solo los números
-     * de la lista y el titular (número destino de los avisos) reciben lo
-     * automático. Sin lista, nadie queda fuera.
+     * de la lista reciben lo automático; el titular también, únicamente si está
+     * en la lista (en Import King el «titular» quedó como el propio número del
+     * negocio, y se mandaría avisos a sí mismo). Sin lista, nadie queda fuera.
      */
     public static function fueraDePiloto(int $companyId, string $numero): bool
     {
         $lista = self::piloto($companyId);
         if (! $lista) return false;
         $n = self::normalizar($numero);
-        if (! $n) return true;
-        $dest = self::normalizar((string) self::destino($companyId));
-        return ! in_array($n, $lista, true) && $n !== $dest;
+        return ! $n || ! in_array($n, $lista, true);
     }
 
     /**

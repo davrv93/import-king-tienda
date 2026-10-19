@@ -368,7 +368,7 @@ function Ajustes({ estado, onCambio, aviso, dialog }) {
         Le escribe al número de abajo cuando llega un pago; puede confirmarlo respondiendo «ok OV01-…».
       </Interruptor>
       <div className="wv-ajuste-piloto">
-        <Field label="Números de prueba (piloto)" hint="Con números aquí, los mensajes automáticos (recibí tu pago, pago confirmado, nota de venta, avisos) solo salen a ellos y al titular. Lo que una persona escribe desde el chat sale a cualquiera. Vacío = a todos los clientes.">
+        <Field label="Números de prueba (piloto)" hint="Con números aquí, los mensajes automáticos (recibí tu pago, pago confirmado, nota de venta, avisos) solo salen a ellos. Lo que una persona escribe desde el chat sale a cualquiera. Vacío = a todos los clientes.">
           <input value={piloto} onChange={(e) => setPiloto(e.target.value)} placeholder="925064242, 986149476" inputMode="numeric" />
         </Field>
         <Button onClick={() => guardar({ piloto })}>Guardar piloto</Button>
