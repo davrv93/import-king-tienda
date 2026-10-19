@@ -418,7 +418,7 @@ final class Motor
                 $S['etapa'] = ['cotizando', "pidió {$q} × {$p->name}"];
                 return self::r($S, ["Perfecto mi king 👑 {$q} × {$p->name} = " . Texto::soles($total) . '.',
                     "Hazlo desde la web así queda registrado: {$url} (elige {$q} del {$p->name}) 🙌", 'Cuando pagues, mándame la cap por aquí y un asesor te lo confirma.',
-                    '¿Quieres agregar otro perfume? Escribe *más* para ver el catálogo o dime el nombre.'], $i, '§10.3',
+                    '¿Quieres agregar otro perfume? Dime el nombre y te paso su foto y precio.'], $i, '§10.3',
                     ['plantilla' => null, 'vars' => ['PRODUCTO' => 'catalogo', 'PRECIO' => 'catalogo', 'TOTAL' => 'calculado: cantidad × precio del catálogo', 'TIENDA_URL' => 'config:negocio.tienda_url']]);
             }
             return self::r($S, ["Hazla desde la web mi king, así queda registrado: {$url} 🙌", 'Por aquí solo me mandas la cap del pago.'], $i, '§10.3', ['plantilla' => null, 'vars' => ['TIENDA_URL' => 'config:negocio.tienda_url']]);
@@ -490,7 +490,7 @@ final class Motor
         if ($alt) {
             $l[] = 'Te lo consulto para el próximo consolidado. Mientras, tengo el ' . $alt->name . ' a ' . Texto::soles($alt->price) . ' 🙌';
         } else {
-            $l[] = 'Te lo consulto para el próximo consolidado. Mientras, ¿te paso lo que hay en stock? 🙌';
+            $l[] = 'Te lo consulto para el próximo consolidado. Mientras, mira lo que hay en la tienda 🙌';
             $S['ses']['espera'] = 'lista';
         }
         return self::r($S, $l, $i, '§10.2', ['plantilla' => null, 'vars' => ['PRODUCTO' => 'catalogo', 'ALTERNATIVA' => 'catalogo']]);
