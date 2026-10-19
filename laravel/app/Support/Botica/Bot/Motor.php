@@ -124,7 +124,8 @@ final class Motor
 
         $S['ses']['visto'] = true;
         $S['ses']['ultima_intencion'] = $R['intencion'];
-        if ($R['intencion'] !== 'menu' && $R['intencion'] !== 'saludo') $S['ses']['ultimo_menu'] = false;
+        // El menú sigue armado (menu_hasta) aunque se hayan dado otras respuestas: el cliente ve el menú
+        // más arriba en el chat y teclea «3» después de haber pedido el stock.
         if (! empty($S['etapa']) && ! $S['sim']) PagoWhatsApp::avanzar($cid, $S['numero'], $S['etapa'][0], $S['etapa'][1]);
         return $R;
     }
@@ -271,6 +272,7 @@ final class Motor
     {
         $m = Plantillas::menu($S['cfg'], $S['nombre']);
         $S['ses']['ultimo_menu'] = true;
+        $S['ses']['menu_hasta'] = time() + 1200;
         return self::r($S, [$m], 'menu', '§10.8', ['plantilla' => 'menú', 'vars' => ['NOMBRE' => 'perfil de WhatsApp']]);
     }
 
@@ -346,7 +348,7 @@ final class Motor
     private static function stockLista(array &$S): array
     {
         $cfg = $S['cfg'];
-        $filas = Catalogo::enStock($S['cid'], 10);
+        $filas = Catalogo::enStock($S['cid'], 40);
         $f = Config::faltantesDe($cfg, 'stock');
         if ($f) return self::faltante($S, 'stock_lista', 'tienda_url');
         if (! $filas) return self::derivacion($S, 'stock_lista', 'sin productos con stock en el catálogo', '§10.2', 'Ahorita no tengo el stock a la mano mi king. Déjame confirmarlo con el asesor y te aviso 🙌');

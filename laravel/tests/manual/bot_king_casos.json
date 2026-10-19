@@ -1470,6 +1470,101 @@
     ],
     "regla": "§10.2"
    }
+  },
+  {
+   "id": "C61",
+   "fuente": "chat real 18/10 (3 tras el stock)",
+   "preset": "completa",
+   "mensajes": [
+    {
+     "texto": "hola",
+     "tipo": "texto"
+    },
+    {
+     "texto": "1",
+     "tipo": "texto"
+    },
+    {
+     "texto": "3",
+     "tipo": "texto"
+    }
+   ],
+   "esperado": {
+    "intencion": "consolidado_info",
+    "derivar": false,
+    "contiene": [
+     "mi king",
+     "CONSOLIDADO"
+    ],
+    "no_contiene": [
+     "pago confirmado",
+     "STOCK DISPONIBLE"
+    ]
+   }
+  },
+  {
+   "id": "C62",
+   "fuente": "chat real 18/10 (4 tras el stock)",
+   "preset": "completa",
+   "mensajes": [
+    {
+     "texto": "hola",
+     "tipo": "texto"
+    },
+    {
+     "texto": "1",
+     "tipo": "texto"
+    },
+    {
+     "texto": "4",
+     "tipo": "texto"
+    }
+   ],
+   "esperado": {
+    "intencion": "remate_info",
+    "derivar": false,
+    "contiene": [
+     "mi king"
+    ],
+    "no_contiene": [
+     "pago confirmado",
+     "STOCK DISPONIBLE"
+    ]
+   }
+  },
+  {
+   "id": "C63",
+   "fuente": "chat real 18/10 (9 tras otras respuestas)",
+   "preset": "completa",
+   "mensajes": [
+    {
+     "texto": "hola",
+     "tipo": "texto"
+    },
+    {
+     "texto": "2",
+     "tipo": "texto"
+    },
+    {
+     "texto": "1",
+     "tipo": "texto"
+    },
+    {
+     "texto": "9",
+     "tipo": "texto"
+    }
+   ],
+   "esperado": {
+    "intencion": "asesor",
+    "derivar": true,
+    "contiene": [
+     "mi king",
+     "asesor"
+    ],
+    "no_contiene": [
+     "pago confirmado"
+    ]
+   }
   }
  ]
 }

@@ -178,7 +178,8 @@ final class Catalogo
             if ($linea !== null && self::lineaDe($p->name, $p->manufacturer) !== $linea) continue;
             $r[] = $p;
         }
-        usort($r, fn ($a, $b) => [(float) $b->stock, $a->name] <=> [(float) $a->stock, $b->name]);
+        // Por línea y nombre: con stock «sin límite» (≥ 1000) ordenar por cantidad no dice nada.
+        usort($r, fn ($a, $b) => [(string) self::lineaDe($a->name, $a->manufacturer), $a->name] <=> [(string) self::lineaDe($b->name, $b->manufacturer), $b->name]);
         return array_slice($r, 0, $limite);
     }
 

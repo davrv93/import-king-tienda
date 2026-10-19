@@ -161,7 +161,8 @@ final class Plantillas
         foreach ($filas as $f) {
             $n = (int) $f->stock;
             $l[] = '✨ ' . $f->name . ' — ' . Texto::soles($f->price);
-            $l[] = '📦 ' . $n . ($n === 1 ? ' unidad disponible' : ' unidades disponibles');
+            // 1000 o más es el «sin límite» del catálogo (se carga 10000 para vender por mayor): no es un stock real.
+            if ($n < 1000) $l[] = '📦 ' . $n . ($n === 1 ? ' unidad disponible' : ' unidades disponibles');
         }
         $l[] = '';
         $l[] = "🛒 Pide en {$url} y mándame la cap del pago 👑";

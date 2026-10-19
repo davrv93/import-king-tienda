@@ -59,7 +59,7 @@ final class Intencion
 
         // ── 1. menú: fila tocada (ik:xxx) o número tecleado tras el menú ──
         if (preg_match('/^ik:([a-z]+)$/', $n, $m) && isset(self::MENU[$m[1]])) return $res(self::MENU[$m[1]], 'menu_id', 1.0);
-        if (! empty($ses['ultimo_menu']) && preg_match('/^[1-9]$/', $n)) return $res(self::MENU[self::MENU_NUMEROS[(int) $n - 1]], 'menu_numero', 1.0);
+        if (! empty($ses['ultimo_menu']) && empty($ses['espera']) && ($ses['menu_hasta'] ?? PHP_INT_MAX) >= time() && preg_match('/^[1-9]$/', $n)) return $res(self::MENU[self::MENU_NUMEROS[(int) $n - 1]], 'menu_numero', 1.0);
         if (preg_match('/^(0|menu|inicio|opciones|ayuda|volver|principal)$/', $n)) return $res('menu', 'menu_palabra', 1.0);
 
         // ── 2. respuestas a lo último que preguntó el bot ───────────────
