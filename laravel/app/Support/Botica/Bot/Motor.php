@@ -399,7 +399,7 @@ final class Motor
                     $S['etapa'] = ['cotizando', 'eligió ' . $p->name];
                     $min = (int) $cfg['negocio']['minimo_mayorista'];
                     $l = ["Buena elección mi king 👑 El {$p->name} está a " . Texto::soles($p->price) . '.'];
-                    $l[] = $min > 0 ? "¿Cuántas unidades quieres? Desde {$min} unidades va a precio mayorista 🙌" : '¿Cuántas unidades quieres?';
+                    $l[] = '¿Cuántas unidades quieres? 🙌';
                     return self::r($S, $l, $i, '§10.1', ['plantilla' => null, 'vars' => ['PRODUCTO' => 'catalogo', 'PRECIO' => 'catalogo', 'MINIMO' => 'config:negocio.minimo_mayorista']]);
                 }
             }
@@ -465,7 +465,7 @@ final class Motor
                 $caption = '*' . $r->name . "*\n" . Texto::soles($r->price) . ($linea !== '' ? ' · ' . $linea : '')
                     . ($stock > 0 && $stock < 1000 ? ' · quedan ' . $stock : '');
                 $tarjeta = ['texto' => $caption, 'interactivo' => ['foto' => ['producto_id' => (int) $r->id]]];
-                $cuantas = $min > 0 ? "¿Cuántas unidades quieres? Desde {$min} unidades va a precio mayorista 🙌" : '¿Cuántas unidades quieres? 🙌';
+                $cuantas = '¿Cuántas unidades quieres? 🙌';
                 $l = [$precio ? "A " . Texto::soles($r->price) . " el {$r->name} mi king 🙌" : "Sí mi king, el {$r->name} está a " . Texto::soles($r->price) . ' 👑', $tarjeta, $cuantas];
                 return self::r($S, $l, $i, $precio ? '§10.7' : '§10.2', ['plantilla' => null, 'vars' => ['PRODUCTO' => 'catalogo', 'PRECIO' => 'catalogo', 'UNIDADES' => 'catalogo', 'MINIMO' => 'config:negocio.minimo_mayorista']]);
             case 'varios':
