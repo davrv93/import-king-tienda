@@ -215,6 +215,13 @@ class Cola
                     ->update(['estado' => 'descartado', 'error' => 'WhatsApp apagado para la empresa', 'updated_at' => now()]);
                 continue;
             }
+            // Piloto: lo automático solo sale a los números de prueba. Lo que
+            // escribe una persona desde el sistema («respuesta») sale siempre.
+            if ($f->aviso !== 'respuesta' && WhatsApp::fueraDePiloto((int) $f->company_id, (string) $f->numero)) {
+                DB::table('whatsapp_queue')->where('id', $f->id)
+                    ->update(['estado' => 'descartado', 'error' => 'Piloto: solo se envía a los números de prueba', 'updated_at' => now()]);
+                continue;
+            }
 
             $nota = null;
             $inter = ! empty($f->interactivo) ? json_decode((string) $f->interactivo, true) : null;

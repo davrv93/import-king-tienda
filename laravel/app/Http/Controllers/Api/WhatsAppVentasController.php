@@ -55,6 +55,8 @@ class WhatsAppVentasController extends Controller
                 'avisar'   => $s('avisar') === '1',
             ],
             'perdido_dias' => Prospectos::diasPerdido($tid),
+            // Piloto: con lista, lo automático solo sale a estos números (y al titular).
+            'piloto'       => WhatsApp::piloto($tid),
             'disponible'   => Prospectos::disponible() && PagoWhatsApp::activo($tid),
         ]);
     }
@@ -91,6 +93,16 @@ class WhatsAppVentasController extends Controller
                 return response()->json(['message' => 'El número del validador debe ser un celular de 9 dígitos.'], 422);
             }
             GlobalSetting::set(WhatsApp::settingKey($tid, 'destino'), $v);
+        }
+        if ($request->has('piloto')) {
+            $nums = [];
+            foreach (preg_split('/[\s,;]+/', (string) $request->input('piloto', '')) as $x) {
+                if (trim($x) === '') continue;
+                $n = WhatsApp::normalizar($x);
+                if (! $n) return response()->json(['message' => "«{$x}» no es un celular válido."], 422);
+                $nums[] = $n;
+            }
+            GlobalSetting::set(WhatsApp::settingKey($tid, 'piloto'), implode(',', array_unique($nums)));
         }
         if ($request->has('perdido_dias')) {
             GlobalSetting::set("pago_wa.c{$tid}.perdido_dias", (string) max(1, min(90, (int) $request->input('perdido_dias'))));

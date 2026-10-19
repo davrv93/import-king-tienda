@@ -540,6 +540,64 @@ class WhatsApp
     }
 
     /**
+     * Celular real de un LID de WhatsApp («31199179358364@lid»).
+     *
+     * WhatsApp ya no entrega siempre el número del cliente: para algunos manda
+     * un identificador interno (LID). Guardarlo como si fuera el celular rompe
+     * todo lo que va por número (unir el voucher a su orden sin código,
+     * responderle, la ficha del cliente). evolution-go guarda cada par LID →
+     * celular en whatsmeow_lid_map (base evogo_auth). Null si no se conoce.
+     */
+    public static function telefonoDeLid(string $lid): ?string
+    {
+        $l = preg_replace('/\D/', '', explode(':', explode('@', $lid)[0])[0]);
+        if ($l === '') return null;
+        $pn = \Illuminate\Support\Facades\Cache::get("wa:lid:{$l}");
+        if ($pn) return $pn;
+        try {
+            $pn = preg_replace('/\D/', '', (string) DB::connection('evogo_auth')->table('whatsmeow_lid_map')->where('lid', $l)->value('pn'));
+        } catch (\Throwable $e) {
+            Log::debug('LID sin traducir: ' . $e->getMessage());
+            return null;
+        }
+        if ($pn === '') return null;
+        \Illuminate\Support\Facades\Cache::put("wa:lid:{$l}", $pn, now()->addDays(7));
+        return $pn;
+    }
+
+    /**
+     * Piloto: los números a los que SÍ salen los mensajes automáticos
+     * (`whatsapp.c{id}.piloto`, separados por coma). Vacío = sin piloto.
+     *
+     * @return string[] números normalizados (51XXXXXXXXX)
+     */
+    public static function piloto(int $companyId): array
+    {
+        $crudo = (string) GlobalSetting::get(self::settingKey($companyId, 'piloto'));
+        $lista = [];
+        foreach (preg_split('/[\s,;]+/', $crudo) as $n) {
+            $x = self::normalizar($n);
+            if ($x) $lista[] = $x;
+        }
+        return array_values(array_unique($lista));
+    }
+
+    /**
+     * ¿Este número queda FUERA del piloto? Con piloto activo, solo los números
+     * de la lista y el titular (número destino de los avisos) reciben lo
+     * automático. Sin lista, nadie queda fuera.
+     */
+    public static function fueraDePiloto(int $companyId, string $numero): bool
+    {
+        $lista = self::piloto($companyId);
+        if (! $lista) return false;
+        $n = self::normalizar($numero);
+        if (! $n) return true;
+        $dest = self::normalizar((string) self::destino($companyId));
+        return ! in_array($n, $lista, true) && $n !== $dest;
+    }
+
+    /**
      * Envía un texto. Devuelve [ok, error].
      *
      * Nunca lanza: quien llama recorre empresas y necesita seguir con la

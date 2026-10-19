@@ -95,6 +95,7 @@
 .wv-ajuste input:checked + .wv-switch { background: var(--primary); }
 .wv-ajuste input:checked + .wv-switch::after { transform: translateX(16px); }
 .wv-ajuste input:focus-visible + .wv-switch { box-shadow: var(--focus); }
+.wv-ajuste-piloto { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: end; padding-top: 6px; border-top: 1.5px solid var(--line); }
 .wv-ajuste-campos { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; align-items: end; padding-top: 6px; border-top: 1.5px solid var(--line); }
 
 /* Chat */
@@ -131,6 +132,6 @@
   .wv-lista { display: grid; }
   .wv-chip.solo-movil { display: inline-flex; }
   .wv-busca { max-width: none; }
-  .wv-ajuste-campos { grid-template-columns: 1fr; }
+  .wv-ajuste-campos, .wv-ajuste-piloto { grid-template-columns: 1fr; }
   .wv-msj { max-width: 92%; }
 }

@@ -747,6 +747,13 @@ class AvisosController extends Controller
 
             $jid = (string) ($data['key']['remoteJid'] ?? '');
             $numero = preg_replace('/\D/', '', explode('@', $jid)[0] ?? '');
+            // WhatsApp a veces manda un LID en vez del celular: se traduce al
+            // número real (el que trae el propio mensaje, o el que guardó evolution-go).
+            if (str_contains($jid, '@lid')) {
+                $alt = (string) ($data['Info']['SenderAlt'] ?? '');
+                $pn = str_contains($alt, '@s.whatsapp.net') ? preg_replace('/\D/', '', explode(':', explode('@', $alt)[0])[0]) : WhatsApp::telefonoDeLid($jid);
+                if ($pn) $numero = $pn;
+            }
             if ($numero === '') return response()->json(['ok' => true]);
 
             // Los mensajes de grupo no son una consulta a la botica: son ruido
@@ -1263,6 +1270,7 @@ class AvisosController extends Controller
             $jid = (string) ($data['key']['remoteJid'] ?? '');
             if ($jid === '' || str_contains($jid, '@g.us') || str_contains($jid, 'status@')) return;
             $numero = preg_replace('/\D/', '', explode('@', $jid)[0] ?? '');
+            if (str_contains($jid, '@lid') && ($pn = WhatsApp::telefonoDeLid($jid))) $numero = $pn;
             $cid = WhatsApp::empresaDeInstancia(trim((string) ($d['instance'] ?? $d['instanceName'] ?? '')));
             if ($numero === '' || ! $cid) return;
             if (! DB::table('whatsapp_conversaciones')->where('company_id', $cid)->where('numero', $numero)->exists()) return;

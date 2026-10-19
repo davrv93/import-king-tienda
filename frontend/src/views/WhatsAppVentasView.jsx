@@ -127,7 +127,8 @@ export default function WhatsAppVentasView({ toast: toastProp, navigate }) {
         {estado && (
           <div className="wv-estado">
             <span className={`wv-punto ${estado.canal ? 'on' : 'off'}`} />
-            {estado.canal ? 'El sistema puede enviar' : 'Solo recibe (no envía nada)'}
+            {!estado.canal ? 'Solo recibe (no envía nada)'
+              : asArray(estado.piloto).length ? `Piloto: lo automático solo a ${asArray(estado.piloto).length} número(s)` : 'El sistema puede enviar'}
           </div>
         )}
       </header>
@@ -340,6 +341,7 @@ function Interruptor({ on, onChange, titulo, children, disabled }) {
 function Ajustes({ estado, onCambio, aviso, dialog }) {
   const [validador, setValidador] = useState(estado.validador ? String(estado.validador).replace(/^51/, '') : '');
   const [dias, setDias] = useState(estado.perdido_dias || 7);
+  const [piloto, setPiloto] = useState(asArray(estado.piloto).map((n) => String(n).replace(/^51/, '')).join(', '));
   const guardar = async (cambios) => {
     try { onCambio(await apiFetch('/botica/whatsapp/ajustes', { method: 'PUT', body: cambios })); aviso('Guardado.', 'success'); }
     catch (e) {
@@ -365,6 +367,12 @@ function Ajustes({ estado, onCambio, aviso, dialog }) {
       <Interruptor on={estado.pagos?.avisar} disabled={!estado.canal} titulo="Avisar al validador" onChange={(v) => guardar({ avisar: v })}>
         Le escribe al número de abajo cuando llega un pago; puede confirmarlo respondiendo «ok OV01-…».
       </Interruptor>
+      <div className="wv-ajuste-piloto">
+        <Field label="Números de prueba (piloto)" hint="Con números aquí, los mensajes automáticos (recibí tu pago, pago confirmado, nota de venta, avisos) solo salen a ellos y al titular. Lo que una persona escribe desde el chat sale a cualquiera. Vacío = a todos los clientes.">
+          <input value={piloto} onChange={(e) => setPiloto(e.target.value)} placeholder="925064242, 986149476" inputMode="numeric" />
+        </Field>
+        <Button onClick={() => guardar({ piloto })}>Guardar piloto</Button>
+      </div>
       <div className="wv-ajuste-campos">
         <Field label="Celular del validador">
           <input inputMode="numeric" maxLength={9} value={validador} onChange={(e) => setValidador(e.target.value.replace(/\D/g, ''))} placeholder="9 dígitos" />

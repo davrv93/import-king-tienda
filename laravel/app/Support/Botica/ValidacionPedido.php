@@ -102,7 +102,11 @@ class ValidacionPedido
 
         // ── Comprobante PDF al chat del cliente ─────────────────────────────
         $comprobante = ['ok' => false, 'message' => 'Venta creada sin comprobante enviado.'];
-        if ($saleId) {
+        if ($saleId && WhatsApp::fueraDePiloto($cid, (string) $p->numero)) {
+            // Piloto: el PDF automático solo va a los números de prueba. Se
+            // puede mandar a mano desde Ventas (eso lo decide una persona).
+            $comprobante = ['ok' => false, 'message' => 'Piloto de WhatsApp: el comprobante no se envió solo. Mándalo desde Ventas si quieres.'];
+        } elseif ($saleId) {
             try {
                 $envReq = Request::create("/api/sales/{$saleId}/enviar", 'POST', [
                     'canal' => 'whatsapp_adjunto', 'phone' => $p->numero,
