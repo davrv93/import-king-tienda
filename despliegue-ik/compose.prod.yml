@@ -171,7 +171,7 @@ services:
       - storage_app:/laravel-storage:ro
     # Sin healthcheck: imagen `scratch`, sin shell. La salud está en
     # GET http://127.0.0.1:18522/_go/salud.
-    mem_limit: 64m
+    mem_limit: 128m   # 64m lo mataba el kernel al convertir fotos WebP→JPEG para el bot (19-10)
     networks: [ik]
 
   ik_frontend:

@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"path"
 	"regexp"
+	"runtime/debug"
 	"strings"
 
 	xdraw "golang.org/x/image/draw"
@@ -119,9 +120,20 @@ func (a *App) imagenProducto(w http.ResponseWriter, r *http.Request) {
 	_, _ = w.Write(bin)
 }
 
+var convirtiendo = make(chan struct{}, 1)
+
 // aJPEG decodifica una imagen (WebP, PNG o JPEG), la reduce para que ningún lado pase de
 // `maximo` px y la codifica como JPEG sobre fondo blanco (con transparencia saldría negro).
 func aJPEG(bin []byte, maximo int) ([]byte, error) {
+	// Una conversión a la vez y memoria devuelta al terminar: el contenedor tiene un tope
+	// de RAM y dos decodificaciones simultáneas lo pasaban (lo mató el kernel el 19-10).
+	convirtiendo <- struct{}{}
+	defer func() { <-convirtiendo; debug.FreeOSMemory() }()
+	if cfg, _, err := image.DecodeConfig(bytes.NewReader(bin)); err != nil {
+		return nil, err
+	} else if cfg.Width*cfg.Height > 24_000_000 {
+		return nil, errors.New("imagen demasiado grande para convertir")
+	}
 	img, _, err := image.Decode(bytes.NewReader(bin))
 	if err != nil {
 		return nil, err
