@@ -1325,7 +1325,7 @@ class AvisosController extends Controller
                 ->where('created_at', '>=', now()->subMinutes(15))
                 ->when($texto !== '', fn ($q) => $q->where('texto', $texto))
                 ->exists();
-            if ($delSistema) return;
+            if ($delSistema || WhatsApp::salioDelSistema($cid, $numero)) return;
             \App\Support\Botica\Traza::anotar($cid, $numero, 'entrada', 'mensaje.del_vendedor', $texto !== '' ? $texto : '[adjunto del vendedor]', [], null, (string) ($data['key']['id'] ?? ''));
             \App\Support\Botica\Prospectos::tomar($cid, $numero, null);
         } catch (\Throwable $e) {

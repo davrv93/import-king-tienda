@@ -540,6 +540,24 @@ class WhatsApp
     }
 
     /**
+     * Anota que el SISTEMA acaba de mandarle algo a este número. WhatsApp devuelve al webhook
+     * todo lo que sale de la línea como «mensaje propio»; sin esta marca, el comprobante en PDF o
+     * cualquier envío que no pasa por la cola se tomaría por «el vendedor escribió desde el
+     * celular» y el bot callaría 2 horas con ese cliente.
+     */
+    public static function marcarSalida(int $companyId, string $numero): void
+    {
+        $n = self::normalizar($numero);
+        if ($n) \Illuminate\Support\Facades\Cache::put("wa:sistema:{$companyId}:{$n}", 1, now()->addSeconds(180));
+    }
+
+    public static function salioDelSistema(int $companyId, string $numero): bool
+    {
+        $n = self::normalizar($numero);
+        return $n && \Illuminate\Support\Facades\Cache::has("wa:sistema:{$companyId}:{$n}");
+    }
+
+    /**
      * Celular real de un LID de WhatsApp («31199179358364@lid»).
      *
      * WhatsApp ya no entrega siempre el número del cliente: para algunos manda
@@ -609,6 +627,7 @@ class WhatsApp
         }
         $destino = self::normalizar($numero);
         if (! $destino) return [false, "«{$numero}» no es un celular válido."];
+        self::marcarSalida($companyId, $destino);
         if (trim($texto) === '') return [false, 'El mensaje está vacío.'];
 
         $cfg = self::config($companyId);
@@ -686,6 +705,7 @@ class WhatsApp
         if (! self::configurado()) return [false, 'El servidor de WhatsApp no está configurado.'];
         $destino = self::normalizar($numero);
         if (! $destino) return [false, "«{$numero}» no es un celular válido."];
+        self::marcarSalida($companyId, $destino);
 
         $opciones = array_values(array_filter((array) ($m['opciones'] ?? []), fn ($o) => trim((string) ($o['titulo'] ?? '')) !== ''));
         if (! $opciones) return [false, 'El mensaje interactivo no tiene opciones.'];
@@ -770,6 +790,7 @@ class WhatsApp
         }
         $destino = self::normalizar($numero);
         if (! $destino) return [false, "«{$numero}» no es un celular válido."];
+        self::marcarSalida($companyId, $destino);
         if ($binario === '') return [false, 'El archivo está vacío.'];
 
         $cfg = self::config($companyId);
