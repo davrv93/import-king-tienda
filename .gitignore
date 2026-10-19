@@ -24,3 +24,7 @@ laravel/bootstrap/cache/*.php
 *.key
 !laravel/storage/app/sunat/certs/.gitkeep
 laravel/supervisord.pid
+
+# Motor Go de bot-embed: artefactos exportados (118+ MB, se regeneran con bot-embed/go/exportar.sh) y binarios de prueba
+bot-embed/go/artefactos/
+bot-embed/go/*.test

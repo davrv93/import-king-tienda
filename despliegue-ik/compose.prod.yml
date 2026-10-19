@@ -94,7 +94,7 @@ services:
       # El webhook va por la red interna, no por nginx: no depende del dominio ni del certificado.
       WHATSAPP_WEBHOOK_BASE: http://ik_backend:8000
       QA_RUNNER_ENABLED: "false"
-      # Clasificador de intención (bot-embed/). Dejar apagado hasta activar el servicio ik_embed de más abajo.
+      # Clasificador de intención (bot-embed/, motor Go). Dejar apagado hasta activar el servicio ik_embed de más abajo.
       # EMBED_URL: http://ik_embed:8000
       FILESYSTEM_DRIVER: s3
       AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY:-}
@@ -176,21 +176,25 @@ services:
     mem_limit: 128m   # 64m lo mataba el kernel al convertir fotos WebP→JPEG para el bot (19-10)
     networks: [ik]
 
-  # ── ik_embed: clasificador de intención de ventas (bot-embed/) — COMENTADO, NO DESPLEGADO ──
-  # e5-small ONNX + regresión logística, todo horneado en la imagen (≈ 0,5 GB de RAM medida, ver bot-embed/INFORME.md).
-  # El servidor tiene poca RAM libre: no lo enciendas en horario de venta ni junto a otro build.
-  # Para activarlo (siempre con el sí explícito del dueño):
-  #   1. Construir la imagen FUERA del servidor (en el Mac, linux/amd64) y subirla:
-  #        docker buildx build --platform linux/amd64 -t localhost/ik-embed:latest --load bot-embed
-  #        docker save localhost/ik-embed:latest | gzip | ssh <servidor> 'gunzip | docker load'
-  #   2. Descomentar este bloque y levantarlo SOLO:  docker compose -p import-king up -d --no-deps ik_embed
-  #   3. Descomentar `EMBED_URL: http://ik_embed:8000` en el entorno de ik_backend y recrear SOLO el backend.
+  # ── ik_embed: clasificador de intención de ventas (bot-embed/, MOTOR GO) — COMENTADO, NO DESPLEGADO ──
+  # El MISMO e5-small int8 + regresión logística, pero inferido por un binario Go estático (CGO_ENABLED=0; sin Python ni onnxruntime), con
+  # el modelo horneado en la imagen. Medido en el Mac (bot-embed/INFORME_GO.md): RSS ≈ 80 MB (el Python: 481 MB), imagen 168 MB descomprimida /
+  # 93 MB comprimida (el Python: 675 MB), latencia p50 ≈ 22-37 ms por frase (el Python: 3-4 ms; el cliente PHP espera ≤ 1,5 s).
+  # Mismo contrato HTTP que el servicio Python: el backend NO cambia (EMBED_URL: http://ik_embed:8000). Aun así, no lo levantes junto a un build.
+  # Para activarlo (siempre con el sí explícito del dueño; un `docker compose` aquí NO debe tocar nginx/postgres: nombra el servicio y usa --no-deps):
+  #   1. Construir la imagen FUERA del servidor (en el Mac; las etapas de Python corren nativas, solo Go cruza a amd64) y subirla:
+  #        docker build -f bot-embed/Dockerfile.go --platform linux/amd64 -t localhost/ik-embed-go:latest bot-embed
+  #        docker save localhost/ik-embed-go:latest | gzip | ssh <servidor> 'gunzip | sudo docker load'
+  #   2. Descomentar este bloque y levantarlo SOLO:  sudo docker compose -p import-king up -d --no-deps ik_embed
+  #   3. Comprobar desde el backend (sin enviar nada):  sudo docker exec ik_tienda_backend php tests/manual/embedding_probar.php
+  #   4. Descomentar `EMBED_URL: http://ik_embed:8000` en el entorno de ik_backend y recrear SOLO el backend.
   #   Sin EMBED_URL el bot ni lo llama; si el servicio cae, el cliente PHP lo recuerda 30 s y sigue con las reglas.
+  #   Afinado: EMBED_HILOS (hilos por inferencia, 2) y EMBED_CUPO (inferencias simultáneas, 2); ver bot-embed/INFORME_GO.md §6.
   # ik_embed:
-  #   image: localhost/ik-embed:latest
+  #   image: localhost/ik-embed-go:latest
   #   container_name: ik_tienda_embed
   #   restart: unless-stopped
-  #   mem_limit: 700m
+  #   mem_limit: 256m   # medido: ~80 MB de RSS; techo teórico ~180 MB (casi todo páginas del modelo mapeado, recuperables)
   #   networks: [ik]
 
   ik_frontend:

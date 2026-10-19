@@ -4,3 +4,5 @@ __pycache__/
 .venv/
 *.md
 tests/
+go/artefactos/
+go/paridad/fixtures/

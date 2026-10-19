@@ -3,6 +3,11 @@
 Medido el 19-10-2026, en el Mac, sin tocar producción. Código en `bot-embed/`, cliente PHP en
 `laravel/app/Support/Botica/Bot/Embedding.php`.
 
+> **Motor Go (mismo modelo e5, sin Python):** la inferencia también está portada a Go puro (`bot-embed/go/`, imagen `Dockerfile.go`) con el mismo contrato HTTP:
+> 79 MB de RAM en vez de 481 MB, imagen de 168 MB en vez de 675 MB, 22 ms por frase en vez de 4 ms, y 99,4 % de coincidencia de intención con este servicio.
+> Todo lo de abajo (datos, umbrales, resultados) sigue valiendo; cómo se exporta, la tabla de paridad y la activación están en [`INFORME_GO.md`](INFORME_GO.md).
+> El entrenamiento sigue siendo Python; este servicio queda como referencia (en local, `embed-py`, perfil `python`).
+
 ## 1. Qué es
 
 e5-small multilingüe (ONNX int8, 384 dim) **congelado** + regresión logística multinomial entrenada en el build con

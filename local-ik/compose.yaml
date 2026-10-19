@@ -142,16 +142,30 @@ services:
     depends_on:
       postgres: {condition: service_healthy}
 
-  # Clasificador de intención de ventas (bot-embed/, docs en bot-embed/INFORME.md): e5-small ONNX + regresión logística,
-  # horneados en la imagen. Solo lo ve el backend (EMBED_URL); el puerto del host es para probar con curl.
+  # Clasificador de intención de ventas (bot-embed/, docs en bot-embed/INFORME_GO.md): MOTOR GO (binario estático, sin Python ni onnxruntime)
+  # con el MISMO modelo e5-small int8 + regresión logística, horneados en la imagen. Mismo contrato HTTP que el servicio Python, así que
+  # el backend no cambia (EMBED_URL: http://embed:8000). El puerto del host es para probar con curl.
   #   docker compose -p ik-tienda -f local-ik/compose.yaml --env-file local-ik/.env up -d --no-deps --build embed
   #   curl -s 127.0.0.1:18523/clasificar -H 'content-type: application/json' -d '{"texto":"tienes khamrah?"}'
   embed:
     build:
       context: ../bot-embed
-    image: ik-embed:local
+      dockerfile: Dockerfile.go
+    image: ik-embed-go:local
     container_name: ik_tienda_embed
     ports: ["127.0.0.1:18523:8000"]
+    mem_limit: 256m
+
+  # El servicio Python original (bot-embed/Dockerfile) queda como referencia para comparar paridad: NO arranca por defecto.
+  #   docker compose -p ik-tienda -f local-ik/compose.yaml --env-file local-ik/.env --profile python up -d --no-deps --build embed-py
+  #   python3 bot-embed/tests/comparar_servicios.py http://127.0.0.1:18524 http://127.0.0.1:18523
+  embed-py:
+    profiles: ["python"]
+    build:
+      context: ../bot-embed
+    image: ik-embed:local
+    container_name: ik_tienda_embed_py
+    ports: ["127.0.0.1:18524:8000"]
     mem_limit: 700m
 
 volumes:

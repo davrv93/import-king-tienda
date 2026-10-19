@@ -1,0 +1,2 @@
+# Solo para exportar el modelo al motor Go (app/exportar_go.py): onnx lee el grafo; no se usa en ejecución.
+onnx==1.23.2
