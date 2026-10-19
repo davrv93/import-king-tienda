@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Support\Avisos\Cola;
+use App\Support\Botica\Bot\Config as BotConfig;
+use App\Support\Botica\Bot\Motor;
 use App\Support\Botica\PagoWhatsApp;
 use App\Support\Botica\PedidoCodigo;
 use App\Support\Botica\Prospectos;
@@ -277,5 +279,141 @@ class WhatsAppVentasController extends Controller
         Traza::anotar($tid, $numero, 'persona', 'respuesta', mb_substr($texto, 0, 180),
             ['por' => optional($request->user())->name, 'enviado' => $r['enviados'] > 0]);
         return response()->json(['ok' => $r['enviados'] > 0, 'message' => $r['enviados'] > 0 ? 'Enviado.' : 'Quedó en cola: sale en la próxima pasada.']);
+    }
+
+    // ═════════════════════════ Bot de ventas (configuración + simulador) ═════════════════════════
+
+    /** Lo que la pantalla «Bot» necesita de un vistazo: interruptor, datos, lo que falta y el contexto del canal. */
+    private function botPayload(int $tid, ?string $aviso = null): array
+    {
+        $faltantes = [];
+        foreach (['pagos', 'stock', 'preventa', 'consolidado', 'remate'] as $que) {
+            $faltantes[$que] = BotConfig::faltantes($tid, $que);
+        }
+        $canal = (bool) WhatsApp::config($tid)['enabled'];
+        $activo = BotConfig::activo($tid);
+        $out = [
+            'activo'    => $activo,
+            'config'    => BotConfig::de($tid),
+            'faltantes' => $faltantes,
+            'piloto'    => WhatsApp::piloto($tid),
+            'canal'     => $canal,
+            'motor'     => class_exists(Motor::class),
+        ];
+        if ($aviso === null && $activo && ! $canal) {
+            $aviso = 'El bot está encendido, pero el canal de WhatsApp está apagado: no puede enviar nada hasta que lo enciendas en Ajustes.';
+        }
+        if ($aviso !== null) $out['aviso'] = $aviso;
+        return $out;
+    }
+
+    /** Las claves «sección.campo» cuyo valor cambió; nunca los valores (hay cuentas bancarias). */
+    private static function clavesCambiadas(array $antes, array $despues, string $pref = ''): array
+    {
+        $out = [];
+        foreach ($despues as $k => $v) {
+            $ruta = $pref === '' ? (string) $k : "{$pref}.{$k}";
+            if (is_array($v)) $out = array_merge($out, self::clavesCambiadas((array) ($antes[$k] ?? []), $v, $ruta));
+            elseif (($antes[$k] ?? null) !== $v) $out[] = $ruta;
+        }
+        return $out;
+    }
+
+    /** GET /botica/whatsapp/bot — interruptor, configuración, lo que falta por modalidad y el piloto. */
+    public function bot(Request $request)
+    {
+        $tid = $this->tenantId();
+        if (! $tid) return response()->json(['message' => 'Empresa no resuelta.'], 400);
+        return response()->json($this->botPayload($tid));
+    }
+
+    /**
+     * PUT /botica/whatsapp/bot {activo?, config?, confirmar?}
+     *
+     * Encender el bot con el piloto vacío lo deja hablando con TODOS los clientes
+     * que escriban: por eso pide confirmación explícita (409). Encenderlo con el
+     * canal apagado se permite, pero se avisa que no podrá enviar.
+     */
+    public function botGuardar(Request $request)
+    {
+        $tid = $this->tenantId();
+        if (! $tid) return response()->json(['message' => 'Empresa no resuelta.'], 400);
+        if ($request->has('config') && ! is_array($request->input('config'))) {
+            return response()->json(['message' => 'La configuración no es válida.'], 422);
+        }
+
+        $cambios = [];
+        $aviso = null;
+        if ($request->has('activo')) {
+            $on = $request->boolean('activo');
+            if ($on && ! BotConfig::activo($tid) && ! WhatsApp::piloto($tid) && ! $request->boolean('confirmar')) {
+                return response()->json([
+                    'requiere_confirmacion' => true,
+                    'message' => 'Con el piloto vacío el bot le responderá a TODOS los clientes que escriban. Si quieres probarlo primero, agrega tus números de prueba en Ajustes → Piloto.',
+                ], 409);
+            }
+            if ($on !== BotConfig::activo($tid)) $cambios[] = $on ? 'activo=on' : 'activo=off';
+            BotConfig::encender($tid, $on);
+            if ($on && ! WhatsApp::config($tid)['enabled']) {
+                $aviso = 'El bot quedó encendido, pero el canal de WhatsApp está apagado: no podrá enviar nada hasta que lo enciendas en Ajustes.';
+            }
+        }
+        if ($request->has('config')) {
+            $antes = BotConfig::de($tid);
+            $despues = BotConfig::guardar($tid, (array) $request->input('config'));
+            $cambios = array_merge($cambios, self::clavesCambiadas($antes, $despues));
+        }
+
+        if ($cambios) {
+            $user = optional($request->user());
+            Log::info('whatsapp bot: configuración cambiada', ['company_id' => $tid, 'user_id' => $user->id, 'claves' => $cambios]);
+            Traza::anotar($tid, 'persona', 'bot.config', 'bot.config', 'Bot: ' . implode(', ', array_slice($cambios, 0, 12)),
+                ['por' => $user->name ?? null, 'claves' => $cambios]);
+        }
+        return response()->json($this->botPayload($tid, $aviso));
+    }
+
+    /**
+     * POST /botica/whatsapp/bot/simular {texto, tipo?, sesion?, preset?}
+     *
+     * Ensayo en seco: le pasa el mensaje al motor con `simular=true`, que por
+     * contrato no envía, no encola, no escribe trazas ni conversaciones. Este
+     * método no llama a nada más: ni Cola, ni WhatsApp::enviar, ni Traza.
+     */
+    public function botSimular(Request $request)
+    {
+        $tid = $this->tenantId();
+        if (! $tid) return response()->json(['message' => 'Empresa no resuelta.'], 400);
+        $texto = trim((string) $request->input('texto', ''));
+        if ($texto === '') return response()->json(['message' => 'Escribe un mensaje para simular.'], 422);
+        if (mb_strlen($texto) > 1000) return response()->json(['message' => 'El mensaje es muy largo (máximo 1000 caracteres).'], 422);
+        $sesion = $request->input('sesion');
+        $sesion = is_array($sesion) ? $sesion : [];
+        if (strlen(json_encode($sesion)) > 20000) $sesion = [];
+
+        if (! class_exists(Motor::class)) {
+            return response()->json([
+                'stub' => true, 'respuestas' => ['(motor no disponible)'], 'derivar' => false, 'intencion' => 'stub',
+                'regla' => null, 'plantilla' => null, 'modelo' => null, 'motivo_derivacion' => null,
+                'pasos' => ['El motor del bot todavía no está instalado en esta instalación.'], 'sesion' => $sesion,
+            ]);
+        }
+
+        $opciones = [
+            'simular' => true,
+            'tipo'    => mb_substr(preg_replace('/[^a-z_]/', '', strtolower((string) $request->input('tipo', 'texto'))) ?: 'texto', 0, 20),
+            'sesion'  => $sesion,
+        ];
+        if ($request->filled('preset')) $opciones['preset'] = mb_substr((string) $request->input('preset'), 0, 40);
+
+        try {
+            $r = Motor::responder($tid, '51900000000', $texto, $opciones);
+        } catch (\Throwable $e) {
+            Log::warning('whatsapp bot: el simulador falló', ['company_id' => $tid, 'error' => $e->getMessage()]);
+            return response()->json(['message' => 'El motor falló al simular: ' . $e->getMessage()], 500);
+        }
+        $r = is_array($r) ? $r : [];
+        $r['sesion'] = $r['sesion'] ?? $sesion;
+        return response()->json($r);
     }
 }

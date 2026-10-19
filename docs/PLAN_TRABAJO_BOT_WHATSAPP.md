@@ -19,7 +19,7 @@ Los cuatro pedidos del dueño, en orden de importancia:
 | 1 · QR en el sistema | **Hecha en local.** evolution-go propio del sistema (`ik_tienda_evogo`), pantalla Tienda → WhatsApp → Conectar. El canal queda apagado: recibe y no envía. Para producción, `desplegar.sh whatsapp` (sin ejecutar). |
 | 2 · Pago → orden sin duplicar | **Hecha en local.** `PagoWhatsApp` + migración `2026_10_19_000100`. 34 casos + 3 capturas simultáneas en verde (`laravel/tests/manual/`). Órdenes muestra la insignia WhatsApp, «Llegó solo el pago», el editor de productos y las otras capturas. |
 | 3 · Tomar conversación y etapas | **Hecha en local.** Tablero por etapa (arrastrar para mover), chat con Tomar / Devolver / Responder, filtro «Con asesor». Si el vendedor escribe desde el celular, la conversación pasa sola a una persona por 2 h. |
-| 4 · Bot con el modelo de venta | Pendiente. |
+| 4 · Bot con el modelo de venta | **Hecha en local (18/10), apagada.** Motor en `laravel/app/Support/Botica/Bot/` (README ahí), pestaña **Bot** con configuración y simulador, hook en el webhook, pausa de viernes a sábado y resumen del sábado. Evaluación: 60/60 casos, con y sin IA (`tests/manual/bot_king_evaluar.php`). Interruptor: `bot_ik.c{id}.enabled`. |
 | 5 · Piloto y cambio de canal | Pendiente. |
 
 Interruptores (por empresa, en Ajustes de la pantalla):

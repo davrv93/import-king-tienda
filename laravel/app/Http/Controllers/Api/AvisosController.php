@@ -995,6 +995,45 @@ class AvisosController extends Controller
             if (! $modoHumano && $guardado && class_exists(\App\Support\Botica\Prospectos::class)
                 && \App\Support\Botica\Prospectos::tomada($companyId, $numero)) $modoHumano = true;
 
+            // ── Bot de ventas de Imports King (fase 4) ────────────────────
+            //
+            // Exclusivo: con `bot_ik.c{id}.enabled` encendido, ni VentaBot, ni el
+            // menú v2, ni el bot genérico contestan (todos exigen `$bot === null`).
+            // El motor corre DESPUÉS de responder a Evolution (terminating): la IA
+            // puede tardar y Evolution reintenta el webhook si espera. Con bot
+            // apagado este bloque no hace nada y el flujo es el de siempre.
+            //  · persona/equipo/titular: silencio (el marcador solo bloquea al resto);
+            //  · fuera del piloto: silencio, pero el titular sí recibe el aviso genérico.
+            $ik = null;
+            if ($bot === null && $factura === null && $guardado && ! $modoHumano
+                && class_exists(\App\Support\Botica\Bot\Motor::class)
+                && \App\Support\Botica\Bot\Config::activo($companyId)) {
+                try {
+                    $fuera = WhatsApp::fueraDePiloto($companyId, $numero);
+                    $silencio = $fuera || $v2Equipo || $this->esTitular($companyId, $numero);
+                    $idTocado = self::idInteractivo(is_array($data['message'] ?? null) ? $data['message'] : []);
+                    $ik = [
+                        'silencio'  => $silencio,
+                        'texto'     => $idTocado ?? $texto,
+                        'tipo'      => $tipo,
+                        'instancia' => $instancia,
+                        'wa_id'     => $waId,
+                        'nombre'    => trim((string) ($data['pushName'] ?? $d['pushName'] ?? '')),
+                        'audio'     => $tipo === 'audio' && $texto === '' && $waId !== '',
+                    ];
+                    $bot = [
+                        'respuestas' => [],
+                        'sello'      => substr(md5($numero . '|ik|' . ($waId ?: microtime(true))), 0, 10),
+                        // Fuera de piloto nadie le contesta: el titular se entera por el aviso de siempre.
+                        'escalar'    => $fuera,
+                        'paso'       => 'bot_ik',
+                    ];
+                } catch (\Throwable $e) {
+                    Log::warning('Bot IK (marcador): ' . $e->getMessage());
+                    $ik = null;
+                }
+            }
+
             // Repartidor en ruta: sus ubicaciones (fijas o en vivo) alimentan
             // el tracking del pedido y «entregado» lo cierra. Va antes del bot
             // de ventas porque el repartidor puede ser también cliente.
@@ -1153,8 +1192,13 @@ class AvisosController extends Controller
                 && Catalogo::activo($companyId, 'mensaje_entrante');
 
             if ($bot !== null || $avisarTitular) {
-                app()->terminating(function () use ($companyId, $numero, $bot, $avisarTitular, $transcribir, $factura, $gaudio, $validarWa) {
+                app()->terminating(function () use ($companyId, $numero, $bot, $avisarTitular, $transcribir, $factura, $gaudio, $validarWa, $ik) {
                     try {
+                        // Bot de ventas de Imports King: va primero, antes de cualquier otro despacho.
+                        if ($ik !== null && empty($ik['silencio'])) {
+                            $this->atenderBotIk($companyId, $numero, $ik);
+                        }
+
                         // Las respuestas del bot van SIN pausa entre mensajes:
                         // quien escribe está mirando la pantalla, y los 15-30 s
                         // que la cola usa para los avisos aquí serían un bot
@@ -1286,6 +1330,64 @@ class AvisosController extends Controller
             \App\Support\Botica\Prospectos::tomar($cid, $numero, null);
         } catch (\Throwable $e) {
             Log::warning('Entrante propio: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Bot de ventas de Imports King: transcribe el audio si hace falta, corre el
+     * motor y encola las respuestas SIN pausa entre mensajes (quien escribe
+     * mira la pantalla). Corre en `terminating`, ya contestado el webhook.
+     * Nunca lanza: lo que falle queda en el log y el mensaje sigue en el buzón.
+     */
+    private function atenderBotIk(int $companyId, string $numero, array $ik): void
+    {
+        try {
+            // Evolution reintenta: el mismo mensaje no se procesa dos veces.
+            if ($ik['wa_id'] !== '' && ! \Illuminate\Support\Facades\Cache::add("bot_ik:visto:{$companyId}:{$ik['wa_id']}", 1, now()->addMinutes(15))) return;
+
+            $texto = (string) $ik['texto'];
+            $sello = substr(md5($numero . '|ik|' . ($ik['wa_id'] !== '' ? $ik['wa_id'] : microtime(true))), 0, 10);
+
+            // Nota de voz: en pausa semanal no se transcribe (el motor solo avisa del horario).
+            if ($ik['audio'] && ! \App\Support\Botica\Bot\Motor::enPausa($companyId)) {
+                if (class_exists(Transcripcion::class) && Transcripcion::disponible()) {
+                    Cola::encolar($companyId, 'bot', $numero, 'Te escucho mi king 🎧 dame un segundo…', 'bot:audio-acuse:' . $numero . ':' . $ik['wa_id'], 1);
+                    Cola::drenar(5, 0, 0, $companyId, 'bot');
+                    $texto = (string) Transcripcion::deWhatsApp((string) $ik['instancia'], (string) $ik['wa_id']);
+                    if (trim($texto) !== '') {
+                        try {
+                            if (Schema::hasTable('whatsapp_inbox')) {
+                                DB::table('whatsapp_inbox')->where('company_id', $companyId)->where('wa_id', (string) $ik['wa_id'])
+                                    ->update(['texto' => mb_substr($texto, 0, 2000), 'updated_at' => now()]);
+                            }
+                        } catch (\Throwable $e) { /* el buzón es de consulta */ }
+                    } else {
+                        Cola::encolar($companyId, 'bot', $numero, 'No logré entender tu nota de voz mi king 🙏 ¿Me lo escribes por aquí, por favor?', 'bot:audio-fallo:' . $numero . ':' . $ik['wa_id'], 1);
+                        Cola::drenar(5, 0, 0, $companyId, 'bot');
+                        return;
+                    }
+                } else {
+                    Cola::encolar($companyId, 'bot', $numero, 'Mi king, por ahora no puedo escuchar audios 🙏 ¿Me lo escribes por aquí, por favor?', 'bot:audio-nodisp:' . $numero . ':' . $ik['wa_id'], 1);
+                    Cola::drenar(5, 0, 0, $companyId, 'bot');
+                    return;
+                }
+                $ik['tipo'] = 'texto';
+            }
+
+            $r = \App\Support\Botica\Bot\Motor::responder($companyId, $numero, $texto, [
+                'tipo' => $ik['tipo'], 'nombre' => $ik['nombre'], 'wa_id' => $ik['wa_id'],
+            ]);
+
+            foreach ($r['respuestas'] as $i => $m) {
+                $inter = null;
+                if (is_array($m)) { $inter = $m['interactivo'] ?? null; $m = (string) ($m['texto'] ?? ''); }
+                Cola::encolar($companyId, 'bot', $numero, $m, 'bot:' . $numero . ':' . $sello . ':' . $i, 1, $inter);
+            }
+            if ($r['respuestas']) Cola::drenar(10, 0, 0, $companyId, 'bot');
+            // Aviso al asesor cuando el bot deriva (lo encola el motor si la derivación avisa).
+            Cola::drenar(5, 0, 0, $companyId, 'bot_deriva');
+        } catch (\Throwable $e) {
+            Log::warning("Bot IK [{$companyId}] falló con {$numero}: " . $e->getMessage());
         }
     }
 
@@ -1480,7 +1582,7 @@ class AvisosController extends Controller
     {
         $r = self::respuestaInteractiva($msg);
         $id = is_array($r) ? trim((string) ($r['id'] ?? '')) : '';
-        return $id !== '' && str_starts_with($id, 'wa2') ? $id : null;
+        return $id !== '' && (str_starts_with($id, 'wa2') || str_starts_with($id, 'ik:')) ? $id : null;
     }
 
     /**

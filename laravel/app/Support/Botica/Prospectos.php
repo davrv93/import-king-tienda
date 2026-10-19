@@ -39,16 +39,18 @@ class Prospectos
         return strtotime((string) $c->tomada_at) > time() - $horas * 3600;
     }
 
-    public static function tomar(int $cid, string $numero, ?int $userId): void
+    public static function tomar(int $cid, string $numero, ?int $userId, string $origen = 'celular'): void
     {
         DB::table('whatsapp_conversaciones')->updateOrInsert(
             ['company_id' => $cid, 'numero' => self::digitos($numero)],
             ['estado' => 'humano', 'tomada_por' => $userId, 'tomada_at' => now(), 'updated_at' => now()]
         );
         $quien = $userId ? (string) (DB::table('users')->where('id', $userId)->value('name') ?? 'una persona') : null;
-        Traza::anotar($cid, $numero, 'persona', $userId ? 'tomada' : 'tomada.desde_celular',
-            $userId ? "La tomó {$quien}: el bot se calla " . self::HORAS_MANO . ' h' : 'El vendedor escribió desde el celular: el bot se calla ' . self::HORAS_AUTO . ' h',
-            ['user_id' => $userId]);
+        // Sin usuario hay dos orígenes: el vendedor desde su celular, o el propio bot al derivar.
+        $paso = $userId ? 'tomada' : ($origen === 'bot' ? 'tomada.por_bot' : 'tomada.desde_celular');
+        $texto = $userId ? "La tomó {$quien}: el bot se calla " . self::HORAS_MANO . ' h'
+            : ($origen === 'bot' ? 'El bot la pasó al asesor: se calla ' . self::HORAS_AUTO . ' h' : 'El vendedor escribió desde el celular: el bot se calla ' . self::HORAS_AUTO . ' h');
+        Traza::anotar($cid, $numero, 'persona', $paso, $texto, ['user_id' => $userId, 'origen' => $userId ? 'persona' : $origen]);
     }
 
     public static function devolver(int $cid, string $numero, ?int $userId = null): void

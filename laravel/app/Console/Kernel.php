@@ -214,6 +214,11 @@ class Kernel extends ConsoleKernel
         $schedule->command('perfiles:clasificar-productos')->dailyAt('04:40')->timezone('America/Lima')
             ->when(function () { return (bool) \App\Console\Commands\PerfilesClasificarProductos::empresasConApp(); })
             ->withoutOverlapping()->runInBackground();
+
+        // Bot de ventas de Imports King: al terminar la pausa semanal (sábado 18:00 Lima)
+        // el dueño recibe quién escribió y qué órdenes esperan. Solo sale con el bot
+        // encendido y la derivación avisando (lo decide el propio comando).
+        $schedule->command('bot-ik:resumen-pausa')->weeklyOn(6, '18:00')->timezone('America/Lima')->withoutOverlapping()->runInBackground();
     }
     protected function commands() { $this->load(__DIR__.'/Commands'); require base_path('routes/console.php'); }
 }

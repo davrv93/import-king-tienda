@@ -4,6 +4,7 @@
 // El número del negocio conectado al sistema y lo que pasa en él:
 //   · Prospectos: cada cliente que escribió, en la etapa en la que va (de
 //     «Nuevo» a «Venta cerrada»), con su orden OV y quién lo atiende.
+//   · Bot: el bot de ventas (interruptor, datos del negocio) y su simulador.
 //   · Conectar: el QR o el código de 8 letras (la misma pieza de Avisos).
 //   · Ajustes: qué hace el sistema solo y qué no.
 //
@@ -19,6 +20,7 @@ import { apiFetch, asArray, Button, Field, Modal, fetchApiBlob, useDialog, useTo
 import NavIcon from '../components/NavIcon.jsx';
 import { AVISOS_CSS, VinculacionWhatsApp } from './AvisosWhatsAppView.jsx';
 import TrazasLista from '../components/TrazasLista.jsx';
+import BotKingTab, { Interruptor } from '../components/BotKingTab.jsx';
 
 const ETAPAS = [
   { id: 'nuevo',      label: 'Nuevo',              ayuda: 'Primer mensaje' },
@@ -34,7 +36,7 @@ const ESTADO_ORDEN = {
   web: 'por confirmar', por_validar: 'por confirmar', pagado: 'pagada', por_recoger: 'por recoger',
   en_camino: 'en camino', entregado: 'entregada', rechazado: 'anulada', cancelado: 'anulada', vencido: 'vencida',
 };
-const TABS = [['prospectos', 'Prospectos'], ['conectar', 'Conectar'], ['ajustes', 'Ajustes']];
+const TABS = [['prospectos', 'Prospectos'], ['bot', 'Bot'], ['conectar', 'Conectar'], ['ajustes', 'Ajustes']];
 const soles = (v) => 'S/ ' + Number(v || 0).toFixed(2);
 
 function hace(ts) {
@@ -190,6 +192,8 @@ export default function WhatsAppVentasView({ toast: toastProp, navigate }) {
         </>
       )}
 
+      {tab === 'bot' && <BotKingTab aviso={aviso} dialog={dialog} />}
+
       {tab === 'conectar' && (
         <div className="wv-panel">
           {estado?.servidor === false ? (
@@ -328,16 +332,7 @@ function Chat({ numero, onClose, aviso, navigate, canal }) {
 }
 
 // ── Ajustes ─────────────────────────────────────────────────────────────────
-function Interruptor({ on, onChange, titulo, children, disabled }) {
-  return (
-    <label className={`wv-ajuste${disabled ? ' off' : ''}`}>
-      <input type="checkbox" checked={!!on} onChange={(e) => onChange(e.target.checked)} disabled={disabled} />
-      <span className="wv-switch" aria-hidden="true" />
-      <span><b>{titulo}</b><small className="muted">{children}</small></span>
-    </label>
-  );
-}
-
+// (el Interruptor vive en BotKingTab: lo comparten las dos pestañas)
 function Ajustes({ estado, onCambio, aviso, dialog }) {
   const [validador, setValidador] = useState(estado.validador ? String(estado.validador).replace(/^51/, '') : '');
   const [dias, setDias] = useState(estado.perdido_dias || 7);
