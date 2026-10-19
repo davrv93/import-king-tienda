@@ -1669,6 +1669,58 @@
      "pago confirmado"
     ]
    }
+  },
+  {
+   "id": "C68",
+   "fuente": "chat real 19/10: «hola» a mitad de una consulta",
+   "preset": "completa",
+   "mensajes": [
+    {
+     "texto": "tienes hawas ice?",
+     "tipo": "texto"
+    },
+    {
+     "texto": "hola",
+     "tipo": "texto"
+    }
+   ],
+   "esperado": {
+    "intencion": "saludo",
+    "derivar": false,
+    "contiene": [
+     "mi king",
+     "Ver catálogo"
+    ],
+    "no_contiene": [
+     "pago confirmado"
+    ]
+   }
+  },
+  {
+   "id": "C69",
+   "fuente": "chat real 19/10: charla a mitad de una consulta",
+   "preset": "completa",
+   "mensajes": [
+    {
+     "texto": "a cuanto el 9pm",
+     "tipo": "texto"
+    },
+    {
+     "texto": "buenas noches",
+     "tipo": "texto"
+    }
+   ],
+   "esperado": {
+    "intencion": "saludo",
+    "derivar": false,
+    "contiene": [
+     "mi king",
+     "Ver catálogo"
+    ],
+    "no_contiene": [
+     "pago confirmado"
+    ]
+   }
   }
  ]
 }

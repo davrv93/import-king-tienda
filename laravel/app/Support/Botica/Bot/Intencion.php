@@ -62,9 +62,9 @@ final class Intencion
         // ── 1. menú: fila tocada (ik:xxx) o número tecleado tras el menú ──
         // Respuesta a «¿cuántas unidades?»: un número («6», «quiero 6», «6 unidades», «seis»).
         if (($ses['espera'] ?? null) === 'cantidad' && ! empty($ses['pedido']['id'])) {
-            $pal = ['un' => 1, 'uno' => 1, 'una' => 1, 'dos' => 2, 'tres' => 3, 'cuatro' => 4, 'cinco' => 5, 'seis' => 6, 'siete' => 7, 'ocho' => 8, 'nueve' => 9, 'diez' => 10, 'doce' => 12, 'docena' => 12];
-            if (preg_match('/^(?:quiero |dame |llevo |ponme |pon |necesito |me llevo )?(\d{1,4}|' . implode('|', array_keys($pal)) . ')(?: (?:unidades|und|unid|perfumes|frascos|piezas|nomas|no mas|porfa|por favor))*$/', $n, $m)) {
-                $q = ctype_digit($m[1]) ? (int) $m[1] : $pal[$m[1]];
+            $numPal = ['un' => 1, 'uno' => 1, 'una' => 1, 'dos' => 2, 'tres' => 3, 'cuatro' => 4, 'cinco' => 5, 'seis' => 6, 'siete' => 7, 'ocho' => 8, 'nueve' => 9, 'diez' => 10, 'doce' => 12, 'docena' => 12];
+            if (preg_match('/^(?:quiero |dame |llevo |ponme |pon |necesito |me llevo )?(\d{1,4}|' . implode('|', array_keys($numPal)) . ')(?: (?:unidades|und|unid|perfumes|frascos|piezas|nomas|no mas|porfa|por favor))*$/', $n, $m)) {
+                $q = ctype_digit($m[1]) ? (int) $m[1] : $numPal[$m[1]];
                 if ($q >= 1) return $res('stock_consulta', 'cantidad_pedido', 1.0, ['web' => true, 'cantidad' => $q]);
             }
         }
