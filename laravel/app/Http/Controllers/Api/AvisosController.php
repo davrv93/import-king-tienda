@@ -756,13 +756,21 @@ class AvisosController extends Controller
             [$texto, $tipo] = self::contenido($data['message'] ?? []);
 
             // ── 1) BAJA ──────────────────────────────────────────────────
-            // «BAJA», «baja.», «Baja por favor» → todas cuentan. Se es
-            // deliberadamente generoso: interpretar de menos deja a alguien
-            // recibiendo lo que pidió no recibir, y eso es lo que se reporta.
-            if ($texto !== '' && preg_match('/\b(baja|stop|no\s+mas|nomas|unsubscribe|salir)\b/iu', $texto)) {
+            // Solo el mensaje que ES la baja: «BAJA», «baja.», «Baja por favor»,
+            // «stop», «salir», «no más», «quiero darme de baja». Antes bastaba
+            // la palabra en cualquier frase, y en un chat de ventas «¿me bajas
+            // el precio?» o «baja el precio un poco» daba de baja al cliente y
+            // su mensaje no llegaba al buzón.
+            if ($texto !== '' && preg_match('/^\s*(?:quiero\s+)?(?:darme\s+de\s+|dar\s+de\s+)?(?:baja|stop|no\s+m[aá]s|nomas|unsubscribe|salir)(?:\s+por\s+favor)?\s*[.!¡]*\s*$/iu', $texto)) {
+                // La empresa que recibió el mensaje; si la instancia no la
+                // dice, todas (la baja es lo que la persona pidió).
+                $instBaja = trim((string) ($d['instance'] ?? $d['instanceName'] ?? ''));
+                $cidBaja = $instBaja !== '' ? WhatsApp::empresaDeInstancia($instBaja) : null;
+                $empresas = $cidBaja ? [$cidBaja] : DB::table('companies')->where('is_active', true)->pluck('id')->all();
                 $marcados = 0;
-                foreach (DB::table('companies')->where('is_active', true)->pluck('id') as $cid) {
+                foreach ($empresas as $cid) {
                     $marcados += Cola::darDeBaja((int) $cid, $numero);
+                    \App\Support\Botica\Traza::anotar((int) $cid, $numero, 'entrada', 'baja', 'Pidió no recibir más mensajes: «' . mb_substr($texto, 0, 40) . '»');
                 }
                 Log::info("WhatsApp: baja solicitada por {$numero} — {$marcados} cliente(s) marcados.");
                 // Una baja NO se reenvía al titular: la persona pidió dejar de

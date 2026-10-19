@@ -33,6 +33,23 @@ Interruptores (por empresa, en Ajustes de la pantalla):
 
 **Ojo al encender el canal:** al confirmar una orden en Órdenes, el sistema le manda al cliente «pago confirmado» y su nota de venta en PDF. Al anularla, le avisa el motivo. Es el comportamiento de siempre, que hoy no se nota porque el canal está apagado.
 
+El filtro de baja se arregló el 18/10, tarde: hasta entonces daba de baja con la palabra en cualquier frase («baja el precio un poco»). Ahora solo cuenta el mensaje que es la baja, y solo en la empresa que lo recibió.
+
+**Trazas** (18/10, en local): tabla `wa_trazas`. Cada decisión del canal queda con su motivo: mensaje, etapa, orden elegida y su regla, lectura de la IA, duplicado y su causa, tomar o devolver. Se ven en el chat (pestaña Trazas) y en la orden («Cómo llegó esta orden»).
+
+**Grafo del modelo de venta** (graphify, 18/10): `.graphify-importking/` (graph.json, graph.html, GRAPH_REPORT.md), excluido de git. Une el modelo de venta, este plan y el código. Consultas, desde `import-king-tienda/`:
+`graphify explain "<nodo>" --graph .graphify-importking/graph.json` · `graphify affected "<nodo>" --relation pendiente --depth 1 --graph …` · `graphify query "<palabras>" --graph …`.
+
+Brechas que encontró el grafo:
+- Fase 2: no hay agrupación de 20 s ni suma de varios Yapes. Cada captura es un pago aparte de la misma orden.
+- Fase 2: la orden se crea al llegar el pago, no al llegar los productos.
+- Nombrar un código une la conversación a esa orden aunque escriba otro celular. Queda en la traza, sin paso de confirmación.
+- VentaBot es el bot de farmacia: solo entiende WA-N y duplicaría órdenes OV01. Debe quedar apagado; la fase 4 lo reemplaza.
+- Los textos que salen al confirmar o anular una orden no llevan «mi king».
+- No existe lógica de saldo, preventa, consolidado, remate ni DNI. Son 9 de 10 plantillas y 9 de 10 diálogos sin código: todo es fase 4.
+- El tablero no tiene etapas para Saldo, Envío, Recepción ni Postventa (etapas 7 a 11 del modelo).
+- Este plan dice «solo transferencia BCP», pero el modelo usa además Yape, Plin y depósitos. Falta confirmarlo con el dueño (pregunta 3 y §13 del modelo).
+
 Las etapas «Interesado» y «Cotizando» se detectan por palabras: precio y cantidades dan «Cotizando»; catálogo y stock dan «Interesado». En la fase 4 las detecta el bot. «Con asesor» no es una columna: es un filtro, porque una conversación tomada sigue en su etapa.
 
 ---
