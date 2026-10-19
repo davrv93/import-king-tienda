@@ -1,0 +1,6 @@
+index/
+__pycache__/
+*.pyc
+.venv/
+*.md
+tests/

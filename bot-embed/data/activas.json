@@ -1,0 +1,33 @@
+{
+ "activas": [
+  "asesor",
+  "cantidad",
+  "como_funciona",
+  "confianza",
+  "consolidado_dni",
+  "consolidado_info",
+  "consolidado_pedido",
+  "descuento_pedido",
+  "devolucion",
+  "envio_datos",
+  "envio_info",
+  "fuera_tema",
+  "gracias",
+  "incidencia_envio",
+  "mayorista_minimo",
+  "menu",
+  "orden_estado",
+  "pago_datos",
+  "precio_consulta",
+  "preventa_info",
+  "preventa_unirse",
+  "remate_info",
+  "saldo_reclamo",
+  "saludo",
+  "stock_consulta",
+  "stock_lista",
+  "voucher"
+ ],
+ "decidido_con": "data/prueba.jsonl",
+ "regla": "precision>=0.85 sobre >=4 disparos y daña<=ayuda"
+}

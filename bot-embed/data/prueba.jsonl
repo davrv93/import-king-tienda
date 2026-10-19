@@ -1,0 +1,354 @@
+{"texto": "holaa buenas, hay alguien?", "intencion": "saludo"}
+{"texto": "buenos dias estimados", "intencion": "saludo"}
+{"texto": "wenas wenas", "intencion": "saludo"}
+{"texto": "hola mi king como estas", "intencion": "saludo"}
+{"texto": "buenas tardes, un gusto saludarlos", "intencion": "saludo"}
+{"texto": "ola q tal", "intencion": "saludo"}
+{"texto": "buen dia pues", "intencion": "saludo"}
+{"texto": "hola holaaa", "intencion": "saludo"}
+{"texto": "hello buenas noches", "intencion": "saludo"}
+{"texto": "ey que tal, hola", "intencion": "saludo"}
+{"texto": "manda el menu pe", "intencion": "menu"}
+{"texto": "que opciones me das", "intencion": "menu"}
+{"texto": "quiero ver las opciones del inicio", "intencion": "menu"}
+{"texto": "mostrame el menu otra vez porfa", "intencion": "menu"}
+{"texto": "me perdi, vuelve al menu", "intencion": "menu"}
+{"texto": "ayuda, que puedo pedirte", "intencion": "menu"}
+{"texto": "no se que hacer aqui, que opciones hay", "intencion": "menu"}
+{"texto": "regresa al inicio", "intencion": "menu"}
+{"texto": "menu principal xfa", "intencion": "menu"}
+{"texto": "oe que perfumes hay ahorita", "intencion": "stock_lista"}
+{"texto": "mandame todo lo que tengas disponible", "intencion": "stock_lista"}
+{"texto": "ps y que stock hay hoy?", "intencion": "stock_lista"}
+{"texto": "puedes pasarme el catalogo completo", "intencion": "stock_lista"}
+{"texto": "cuales son los perfumes que manejas actualmente", "intencion": "stock_lista"}
+{"texto": "hay lista de stock pa hoy?", "intencion": "stock_lista"}
+{"texto": "que tienes para vender", "intencion": "stock_lista"}
+{"texto": "enviame las fragancias que tienes", "intencion": "stock_lista"}
+{"texto": "ya llego mercaderia nueva? que hay", "intencion": "stock_lista"}
+{"texto": "quiero ver que tienen en almacen", "intencion": "stock_lista"}
+{"texto": "hola buenas, tienes el hawas ice?", "intencion": "stock_consulta"}
+{"texto": "oe causa y el khamra lo tienes?", "intencion": "stock_consulta"}
+{"texto": "busco un fakhar rose, hay?", "intencion": "stock_consulta"}
+{"texto": "tienes supremacy?", "intencion": "stock_consulta"}
+{"texto": "ya llego el club de nuit intenso?", "intencion": "stock_consulta"}
+{"texto": "me quedan 3 yara? o se acabaron", "intencion": "stock_consulta"}
+{"texto": "bro tienes el asad bourbon disponible?", "intencion": "stock_consulta"}
+{"texto": "quisiera saber si cuentas con ameer al oud", "intencion": "stock_consulta"}
+{"texto": "tendras raghba?", "intencion": "stock_consulta"}
+{"texto": "disculpa, el odissey mandarin todavia lo tienes", "intencion": "stock_consulta"}
+{"texto": "dame 4 hawas kobra pe", "intencion": "stock_consulta"}
+{"texto": "necesito 2 yumyum, hay stock?", "intencion": "stock_consulta"}
+{"texto": "oye y de esos set eclaire te queda alguno?", "intencion": "stock_consulta"}
+{"texto": "hay amber oud gold de 120?", "intencion": "stock_consulta"}
+{"texto": "el jasoor sigue en stock?", "intencion": "stock_consulta"}
+{"texto": "tienes beach party y arabian sky?", "intencion": "stock_consulta"}
+{"texto": "quiero el nitro wite, lo tienes", "intencion": "stock_consulta"}
+{"texto": "me puedes confirmar si hay hayaati", "intencion": "stock_consulta"}
+{"texto": "aun te queda del hawas malibu?", "intencion": "stock_consulta"}
+{"texto": "mano ya no hay liquid brun?", "intencion": "stock_consulta"}
+{"texto": "llevo 5 khamrah qahwa, estan disponibles", "intencion": "stock_consulta"}
+{"texto": "hay bade'e al oud sublime?", "intencion": "stock_consulta"}
+{"texto": "vendes perfumes de lattafa", "intencion": "stock_consulta"}
+{"texto": "que tal, el 9pm nigth lo manejas", "intencion": "stock_consulta"}
+{"texto": "me interesa el oud for glory, tienes", "intencion": "stock_consulta"}
+{"texto": "quiero separar un yara pink, ya?", "intencion": "stock_consulta"}
+{"texto": "a como esta el fakhar rose?", "intencion": "precio_consulta"}
+{"texto": "cuanto me cuesta el hawas ice freeze", "intencion": "precio_consulta"}
+{"texto": "el khamra a cuanto lo tienes", "intencion": "precio_consulta"}
+{"texto": "dime cuanto vale el asad", "intencion": "precio_consulta"}
+{"texto": "precio por favor del supremacy", "intencion": "precio_consulta"}
+{"texto": "y el yara elixir cual es su precio", "intencion": "precio_consulta"}
+{"texto": "buenas, a cuanto sale el club de nuit?", "intencion": "precio_consulta"}
+{"texto": "cuanto cuesta una unidad de odissey", "intencion": "precio_consulta"}
+{"texto": "me pasas lo que cuesta el amber oud", "intencion": "precio_consulta"}
+{"texto": "el set eclaire a cuanto esta", "intencion": "precio_consulta"}
+{"texto": "cuanto saldrian 6 hawas kobra", "intencion": "precio_consulta"}
+{"texto": "oye pe, cuanto es el liquid brun", "intencion": "precio_consulta"}
+{"texto": "a que precio tienes el hayaati", "intencion": "precio_consulta"}
+{"texto": "cotizame 3 yumyum xfa", "intencion": "precio_consulta"}
+{"texto": "mano el precio del arabian sky", "intencion": "precio_consulta"}
+{"texto": "y cuanto cobras por el nitro white", "intencion": "precio_consulta"}
+{"texto": "a cuanto me sale el ameer al oud", "intencion": "precio_consulta"}
+{"texto": "cuanto cuesta la khamrah qahwa hoy", "intencion": "precio_consulta"}
+{"texto": "mandame precios de tus perfumes", "intencion": "precio_consulta"}
+{"texto": "que costo tiene el raghba", "intencion": "precio_consulta"}
+{"texto": "a cuanto va el beach party", "intencion": "precio_consulta"}
+{"texto": "cuanto vale el jasoor oe", "intencion": "precio_consulta"}
+{"texto": "y los de lattafa a cuanto estan", "intencion": "precio_consulta"}
+{"texto": "desde que cantidad ya me dan precio de mayorista", "intencion": "mayorista_minimo"}
+{"texto": "cual es el minimo para llevar por mayor", "intencion": "mayorista_minimo"}
+{"texto": "puedo llevarme solo una unidad o hay minimo", "intencion": "mayorista_minimo"}
+{"texto": "vendes por docena o por unidad", "intencion": "mayorista_minimo"}
+{"texto": "con cuantos perfumes ya es mayorista", "intencion": "mayorista_minimo"}
+{"texto": "hay pedido minimo?", "intencion": "mayorista_minimo"}
+{"texto": "quiero revender, cual es la cantidad minima para mayor", "intencion": "mayorista_minimo"}
+{"texto": "manejan precio por mayor desde cuanto", "intencion": "mayorista_minimo"}
+{"texto": "necesito saber el minimo de compra", "intencion": "mayorista_minimo"}
+{"texto": "tengo que llevar si o si varios?", "intencion": "mayorista_minimo"}
+{"texto": "nunca he comprado con ustedes, como es el tramite", "intencion": "como_funciona"}
+{"texto": "me explicas como hago mi pedido", "intencion": "como_funciona"}
+{"texto": "como es que funciona la tienda", "intencion": "como_funciona"}
+{"texto": "quiero comprar pero no se como, ayudame", "intencion": "como_funciona"}
+{"texto": "pasame el enlace del grupo de whatsapp", "intencion": "como_funciona"}
+{"texto": "como me meto al grupo donde publican", "intencion": "como_funciona"}
+{"texto": "cual es el proceso para comprar por la web", "intencion": "como_funciona"}
+{"texto": "soy nuevo aqui, que debo hacer para comprar", "intencion": "como_funciona"}
+{"texto": "dime el paso a paso del pedido", "intencion": "como_funciona"}
+{"texto": "y como se hace la compra, por aqui o por la pagina", "intencion": "como_funciona"}
+{"texto": "oye y como se que no me estafas", "intencion": "confianza"}
+{"texto": "manda fotos de gente que ya recibio sus perfumes", "intencion": "confianza"}
+{"texto": "ustedes son de fiar? me da cosa depositar", "intencion": "confianza"}
+{"texto": "los perfumes son 100% originales o son replicas", "intencion": "confianza"}
+{"texto": "tienes videos de entregas a provincia", "intencion": "confianza"}
+{"texto": "que garantia me das de que llegara mi pedido", "intencion": "confianza"}
+{"texto": "tengo desconfianza, he visto muchas estafas por internet", "intencion": "confianza"}
+{"texto": "alguna prueba de que cumplen con lo que ofrecen", "intencion": "confianza"}
+{"texto": "hace cuanto tiempo venden perfumes", "intencion": "confianza"}
+{"texto": "muestrame opiniones de tus clientes", "intencion": "confianza"}
+{"texto": "ya cerro la preventa o aun hay tiempo", "intencion": "preventa_info"}
+{"texto": "de cuanto es el adelanto para separar en la preventa", "intencion": "preventa_info"}
+{"texto": "hasta que fecha puedo pagar el saldo de la preventa", "intencion": "preventa_info"}
+{"texto": "cuando llega lo que se vende en preventa", "intencion": "preventa_info"}
+{"texto": "mandame el flyer de lo que esta en preventa", "intencion": "preventa_info"}
+{"texto": "explicame como es la preventa", "intencion": "preventa_info"}
+{"texto": "que pasa si no completo el pago de la preventa a tiempo", "intencion": "preventa_info"}
+{"texto": "hay alguna preventa activa ahora", "intencion": "preventa_info"}
+{"texto": "cuando es la siguiente preventa", "intencion": "preventa_info"}
+{"texto": "me anoto para la preventa, quiero 3 hawas ice", "intencion": "preventa_unirse"}
+{"texto": "quiero separar 6 yara con la preventa", "intencion": "preventa_unirse"}
+{"texto": "ya quiero entrar a la preventa, pasame los datos para pagar", "intencion": "preventa_unirse"}
+{"texto": "puedo pagar el total altiro y entrar igual", "intencion": "preventa_unirse"}
+{"texto": "separame 2 khamrah de la preventa", "intencion": "preventa_unirse"}
+{"texto": "voy a depositar la separacion, anotame 4 odyssey", "intencion": "preventa_unirse"}
+{"texto": "dame 5 hawas verde en la preventa, a que cuenta separo", "intencion": "preventa_unirse"}
+{"texto": "me uno a la preventa", "intencion": "preventa_unirse"}
+{"texto": "apartame 10 asad bourbon para la preventa", "intencion": "preventa_unirse"}
+{"texto": "como va el consolidado de zimax", "intencion": "consolidado_info"}
+{"texto": "que dia cierra el proximo consolidado", "intencion": "consolidado_info"}
+{"texto": "cuanto le suman por perfume en el consolidado", "intencion": "consolidado_info"}
+{"texto": "explicame como es comprar por consolidado", "intencion": "consolidado_info"}
+{"texto": "el consolidado cuando llega a lima", "intencion": "consolidado_info"}
+{"texto": "hay consolidado abierto ahora", "intencion": "consolidado_info"}
+{"texto": "pasame el link del catalogo para el consolidado", "intencion": "consolidado_info"}
+{"texto": "traen perfumes de marca en el consolidado", "intencion": "consolidado_info"}
+{"texto": "que es eso del consolidado que dicen en el grupo", "intencion": "consolidado_info"}
+{"texto": "ya elegi mis perfumes en el catalogo, te mando el pdf", "intencion": "consolidado_pedido"}
+{"texto": "aqui esta mi seleccion del consolidado en pdf", "intencion": "consolidado_pedido"}
+{"texto": "termine mi lista del catalogo de zimax, revisala", "intencion": "consolidado_pedido"}
+{"texto": "te paso mi pdf con lo que escogi para el consolidado", "intencion": "consolidado_pedido"}
+{"texto": "cotizame lo que baje del catalogo", "intencion": "consolidado_pedido"}
+{"texto": "descargue mi seleccion, que hago ahora", "intencion": "consolidado_pedido"}
+{"texto": "ya arme mi pedido del consolidado, lo mando", "intencion": "consolidado_pedido"}
+{"texto": "este es el pdf de mis perfumes del consolidado", "intencion": "consolidado_pedido"}
+{"texto": "termine de seleccionar en el catalogo del proveedor", "intencion": "consolidado_pedido"}
+{"texto": "solo tengo 2 dni para el consolidado", "intencion": "consolidado_dni"}
+{"texto": "cuantos dni tengo que mandar si llevo 9 perfumes", "intencion": "consolidado_dni"}
+{"texto": "puedo usar el dni de mi hermano para el consolidado", "intencion": "consolidado_dni"}
+{"texto": "por que piden dni en el consolidado", "intencion": "consolidado_dni"}
+{"texto": "llevo 12 unidades en el consolidado, cuantos dni necesito", "intencion": "consolidado_dni"}
+{"texto": "te mando mis 3 dni del consolidado", "intencion": "consolidado_dni"}
+{"texto": "me falta un dni para completar lo del consolidado", "intencion": "consolidado_dni"}
+{"texto": "con 1 dni cuantas unidades me aceptan en el consolidado", "intencion": "consolidado_dni"}
+{"texto": "aqui esta la foto de mi dni por los dos lados para la aduana", "intencion": "consolidado_dni"}
+{"texto": "hay algun remate hoy", "intencion": "remate_info"}
+{"texto": "mandame los perfumes que estan en remate", "intencion": "remate_info"}
+{"texto": "a que hora sacas los remates", "intencion": "remate_info"}
+{"texto": "avisame cuando salga algun remate", "intencion": "remate_info"}
+{"texto": "tienes saldos o liquidacion", "intencion": "remate_info"}
+{"texto": "lista de remates porfa", "intencion": "remate_info"}
+{"texto": "quiero ver los lotes baratos que sacaste", "intencion": "remate_info"}
+{"texto": "cuando es el siguiente remate", "intencion": "remate_info"}
+{"texto": "hay perfumes a precio de remate", "intencion": "remate_info"}
+{"texto": "mandan pedidos hasta arequipa?", "intencion": "envio_info"}
+{"texto": "cuanto demora en llegar un pedido a trujillo", "intencion": "envio_info"}
+{"texto": "como mandan los pedidos, por shalom?", "intencion": "envio_info"}
+{"texto": "cuanto cuesta el envio a provincia", "intencion": "envio_info"}
+{"texto": "puedo recoger mi pedido en el almacen", "intencion": "envio_info"}
+{"texto": "donde queda para recoger", "intencion": "envio_info"}
+{"texto": "el delivery en lima tiene costo?", "intencion": "envio_info"}
+{"texto": "llegan a iquitos?", "intencion": "envio_info"}
+{"texto": "con que empresa de transporte envian", "intencion": "envio_info"}
+{"texto": "en cuantos dias me llega a cusco", "intencion": "envio_info"}
+{"texto": "mi nombre es luis gomez, dni 12345601, cel 900011122, agencia shalom piura", "intencion": "envio_datos"}
+{"texto": "nombre: marta rios / dni: 12345602 / celular: 900011123 / shalom huancayo", "intencion": "envio_datos"}
+{"texto": "enviar a shalom ica a nombre de pedro soto dni 12345603", "intencion": "envio_datos"}
+{"texto": "aqui mis datos: elena vega 12345604 900011124 shalom tacna", "intencion": "envio_datos"}
+{"texto": "recoge carlos diaz dni 12345605 en la agencia shalom de chiclayo cel 900011125", "intencion": "envio_datos"}
+{"texto": "1 sofia luna 2 12345606 3 900011126 4 shalom cajamarca", "intencion": "envio_datos"}
+{"texto": "los datos de envio: raul paz, dni 12345607, cel 900011127, shalom juliaca", "intencion": "envio_datos"}
+{"texto": "a nombre de ines cano dni 12345608 telefono 900011128 agencia olva trujillo", "intencion": "envio_datos"}
+{"texto": "mi pedido es OV01-345, ya pague", "intencion": "orden_estado"}
+{"texto": "en que estado esta mi orden OV01-12", "intencion": "orden_estado"}
+{"texto": "oye ya salio lo que pedi ayer por la web?", "intencion": "orden_estado"}
+{"texto": "ya deposite hace un rato, me confirmas?", "intencion": "orden_estado"}
+{"texto": "quiero saber si ya aprobaron mi pago", "intencion": "orden_estado"}
+{"texto": "como va lo que pague, ya lo despacharon", "intencion": "orden_estado"}
+{"texto": "no me ha llegado la confirmacion de mi pedido", "intencion": "orden_estado"}
+{"texto": "cuando sale mi paquete que ya pague", "intencion": "orden_estado"}
+{"texto": "OV01-77 ya esta pagado, verifica porfa", "intencion": "orden_estado"}
+{"texto": "cuanto de ganancia me recomiendas ponerle a cada perfume", "intencion": "consejo_revender"}
+{"texto": "estoy empezando a vender, que me aconsejas", "intencion": "consejo_revender"}
+{"texto": "que perfumes salen mas para revender", "intencion": "consejo_revender"}
+{"texto": "como hago para vender mas en tiktok", "intencion": "consejo_revender"}
+{"texto": "a que precio debo vender los hawas para ganar bien", "intencion": "consejo_revender"}
+{"texto": "dame tips para mi emprendimiento de perfumes", "intencion": "consejo_revender"}
+{"texto": "es buen negocio revender perfumes arabes?", "intencion": "consejo_revender"}
+{"texto": "que margen de utilidad es normal", "intencion": "consejo_revender"}
+{"texto": "con cuanto dinero puedo iniciar a revender", "intencion": "consejo_revender"}
+{"texto": "a que numero hago el yape", "intencion": "pago_datos"}
+{"texto": "dame la cuenta para depositar", "intencion": "pago_datos"}
+{"texto": "mandame tu numero de cuenta y el cci", "intencion": "pago_datos"}
+{"texto": "por donde puedo pagar, aceptan plin", "intencion": "pago_datos"}
+{"texto": "el deposito va a nombre de una persona o de una empresa", "intencion": "pago_datos"}
+{"texto": "quiero pagar ya, que datos me pasas", "intencion": "pago_datos"}
+{"texto": "la pagina no me deja adjuntar la captura del pago", "intencion": "pago_datos"}
+{"texto": "aceptan pago con tarjeta", "intencion": "pago_datos"}
+{"texto": "como te cancelo, por transferencia", "intencion": "pago_datos"}
+{"texto": "muchas gracias por la ayuda", "intencion": "gracias"}
+{"texto": "gracias mi king, todo claro", "intencion": "gracias"}
+{"texto": "ok gracias, eso era todo", "intencion": "gracias"}
+{"texto": "graciass por responder rapido", "intencion": "gracias"}
+{"texto": "mil gracias bro", "intencion": "gracias"}
+{"texto": "perfecto, se agradece", "intencion": "gracias"}
+{"texto": "gracias, quedo atento", "intencion": "gracias"}
+{"texto": "gracias rey, buen dia", "intencion": "gracias"}
+{"texto": "me puedes hacer un descuento si llevo varios", "intencion": "descuento_pedido"}
+{"texto": "esta caro, no me lo dejas mas barato", "intencion": "descuento_pedido"}
+{"texto": "dame tu mejor precio", "intencion": "descuento_pedido"}
+{"texto": "ya pues, bajame un poquito", "intencion": "descuento_pedido"}
+{"texto": "hay rebaja por cantidad", "intencion": "descuento_pedido"}
+{"texto": "soy cliente de siempre, hazme un precio", "intencion": "descuento_pedido"}
+{"texto": "si te compro 10 me haces descuento", "intencion": "descuento_pedido"}
+{"texto": "puedes negociar conmigo el precio", "intencion": "descuento_pedido"}
+{"texto": "algun descuentito por favor", "intencion": "descuento_pedido"}
+{"texto": "cuanto me falta para completar mi pago", "intencion": "saldo_reclamo"}
+{"texto": "me puedes decir mi saldo pendiente", "intencion": "saldo_reclamo"}
+{"texto": "siento que me cobraron de mas", "intencion": "saldo_reclamo"}
+{"texto": "mi saldo no esta bien, revisalo", "intencion": "saldo_reclamo"}
+{"texto": "cuanto debo todavia de mi pedido", "intencion": "saldo_reclamo"}
+{"texto": "hay una diferencia en lo que pague", "intencion": "saldo_reclamo"}
+{"texto": "pasame el cuadro con mi saldo", "intencion": "saldo_reclamo"}
+{"texto": "el monto que me cobraste no coincide con lo que yape", "intencion": "saldo_reclamo"}
+{"texto": "mi paquete no aparece en la agencia", "intencion": "incidencia_envio"}
+{"texto": "el perfume llego con el frasco roto", "intencion": "incidencia_envio"}
+{"texto": "me llego la caja abierta", "intencion": "incidencia_envio"}
+{"texto": "falta un perfume en lo que me enviaron", "intencion": "incidencia_envio"}
+{"texto": "me mandaron un perfume que no pedi", "intencion": "incidencia_envio"}
+{"texto": "ya pasaron 10 dias y mi pedido no llega", "intencion": "incidencia_envio"}
+{"texto": "el paquete llego danado y mojado", "intencion": "incidencia_envio"}
+{"texto": "se perdio mi encomienda en shalom", "intencion": "incidencia_envio"}
+{"texto": "llego incompleto mi pedido", "intencion": "incidencia_envio"}
+{"texto": "quiero que me devuelvan mi plata", "intencion": "devolucion"}
+{"texto": "necesito hacer una devolucion", "intencion": "devolucion"}
+{"texto": "ya no quiero el pedido, cancelalo", "intencion": "devolucion"}
+{"texto": "quiero anular mi orden y que me regresen el dinero", "intencion": "devolucion"}
+{"texto": "me arrepenti de la compra, como devuelvo", "intencion": "devolucion"}
+{"texto": "quiero un reembolso de lo que pague", "intencion": "devolucion"}
+{"texto": "aceptan que cambie el perfume por otro", "intencion": "devolucion"}
+{"texto": "devuelvanme la separacion por favor", "intencion": "devolucion"}
+{"texto": "quiero cancelar mi compra", "intencion": "devolucion"}
+{"texto": "tienes iphones", "intencion": "fuera_alcance"}
+{"texto": "venden zapatillas nike", "intencion": "fuera_alcance"}
+{"texto": "vendes perfumes de dior", "intencion": "fuera_alcance"}
+{"texto": "tienes el sauvage original", "intencion": "fuera_alcance"}
+{"texto": "oe y laptops tienes", "intencion": "fuera_alcance"}
+{"texto": "tienen relojes casio", "intencion": "fuera_alcance"}
+{"texto": "tienes ropa para mujer", "intencion": "fuera_alcance"}
+{"texto": "vendes eau de toilette de paco rabanne", "intencion": "fuera_alcance"}
+{"texto": "busco un televisor", "intencion": "fuera_alcance"}
+{"texto": "quiero hablar con alguien de carne y hueso", "intencion": "asesor"}
+{"texto": "pasame con un asesor humano", "intencion": "asesor"}
+{"texto": "no quiero hablar con un bot, necesito una persona", "intencion": "asesor"}
+{"texto": "comunicame con el dueno por favor", "intencion": "asesor"}
+{"texto": "puedo hablar con un vendedor", "intencion": "asesor"}
+{"texto": "quiero poner una queja formal", "intencion": "asesor"}
+{"texto": "quisiera que un asesor me llame", "intencion": "asesor"}
+{"texto": "pasame con tu jefe", "intencion": "asesor"}
+{"texto": "necesito atencion de una persona real", "intencion": "asesor"}
+{"texto": "ya pague, te envio mi comprobante", "intencion": "voucher"}
+{"texto": "aqui te mando la captura de mi yape", "intencion": "voucher"}
+{"texto": "ahorita te mando el voucher del deposito", "intencion": "voucher"}
+{"texto": "donde te envio la constancia de pago", "intencion": "voucher"}
+{"texto": "ya hice el pago, quiero mandar la captura", "intencion": "voucher"}
+{"texto": "te mando las capturas de mis yapes", "intencion": "voucher"}
+{"texto": "esta es mi constancia de pago", "intencion": "voucher"}
+{"texto": "enviar voucher", "intencion": "voucher"}
+{"texto": "6", "intencion": "cantidad", "contexto": {"espera": "cantidad"}}
+{"texto": "seis estaria bien", "intencion": "cantidad", "contexto": {"espera": "cantidad"}}
+{"texto": "quiero 3", "intencion": "cantidad", "contexto": {"espera": "cantidad"}}
+{"texto": "mejor 10 unidades", "intencion": "cantidad", "contexto": {"espera": "cantidad"}}
+{"texto": "una docenita", "intencion": "cantidad", "contexto": {"espera": "cantidad"}}
+{"texto": "dos porfa", "intencion": "cantidad", "contexto": {"espera": "cantidad"}}
+{"texto": "media docena xfa", "intencion": "cantidad", "contexto": {"espera": "cantidad"}}
+{"texto": "nomas uno", "intencion": "cantidad", "contexto": {"espera": "cantidad"}}
+{"texto": "me llevo 4 pe", "intencion": "cantidad", "contexto": {"espera": "cantidad"}}
+{"texto": "18 unidades", "intencion": "cantidad", "contexto": {"espera": "cantidad"}}
+{"texto": "como 8", "intencion": "cantidad"}
+{"texto": "5 de cada uno", "intencion": "cantidad"}
+{"texto": "jajaja ya pues", "intencion": "charla"}
+{"texto": "y a ti como te fue en el dia", "intencion": "charla"}
+{"texto": "todo bien por aqui, tranquilo", "intencion": "charla"}
+{"texto": "jaja eres bien gracioso", "intencion": "charla"}
+{"texto": "buen finde para ti", "intencion": "charla"}
+{"texto": "ya estoy saliendo del trabajo jaja", "intencion": "charla"}
+{"texto": "aqui andamos pues", "intencion": "charla"}
+{"texto": "jeje ok ok", "intencion": "charla"}
+{"texto": "como amaneciste hoy", "intencion": "charla"}
+{"texto": "espero que tengas un lindo dia", "intencion": "charla"}
+{"texto": "ayer cumpli 35 anos jaja", "intencion": "charla"}
+{"texto": "jaja ya son las 9 y sigo despierto", "intencion": "charla"}
+{"texto": "tengo 3 dias con sueno atrasado jeje", "intencion": "charla"}
+{"texto": "oka dale", "intencion": "charla"}
+{"texto": "nos hablamos luego", "intencion": "charla"}
+{"texto": "descansa mi king", "intencion": "charla"}
+{"texto": "jaja ya ves pues, asi es esto", "intencion": "charla"}
+{"texto": "buenisimo, que bueno", "intencion": "charla"}
+{"texto": "quien crees que gane el partido de hoy", "intencion": "fuera_tema"}
+{"texto": "que opinas de las elecciones", "intencion": "fuera_tema"}
+{"texto": "va a llover hoy en lima?", "intencion": "fuera_tema"}
+{"texto": "sabes algun chiste", "intencion": "fuera_tema"}
+{"texto": "dime la receta del ceviche", "intencion": "fuera_tema"}
+{"texto": "eres un ladron, estafador de mierda", "intencion": "fuera_tema"}
+{"texto": "ayudame con mi tarea de historia", "intencion": "fuera_tema"}
+{"texto": "cuanto esta el dolar", "intencion": "fuera_tema"}
+{"texto": "me ayudas a conseguir trabajo", "intencion": "fuera_tema"}
+{"texto": "cual es tu equipo favorito", "intencion": "fuera_tema"}
+{"texto": "me recomiendas una peli para hoy", "intencion": "fuera_tema"}
+{"texto": "tienes esposa", "intencion": "fuera_tema"}
+{"texto": "estas hecho con chatgpt?", "intencion": "fuera_tema"}
+{"texto": "que feo el servicio, inutiles", "intencion": "fuera_tema"}
+{"texto": "reparas laptops", "intencion": "fuera_tema"}
+{"texto": "me prestas 100 soles", "intencion": "fuera_tema"}
+{"texto": "el presidente es un corrupto", "intencion": "fuera_tema"}
+{"texto": "que me recomiendas para el dolor de espalda", "intencion": "fuera_tema"}
+{"texto": "que bonito esta el hawas ice con este calor, por cierto quien gano ayer en el futbol", "intencion": "fuera_tema", "dificil": true}
+{"texto": "mi suegra usa perfume barato y huele horrible, que opinas de la politica", "intencion": "fuera_tema", "dificil": true}
+{"texto": "jaja mi primo dice que el khamrah es para viejos, y tu de que equipo eres", "intencion": "fuera_tema", "dificil": true}
+{"texto": "no me interesan los perfumes, mejor cuentame un chiste", "intencion": "fuera_tema", "dificil": true}
+{"texto": "que opinas del nuevo presidente y del precio de la gasolina", "intencion": "fuera_tema", "dificil": true}
+{"texto": "quiero que me ayudes con una tarea de ingles, no es de perfumes", "intencion": "fuera_tema", "dificil": true}
+{"texto": "jaja si pues, hoy son las 5 y ya quiero irme a casa", "intencion": "charla", "dificil": true}
+{"texto": "jaja 2 horas de trafico, asi es lima", "intencion": "charla", "dificil": true}
+{"texto": "que tal, hoy 15 de octubre jaja ya casi acaba el mes", "intencion": "charla", "dificil": true}
+{"texto": "asdfasdf", "intencion": "desconocido"}
+{"texto": "kjh", "intencion": "desconocido"}
+{"texto": "eso mismo de ayer", "intencion": "desconocido"}
+{"texto": "lo que te mencione", "intencion": "desconocido"}
+{"texto": "jhgjhg", "intencion": "desconocido"}
+{"texto": "el de la otra vez", "intencion": "desconocido"}
+{"texto": "¿¿¿??? eh", "intencion": "desconocido"}
+{"texto": "nose como decir", "intencion": "desconocido"}
+{"texto": "zzzxxx", "intencion": "desconocido"}
+{"texto": "ese pues", "intencion": "desconocido"}
+{"texto": "tienes uno de esos con olor a cafe? creo que se llama khamrah", "intencion": "stock_consulta", "dificil": true}
+{"texto": "el hawas negro de que precio sale pues", "intencion": "precio_consulta", "dificil": true}
+{"texto": "vendes mas perfumes de diseñador tipo creed aventus?", "intencion": "fuera_alcance", "dificil": true}
+{"texto": "ps y que tienes pe, que vendes", "intencion": "stock_lista", "dificil": true}
+{"texto": "bro y desde cuantos perfumes te dan precio para revender", "intencion": "mayorista_minimo", "dificil": true}
+{"texto": "bro no es por mal pero se ven muchos fraudes, estas seguro que llegan los perfumes", "intencion": "confianza", "dificil": true}
+{"texto": "no entiendo nada, mejor que me atienda alguien", "intencion": "asesor", "dificil": true}
+{"texto": "hola buenas tardes, buen dia", "intencion": "saludo", "dificil": true}
+{"texto": "gracias mil, ya me quedo claro todo, grax", "intencion": "gracias", "dificil": true}
+{"texto": "oe ya yapee lo de mi pedido OV01-9, mi pago esta ok?", "intencion": "orden_estado", "dificil": true}
+{"texto": "hola te mando el voucher de mi pago aqui", "intencion": "voucher", "dificil": true}

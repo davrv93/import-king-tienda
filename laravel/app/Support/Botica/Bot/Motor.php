@@ -125,6 +125,17 @@ final class Motor
             'detalle' => ['intencion' => $cls['intencion'], 'confianza' => $cls['confianza'], 'como' => $cls['como'], 'regla_interna' => $cls['regla'],
                 'productos' => array_map(fn ($i) => $i['tipo'] . ':' . $i['nombre'], $an['items'])], 'ms' => null];
 
+        // Modo SOMBRA del clasificador de embeddings: cuando las reglas deciden, el modelo también opina y la
+        // traza anota si coincide. No cambia la respuesta: sirve para medir con mensajes reales antes de dejarlo mandar.
+        if ($cls['intencion'] !== 'desconocido' && $cls['como'] === 'regla' && class_exists(Embedding::class)) {
+            $e = Embedding::clasificar($S['texto'], ['ultima_intencion' => $S['ses']['ultima_intencion'] ?? null, 'espera' => $S['ses']['espera'] ?? null]);
+            if (is_array($e) && ! empty($e['intencion'])) {
+                $coincide = $e['intencion'] === $cls['intencion'];
+                $S['pasos'][] = ['paso' => 'bot.embedding', 'resumen' => 'sombra: ' . $e['intencion'] . ' ' . number_format((float) ($e['confianza'] ?? 0), 2) . ($coincide ? ' (coincide)' : ' (DIFIERE de las reglas: ' . $cls['intencion'] . ')'),
+                    'detalle' => ['embedding' => $e['intencion'], 'confianza' => $e['confianza'] ?? null, 'reglas' => $cls['intencion'], 'coincide' => $coincide, 'activa' => $e['activa'] ?? null, 'top' => $e['top'] ?? null, 'modelo' => $e['modelo'] ?? null], 'ms' => $e['ms'] ?? null];
+            }
+        }
+
         if (in_array($cls['intencion'], ['charla', 'fuera_tema'], true)) {
             $R = self::reconducir($S, $cls['intencion']);
         } elseif ($cls['intencion'] === 'desconocido') {

@@ -72,6 +72,8 @@ services:
       EVOLUTION_GO_INSTANCIAS: "*"
       WHATSAPP_WEBHOOK_TOKEN: ${WHATSAPP_WEBHOOK_TOKEN:-}
       WHATSAPP_WEBHOOK_BASE: http://backend:8000
+      # Clasificador de intención por embeddings (bot-embed/). Vacío = apagado; el bot sigue con sus reglas.
+      EMBED_URL: http://embed:8000
     volumes: ["../laravel:/var/www/html"]
     depends_on:
       postgres: {condition: service_healthy}
@@ -139,6 +141,18 @@ services:
     mem_limit: 128m
     depends_on:
       postgres: {condition: service_healthy}
+
+  # Clasificador de intención de ventas (bot-embed/, docs en bot-embed/INFORME.md): e5-small ONNX + regresión logística,
+  # horneados en la imagen. Solo lo ve el backend (EMBED_URL); el puerto del host es para probar con curl.
+  #   docker compose -p ik-tienda -f local-ik/compose.yaml --env-file local-ik/.env up -d --no-deps --build embed
+  #   curl -s 127.0.0.1:18523/clasificar -H 'content-type: application/json' -d '{"texto":"tienes khamrah?"}'
+  embed:
+    build:
+      context: ../bot-embed
+    image: ik-embed:local
+    container_name: ik_tienda_embed
+    ports: ["127.0.0.1:18523:8000"]
+    mem_limit: 700m
 
 volumes:
   ik_tienda_evogo:

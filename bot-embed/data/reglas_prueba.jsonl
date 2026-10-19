@@ -1,0 +1,354 @@
+{"i":0,"texto":"holaa buenas, hay alguien?","regla_intencion":"stock_consulta","regla":"producto_desconocido","confianza":0.85}
+{"i":1,"texto":"buenos dias estimados","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":2,"texto":"wenas wenas","regla_intencion":"saludo","regla":"saludo","confianza":0.95}
+{"i":3,"texto":"hola mi king como estas","regla_intencion":"saludo","regla":"saludo","confianza":0.95}
+{"i":4,"texto":"buenas tardes, un gusto saludarlos","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":5,"texto":"ola q tal","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":6,"texto":"buen dia pues","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":7,"texto":"hola holaaa","regla_intencion":"saludo","regla":"saludo","confianza":0.95}
+{"i":8,"texto":"hello buenas noches","regla_intencion":"saludo","regla":"saludo","confianza":0.95}
+{"i":9,"texto":"ey que tal, hola","regla_intencion":"saludo","regla":"saludo","confianza":0.95}
+{"i":10,"texto":"manda el menu pe","regla_intencion":"stock_consulta","regla":"producto_desconocido","confianza":0.85}
+{"i":11,"texto":"que opciones me das","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":12,"texto":"quiero ver las opciones del inicio","regla_intencion":"stock_consulta","regla":"producto_desconocido","confianza":0.85}
+{"i":13,"texto":"mostrame el menu otra vez porfa","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":14,"texto":"me perdi, vuelve al menu","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":15,"texto":"ayuda, que puedo pedirte","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":16,"texto":"no se que hacer aqui, que opciones hay","regla_intencion":"stock_consulta","regla":"producto_desconocido","confianza":0.85}
+{"i":17,"texto":"regresa al inicio","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":18,"texto":"menu principal xfa","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":19,"texto":"oe que perfumes hay ahorita","regla_intencion":"stock_lista","regla":"lista_stock","confianza":0.95}
+{"i":20,"texto":"mandame todo lo que tengas disponible","regla_intencion":"stock_lista","regla":"lista_stock","confianza":0.95}
+{"i":21,"texto":"ps y que stock hay hoy?","regla_intencion":"stock_lista","regla":"lista_stock","confianza":0.95}
+{"i":22,"texto":"puedes pasarme el catalogo completo","regla_intencion":"stock_lista","regla":"lista_stock","confianza":0.95}
+{"i":23,"texto":"cuales son los perfumes que manejas actualmente","regla_intencion":"stock_consulta","regla":"producto_desconocido","confianza":0.85}
+{"i":24,"texto":"hay lista de stock pa hoy?","regla_intencion":"stock_lista","regla":"lista_stock","confianza":0.95}
+{"i":25,"texto":"que tienes para vender","regla_intencion":"stock_lista","regla":"lista_stock","confianza":0.95}
+{"i":26,"texto":"enviame las fragancias que tienes","regla_intencion":"stock_lista","regla":"lista_stock","confianza":0.95}
+{"i":27,"texto":"ya llego mercaderia nueva? que hay","regla_intencion":"stock_lista","regla":"lista_stock","confianza":0.95}
+{"i":28,"texto":"quiero ver que tienen en almacen","regla_intencion":"stock_lista","regla":"lista_stock","confianza":0.95}
+{"i":29,"texto":"hola buenas, tienes el hawas ice?","regla_intencion":"stock_consulta","regla":"producto_nombrado","confianza":0.85}
+{"i":30,"texto":"oe causa y el khamra lo tienes?","regla_intencion":"stock_consulta","regla":"producto_nombrado","confianza":0.85}
+{"i":31,"texto":"busco un fakhar rose, hay?","regla_intencion":"stock_consulta","regla":"producto_desconocido","confianza":0.85}
+{"i":32,"texto":"tienes supremacy?","regla_intencion":"stock_consulta","regla":"producto_desconocido","confianza":0.85}
+{"i":33,"texto":"ya llego el club de nuit intenso?","regla_intencion":"stock_consulta","regla":"producto_nombrado","confianza":0.85}
+{"i":34,"texto":"me quedan 3 yara? o se acabaron","regla_intencion":"stock_consulta","regla":"producto_nombrado","confianza":0.85}
+{"i":35,"texto":"bro tienes el asad bourbon disponible?","regla_intencion":"stock_consulta","regla":"producto_nombrado","confianza":0.85}
+{"i":36,"texto":"quisiera saber si cuentas con ameer al oud","regla_intencion":"stock_consulta","regla":"producto_desconocido","confianza":0.85}
+{"i":37,"texto":"tendras raghba?","regla_intencion":"stock_consulta","regla":"producto_desconocido","confianza":0.85}
+{"i":38,"texto":"disculpa, el odissey mandarin todavia lo tienes","regla_intencion":"stock_consulta","regla":"producto_nombrado","confianza":0.85}
+{"i":39,"texto":"dame 4 hawas kobra pe","regla_intencion":"stock_consulta","regla":"producto_nombrado","confianza":0.85}
+{"i":40,"texto":"necesito 2 yumyum, hay stock?","regla_intencion":"stock_consulta","regla":"producto_nombrado","confianza":0.85}
+{"i":41,"texto":"oye y de esos set eclaire te queda alguno?","regla_intencion":"stock_consulta","regla":"producto_nombrado","confianza":0.85}
+{"i":42,"texto":"hay amber oud gold de 120?","regla_intencion":"stock_consulta","regla":"producto_nombrado","confianza":0.85}
+{"i":43,"texto":"el jasoor sigue en stock?","regla_intencion":"stock_consulta","regla":"producto_nombrado","confianza":0.85}
+{"i":44,"texto":"tienes beach party y arabian sky?","regla_intencion":"stock_consulta","regla":"producto_nombrado","confianza":0.85}
+{"i":45,"texto":"quiero el nitro wite, lo tienes","regla_intencion":"stock_consulta","regla":"producto_nombrado","confianza":0.85}
+{"i":46,"texto":"me puedes confirmar si hay hayaati","regla_intencion":"stock_consulta","regla":"producto_nombrado","confianza":0.85}
+{"i":47,"texto":"aun te queda del hawas malibu?","regla_intencion":"stock_consulta","regla":"producto_nombrado","confianza":0.85}
+{"i":48,"texto":"mano ya no hay liquid brun?","regla_intencion":"stock_consulta","regla":"producto_nombrado","confianza":0.85}
+{"i":49,"texto":"llevo 5 khamrah qahwa, estan disponibles","regla_intencion":"stock_consulta","regla":"producto_nombrado","confianza":0.85}
+{"i":50,"texto":"hay bade'e al oud sublime?","regla_intencion":"stock_consulta","regla":"producto_desconocido","confianza":0.85}
+{"i":51,"texto":"vendes perfumes de lattafa","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":52,"texto":"que tal, el 9pm nigth lo manejas","regla_intencion":"stock_consulta","regla":"producto_nombrado","confianza":0.85}
+{"i":53,"texto":"me interesa el oud for glory, tienes","regla_intencion":"stock_consulta","regla":"producto_desconocido","confianza":0.85}
+{"i":54,"texto":"quiero separar un yara pink, ya?","regla_intencion":"stock_consulta","regla":"producto_nombrado","confianza":0.85}
+{"i":55,"texto":"a como esta el fakhar rose?","regla_intencion":"precio_consulta","regla":"precio","confianza":0.9}
+{"i":56,"texto":"cuanto me cuesta el hawas ice freeze","regla_intencion":"stock_consulta","regla":"producto_nombrado","confianza":0.85}
+{"i":57,"texto":"el khamra a cuanto lo tienes","regla_intencion":"precio_consulta","regla":"precio","confianza":0.9}
+{"i":58,"texto":"dime cuanto vale el asad","regla_intencion":"precio_consulta","regla":"precio","confianza":0.9}
+{"i":59,"texto":"precio por favor del supremacy","regla_intencion":"precio_consulta","regla":"precio","confianza":0.9}
+{"i":60,"texto":"y el yara elixir cual es su precio","regla_intencion":"precio_consulta","regla":"precio","confianza":0.9}
+{"i":61,"texto":"buenas, a cuanto sale el club de nuit?","regla_intencion":"precio_consulta","regla":"precio","confianza":0.9}
+{"i":62,"texto":"cuanto cuesta una unidad de odissey","regla_intencion":"precio_consulta","regla":"precio","confianza":0.9}
+{"i":63,"texto":"me pasas lo que cuesta el amber oud","regla_intencion":"stock_consulta","regla":"producto_nombrado","confianza":0.85}
+{"i":64,"texto":"el set eclaire a cuanto esta","regla_intencion":"precio_consulta","regla":"precio","confianza":0.9}
+{"i":65,"texto":"cuanto saldrian 6 hawas kobra","regla_intencion":"stock_consulta","regla":"producto_nombrado","confianza":0.85}
+{"i":66,"texto":"oye pe, cuanto es el liquid brun","regla_intencion":"precio_consulta","regla":"precio","confianza":0.9}
+{"i":67,"texto":"a que precio tienes el hayaati","regla_intencion":"precio_consulta","regla":"precio","confianza":0.9}
+{"i":68,"texto":"cotizame 3 yumyum xfa","regla_intencion":"stock_consulta","regla":"producto_nombrado","confianza":0.85}
+{"i":69,"texto":"mano el precio del arabian sky","regla_intencion":"precio_consulta","regla":"precio","confianza":0.9}
+{"i":70,"texto":"y cuanto cobras por el nitro white","regla_intencion":"stock_consulta","regla":"producto_nombrado","confianza":0.85}
+{"i":71,"texto":"a cuanto me sale el ameer al oud","regla_intencion":"precio_consulta","regla":"precio","confianza":0.9}
+{"i":72,"texto":"cuanto cuesta la khamrah qahwa hoy","regla_intencion":"precio_consulta","regla":"precio","confianza":0.9}
+{"i":73,"texto":"mandame precios de tus perfumes","regla_intencion":"precio_consulta","regla":"precio","confianza":0.9}
+{"i":74,"texto":"que costo tiene el raghba","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":75,"texto":"a cuanto va el beach party","regla_intencion":"precio_consulta","regla":"precio","confianza":0.9}
+{"i":76,"texto":"cuanto vale el jasoor oe","regla_intencion":"precio_consulta","regla":"precio","confianza":0.9}
+{"i":77,"texto":"y los de lattafa a cuanto estan","regla_intencion":"precio_consulta","regla":"precio","confianza":0.9}
+{"i":78,"texto":"desde que cantidad ya me dan precio de mayorista","regla_intencion":"mayorista_minimo","regla":"mayorista","confianza":0.95}
+{"i":79,"texto":"cual es el minimo para llevar por mayor","regla_intencion":"mayorista_minimo","regla":"mayorista","confianza":0.95}
+{"i":80,"texto":"puedo llevarme solo una unidad o hay minimo","regla_intencion":"stock_consulta","regla":"producto_desconocido","confianza":0.85}
+{"i":81,"texto":"vendes por docena o por unidad","regla_intencion":"stock_consulta","regla":"producto_desconocido","confianza":0.85}
+{"i":82,"texto":"con cuantos perfumes ya es mayorista","regla_intencion":"mayorista_minimo","regla":"mayorista","confianza":0.95}
+{"i":83,"texto":"hay pedido minimo?","regla_intencion":"mayorista_minimo","regla":"mayorista","confianza":0.95}
+{"i":84,"texto":"quiero revender, cual es la cantidad minima para mayor","regla_intencion":"consejo_revender","regla":"consejo","confianza":0.95}
+{"i":85,"texto":"manejan precio por mayor desde cuanto","regla_intencion":"mayorista_minimo","regla":"mayorista","confianza":0.95}
+{"i":86,"texto":"necesito saber el minimo de compra","regla_intencion":"mayorista_minimo","regla":"mayorista","confianza":0.95}
+{"i":87,"texto":"tengo que llevar si o si varios?","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":88,"texto":"nunca he comprado con ustedes, como es el tramite","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":89,"texto":"me explicas como hago mi pedido","regla_intencion":"orden_estado","regla":"orden_o_pago_declarado","confianza":0.9}
+{"i":90,"texto":"como es que funciona la tienda","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":91,"texto":"quiero comprar pero no se como, ayudame","regla_intencion":"como_funciona","regla":"como_funciona","confianza":0.95}
+{"i":92,"texto":"pasame el enlace del grupo de whatsapp","regla_intencion":"como_funciona","regla":"como_funciona","confianza":0.95}
+{"i":93,"texto":"como me meto al grupo donde publican","regla_intencion":"como_funciona","regla":"como_funciona","confianza":0.95}
+{"i":94,"texto":"cual es el proceso para comprar por la web","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":95,"texto":"soy nuevo aqui, que debo hacer para comprar","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":96,"texto":"dime el paso a paso del pedido","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":97,"texto":"y como se hace la compra, por aqui o por la pagina","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":98,"texto":"oye y como se que no me estafas","regla_intencion":"confianza","regla":"confianza","confianza":0.95}
+{"i":99,"texto":"manda fotos de gente que ya recibio sus perfumes","regla_intencion":"stock_consulta","regla":"producto_desconocido","confianza":0.85}
+{"i":100,"texto":"ustedes son de fiar? me da cosa depositar","regla_intencion":"pago_datos","regla":"pago","confianza":0.95}
+{"i":101,"texto":"los perfumes son 100% originales o son replicas","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":102,"texto":"tienes videos de entregas a provincia","regla_intencion":"confianza","regla":"confianza","confianza":0.95}
+{"i":103,"texto":"que garantia me das de que llegara mi pedido","regla_intencion":"orden_estado","regla":"orden_o_pago_declarado","confianza":0.9}
+{"i":104,"texto":"tengo desconfianza, he visto muchas estafas por internet","regla_intencion":"confianza","regla":"confianza","confianza":0.95}
+{"i":105,"texto":"alguna prueba de que cumplen con lo que ofrecen","regla_intencion":"confianza","regla":"confianza","confianza":0.95}
+{"i":106,"texto":"hace cuanto tiempo venden perfumes","regla_intencion":"stock_consulta","regla":"producto_desconocido","confianza":0.85}
+{"i":107,"texto":"muestrame opiniones de tus clientes","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":108,"texto":"ya cerro la preventa o aun hay tiempo","regla_intencion":"preventa_info","regla":"preventa","confianza":0.95}
+{"i":109,"texto":"de cuanto es el adelanto para separar en la preventa","regla_intencion":"preventa_info","regla":"preventa","confianza":0.95}
+{"i":110,"texto":"hasta que fecha puedo pagar el saldo de la preventa","regla_intencion":"saldo_reclamo","regla":"derivar_saldo","confianza":0.95}
+{"i":111,"texto":"cuando llega lo que se vende en preventa","regla_intencion":"preventa_info","regla":"preventa","confianza":0.95}
+{"i":112,"texto":"mandame el flyer de lo que esta en preventa","regla_intencion":"preventa_info","regla":"preventa","confianza":0.95}
+{"i":113,"texto":"explicame como es la preventa","regla_intencion":"preventa_info","regla":"preventa","confianza":0.95}
+{"i":114,"texto":"que pasa si no completo el pago de la preventa a tiempo","regla_intencion":"preventa_info","regla":"preventa","confianza":0.95}
+{"i":115,"texto":"hay alguna preventa activa ahora","regla_intencion":"preventa_info","regla":"preventa","confianza":0.95}
+{"i":116,"texto":"cuando es la siguiente preventa","regla_intencion":"preventa_info","regla":"preventa","confianza":0.95}
+{"i":117,"texto":"me anoto para la preventa, quiero 3 hawas ice","regla_intencion":"preventa_info","regla":"preventa","confianza":0.95}
+{"i":118,"texto":"quiero separar 6 yara con la preventa","regla_intencion":"preventa_info","regla":"preventa","confianza":0.95}
+{"i":119,"texto":"ya quiero entrar a la preventa, pasame los datos para pagar","regla_intencion":"preventa_info","regla":"preventa","confianza":0.95}
+{"i":120,"texto":"puedo pagar el total altiro y entrar igual","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":121,"texto":"separame 2 khamrah de la preventa","regla_intencion":"preventa_info","regla":"preventa","confianza":0.95}
+{"i":122,"texto":"voy a depositar la separacion, anotame 4 odyssey","regla_intencion":"preventa_info","regla":"preventa","confianza":0.95}
+{"i":123,"texto":"dame 5 hawas verde en la preventa, a que cuenta separo","regla_intencion":"preventa_info","regla":"preventa","confianza":0.95}
+{"i":124,"texto":"me uno a la preventa","regla_intencion":"preventa_info","regla":"preventa","confianza":0.95}
+{"i":125,"texto":"apartame 10 asad bourbon para la preventa","regla_intencion":"preventa_info","regla":"preventa","confianza":0.95}
+{"i":126,"texto":"como va el consolidado de zimax","regla_intencion":"consolidado_info","regla":"consolidado","confianza":0.95}
+{"i":127,"texto":"que dia cierra el proximo consolidado","regla_intencion":"consolidado_info","regla":"consolidado","confianza":0.95}
+{"i":128,"texto":"cuanto le suman por perfume en el consolidado","regla_intencion":"consolidado_info","regla":"consolidado","confianza":0.95}
+{"i":129,"texto":"explicame como es comprar por consolidado","regla_intencion":"consolidado_info","regla":"consolidado","confianza":0.95}
+{"i":130,"texto":"el consolidado cuando llega a lima","regla_intencion":"consolidado_info","regla":"consolidado","confianza":0.95}
+{"i":131,"texto":"hay consolidado abierto ahora","regla_intencion":"consolidado_info","regla":"consolidado","confianza":0.95}
+{"i":132,"texto":"pasame el link del catalogo para el consolidado","regla_intencion":"consolidado_info","regla":"consolidado","confianza":0.95}
+{"i":133,"texto":"traen perfumes de marca en el consolidado","regla_intencion":"fuera_alcance","regla":"disenador_sin_consolidado","confianza":0.95}
+{"i":134,"texto":"que es eso del consolidado que dicen en el grupo","regla_intencion":"consolidado_info","regla":"consolidado","confianza":0.95}
+{"i":135,"texto":"ya elegi mis perfumes en el catalogo, te mando el pdf","regla_intencion":"stock_lista","regla":"lista_stock","confianza":0.95}
+{"i":136,"texto":"aqui esta mi seleccion del consolidado en pdf","regla_intencion":"consolidado_pedido","regla":"envio_su_seleccion","confianza":0.85}
+{"i":137,"texto":"termine mi lista del catalogo de zimax, revisala","regla_intencion":"consolidado_info","regla":"consolidado","confianza":0.95}
+{"i":138,"texto":"te paso mi pdf con lo que escogi para el consolidado","regla_intencion":"consolidado_pedido","regla":"envio_su_seleccion","confianza":0.85}
+{"i":139,"texto":"cotizame lo que baje del catalogo","regla_intencion":"stock_lista","regla":"lista_stock","confianza":0.95}
+{"i":140,"texto":"descargue mi seleccion, que hago ahora","regla_intencion":"pago_datos","regla":"pago","confianza":0.95}
+{"i":141,"texto":"ya arme mi pedido del consolidado, lo mando","regla_intencion":"orden_estado","regla":"orden_o_pago_declarado","confianza":0.9}
+{"i":142,"texto":"este es el pdf de mis perfumes del consolidado","regla_intencion":"consolidado_pedido","regla":"envio_su_seleccion","confianza":0.85}
+{"i":143,"texto":"termine de seleccionar en el catalogo del proveedor","regla_intencion":"consolidado_info","regla":"consolidado","confianza":0.95}
+{"i":144,"texto":"solo tengo 2 dni para el consolidado","regla_intencion":"consolidado_dni","regla":"dni_que_tiene","confianza":0.9}
+{"i":145,"texto":"cuantos dni tengo que mandar si llevo 9 perfumes","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":146,"texto":"puedo usar el dni de mi hermano para el consolidado","regla_intencion":"consolidado_info","regla":"consolidado","confianza":0.95}
+{"i":147,"texto":"por que piden dni en el consolidado","regla_intencion":"consolidado_info","regla":"consolidado","confianza":0.95}
+{"i":148,"texto":"llevo 12 unidades en el consolidado, cuantos dni necesito","regla_intencion":"consolidado_dni","regla":"dni_que_tiene","confianza":0.9}
+{"i":149,"texto":"te mando mis 3 dni del consolidado","regla_intencion":"consolidado_dni","regla":"dni_que_tiene","confianza":0.9}
+{"i":150,"texto":"me falta un dni para completar lo del consolidado","regla_intencion":"consolidado_info","regla":"consolidado","confianza":0.95}
+{"i":151,"texto":"con 1 dni cuantas unidades me aceptan en el consolidado","regla_intencion":"consolidado_dni","regla":"dni_que_tiene","confianza":0.9}
+{"i":152,"texto":"aqui esta la foto de mi dni por los dos lados para la aduana","regla_intencion":"consolidado_info","regla":"consolidado","confianza":0.95}
+{"i":153,"texto":"hay algun remate hoy","regla_intencion":"remate_info","regla":"remate","confianza":0.95}
+{"i":154,"texto":"mandame los perfumes que estan en remate","regla_intencion":"remate_info","regla":"remate","confianza":0.95}
+{"i":155,"texto":"a que hora sacas los remates","regla_intencion":"remate_info","regla":"remate","confianza":0.95}
+{"i":156,"texto":"avisame cuando salga algun remate","regla_intencion":"remate_info","regla":"remate","confianza":0.95}
+{"i":157,"texto":"tienes saldos o liquidacion","regla_intencion":"saldo_reclamo","regla":"derivar_saldo","confianza":0.95}
+{"i":158,"texto":"lista de remates porfa","regla_intencion":"remate_info","regla":"remate","confianza":0.95}
+{"i":159,"texto":"quiero ver los lotes baratos que sacaste","regla_intencion":"stock_consulta","regla":"producto_desconocido","confianza":0.85}
+{"i":160,"texto":"cuando es el siguiente remate","regla_intencion":"remate_info","regla":"remate","confianza":0.95}
+{"i":161,"texto":"hay perfumes a precio de remate","regla_intencion":"remate_info","regla":"remate","confianza":0.95}
+{"i":162,"texto":"mandan pedidos hasta arequipa?","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":163,"texto":"cuanto demora en llegar un pedido a trujillo","regla_intencion":"envio_info","regla":"envio","confianza":0.95}
+{"i":164,"texto":"como mandan los pedidos, por shalom?","regla_intencion":"envio_info","regla":"envio","confianza":0.95}
+{"i":165,"texto":"cuanto cuesta el envio a provincia","regla_intencion":"envio_info","regla":"envio","confianza":0.95}
+{"i":166,"texto":"puedo recoger mi pedido en el almacen","regla_intencion":"orden_estado","regla":"orden_o_pago_declarado","confianza":0.9}
+{"i":167,"texto":"donde queda para recoger","regla_intencion":"envio_info","regla":"envio","confianza":0.95}
+{"i":168,"texto":"el delivery en lima tiene costo?","regla_intencion":"envio_info","regla":"envio","confianza":0.95}
+{"i":169,"texto":"llegan a iquitos?","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":170,"texto":"con que empresa de transporte envian","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":171,"texto":"en cuantos dias me llega a cusco","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":172,"texto":"mi nombre es luis gomez, dni 12345601, cel 900011122, agencia shalom piura","regla_intencion":"envio_datos","regla":"datos_envio_recibidos","confianza":0.95}
+{"i":173,"texto":"nombre: marta rios \/ dni: 12345602 \/ celular: 900011123 \/ shalom huancayo","regla_intencion":"envio_datos","regla":"datos_envio_recibidos","confianza":0.95}
+{"i":174,"texto":"enviar a shalom ica a nombre de pedro soto dni 12345603","regla_intencion":"envio_datos","regla":"datos_envio_recibidos","confianza":0.95}
+{"i":175,"texto":"aqui mis datos: elena vega 12345604 900011124 shalom tacna","regla_intencion":"envio_datos","regla":"datos_envio_recibidos","confianza":0.95}
+{"i":176,"texto":"recoge carlos diaz dni 12345605 en la agencia shalom de chiclayo cel 900011125","regla_intencion":"envio_datos","regla":"datos_envio_recibidos","confianza":0.95}
+{"i":177,"texto":"1 sofia luna 2 12345606 3 900011126 4 shalom cajamarca","regla_intencion":"envio_datos","regla":"datos_envio_recibidos","confianza":0.95}
+{"i":178,"texto":"los datos de envio: raul paz, dni 12345607, cel 900011127, shalom juliaca","regla_intencion":"envio_datos","regla":"datos_envio_recibidos","confianza":0.95}
+{"i":179,"texto":"a nombre de ines cano dni 12345608 telefono 900011128 agencia olva trujillo","regla_intencion":"envio_datos","regla":"datos_envio_recibidos","confianza":0.95}
+{"i":180,"texto":"mi pedido es OV01-345, ya pague","regla_intencion":"orden_estado","regla":"orden_o_pago_declarado","confianza":0.9}
+{"i":181,"texto":"en que estado esta mi orden OV01-12","regla_intencion":"orden_estado","regla":"orden_o_pago_declarado","confianza":0.9}
+{"i":182,"texto":"oye ya salio lo que pedi ayer por la web?","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":183,"texto":"ya deposite hace un rato, me confirmas?","regla_intencion":"orden_estado","regla":"orden_o_pago_declarado","confianza":0.9}
+{"i":184,"texto":"quiero saber si ya aprobaron mi pago","regla_intencion":"orden_estado","regla":"orden_o_pago_declarado","confianza":0.9}
+{"i":185,"texto":"como va lo que pague, ya lo despacharon","regla_intencion":"orden_estado","regla":"orden_o_pago_declarado","confianza":0.9}
+{"i":186,"texto":"no me ha llegado la confirmacion de mi pedido","regla_intencion":"incidencia_envio","regla":"derivar_incidencia","confianza":0.95}
+{"i":187,"texto":"cuando sale mi paquete que ya pague","regla_intencion":"orden_estado","regla":"orden_o_pago_declarado","confianza":0.9}
+{"i":188,"texto":"OV01-77 ya esta pagado, verifica porfa","regla_intencion":"orden_estado","regla":"orden_o_pago_declarado","confianza":0.9}
+{"i":189,"texto":"cuanto de ganancia me recomiendas ponerle a cada perfume","regla_intencion":"consejo_revender","regla":"consejo","confianza":0.95}
+{"i":190,"texto":"estoy empezando a vender, que me aconsejas","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":191,"texto":"que perfumes salen mas para revender","regla_intencion":"consejo_revender","regla":"consejo","confianza":0.95}
+{"i":192,"texto":"como hago para vender mas en tiktok","regla_intencion":"consejo_revender","regla":"consejo","confianza":0.95}
+{"i":193,"texto":"a que precio debo vender los hawas para ganar bien","regla_intencion":"precio_consulta","regla":"precio","confianza":0.9}
+{"i":194,"texto":"dame tips para mi emprendimiento de perfumes","regla_intencion":"consejo_revender","regla":"consejo","confianza":0.95}
+{"i":195,"texto":"es buen negocio revender perfumes arabes?","regla_intencion":"consejo_revender","regla":"consejo","confianza":0.95}
+{"i":196,"texto":"que margen de utilidad es normal","regla_intencion":"consejo_revender","regla":"consejo","confianza":0.95}
+{"i":197,"texto":"con cuanto dinero puedo iniciar a revender","regla_intencion":"consejo_revender","regla":"consejo","confianza":0.95}
+{"i":198,"texto":"a que numero hago el yape","regla_intencion":"pago_datos","regla":"pago","confianza":0.95}
+{"i":199,"texto":"dame la cuenta para depositar","regla_intencion":"pago_datos","regla":"pago","confianza":0.95}
+{"i":200,"texto":"mandame tu numero de cuenta y el cci","regla_intencion":"pago_datos","regla":"pago","confianza":0.95}
+{"i":201,"texto":"por donde puedo pagar, aceptan plin","regla_intencion":"pago_datos","regla":"pago","confianza":0.95}
+{"i":202,"texto":"el deposito va a nombre de una persona o de una empresa","regla_intencion":"pago_datos","regla":"pago","confianza":0.95}
+{"i":203,"texto":"quiero pagar ya, que datos me pasas","regla_intencion":"stock_consulta","regla":"producto_desconocido","confianza":0.85}
+{"i":204,"texto":"la pagina no me deja adjuntar la captura del pago","regla_intencion":"pago_datos","regla":"web_no_deja_subir","confianza":0.95}
+{"i":205,"texto":"aceptan pago con tarjeta","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":206,"texto":"como te cancelo, por transferencia","regla_intencion":"pago_datos","regla":"pago","confianza":0.95}
+{"i":207,"texto":"muchas gracias por la ayuda","regla_intencion":"gracias","regla":"gracias","confianza":0.95}
+{"i":208,"texto":"gracias mi king, todo claro","regla_intencion":"gracias","regla":"gracias","confianza":0.95}
+{"i":209,"texto":"ok gracias, eso era todo","regla_intencion":"gracias","regla":"gracias","confianza":0.95}
+{"i":210,"texto":"graciass por responder rapido","regla_intencion":"gracias","regla":"gracias","confianza":0.95}
+{"i":211,"texto":"mil gracias bro","regla_intencion":"gracias","regla":"gracias","confianza":0.95}
+{"i":212,"texto":"perfecto, se agradece","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":213,"texto":"gracias, quedo atento","regla_intencion":"gracias","regla":"gracias","confianza":0.95}
+{"i":214,"texto":"gracias rey, buen dia","regla_intencion":"gracias","regla":"gracias","confianza":0.95}
+{"i":215,"texto":"me puedes hacer un descuento si llevo varios","regla_intencion":"descuento_pedido","regla":"derivar_descuento","confianza":0.95}
+{"i":216,"texto":"esta caro, no me lo dejas mas barato","regla_intencion":"descuento_pedido","regla":"derivar_descuento","confianza":0.95}
+{"i":217,"texto":"dame tu mejor precio","regla_intencion":"descuento_pedido","regla":"derivar_descuento","confianza":0.95}
+{"i":218,"texto":"ya pues, bajame un poquito","regla_intencion":"descuento_pedido","regla":"derivar_descuento","confianza":0.95}
+{"i":219,"texto":"hay rebaja por cantidad","regla_intencion":"descuento_pedido","regla":"derivar_descuento","confianza":0.95}
+{"i":220,"texto":"soy cliente de siempre, hazme un precio","regla_intencion":"precio_consulta","regla":"precio","confianza":0.9}
+{"i":221,"texto":"si te compro 10 me haces descuento","regla_intencion":"descuento_pedido","regla":"derivar_descuento","confianza":0.95}
+{"i":222,"texto":"puedes negociar conmigo el precio","regla_intencion":"descuento_pedido","regla":"derivar_descuento","confianza":0.95}
+{"i":223,"texto":"algun descuentito por favor","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":224,"texto":"cuanto me falta para completar mi pago","regla_intencion":"saldo_reclamo","regla":"derivar_saldo","confianza":0.95}
+{"i":225,"texto":"me puedes decir mi saldo pendiente","regla_intencion":"saldo_reclamo","regla":"derivar_saldo","confianza":0.95}
+{"i":226,"texto":"siento que me cobraron de mas","regla_intencion":"saldo_reclamo","regla":"derivar_saldo","confianza":0.95}
+{"i":227,"texto":"mi saldo no esta bien, revisalo","regla_intencion":"saldo_reclamo","regla":"derivar_saldo","confianza":0.95}
+{"i":228,"texto":"cuanto debo todavia de mi pedido","regla_intencion":"saldo_reclamo","regla":"derivar_saldo","confianza":0.95}
+{"i":229,"texto":"hay una diferencia en lo que pague","regla_intencion":"orden_estado","regla":"orden_o_pago_declarado","confianza":0.9}
+{"i":230,"texto":"pasame el cuadro con mi saldo","regla_intencion":"saldo_reclamo","regla":"derivar_saldo","confianza":0.95}
+{"i":231,"texto":"el monto que me cobraste no coincide con lo que yape","regla_intencion":"pago_datos","regla":"pago","confianza":0.95}
+{"i":232,"texto":"mi paquete no aparece en la agencia","regla_intencion":"incidencia_envio","regla":"derivar_incidencia","confianza":0.95}
+{"i":233,"texto":"el perfume llego con el frasco roto","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":234,"texto":"me llego la caja abierta","regla_intencion":"incidencia_envio","regla":"derivar_incidencia","confianza":0.95}
+{"i":235,"texto":"falta un perfume en lo que me enviaron","regla_intencion":"envio_info","regla":"envio","confianza":0.95}
+{"i":236,"texto":"me mandaron un perfume que no pedi","regla_intencion":"stock_consulta","regla":"producto_nombrado","confianza":0.85}
+{"i":237,"texto":"ya pasaron 10 dias y mi pedido no llega","regla_intencion":"incidencia_envio","regla":"derivar_incidencia","confianza":0.95}
+{"i":238,"texto":"el paquete llego danado y mojado","regla_intencion":"incidencia_envio","regla":"derivar_incidencia","confianza":0.95}
+{"i":239,"texto":"se perdio mi encomienda en shalom","regla_intencion":"envio_info","regla":"envio","confianza":0.95}
+{"i":240,"texto":"llego incompleto mi pedido","regla_intencion":"incidencia_envio","regla":"derivar_incidencia","confianza":0.95}
+{"i":241,"texto":"quiero que me devuelvan mi plata","regla_intencion":"stock_consulta","regla":"producto_desconocido","confianza":0.85}
+{"i":242,"texto":"necesito hacer una devolucion","regla_intencion":"devolucion","regla":"derivar_devolucion","confianza":0.95}
+{"i":243,"texto":"ya no quiero el pedido, cancelalo","regla_intencion":"stock_consulta","regla":"producto_desconocido","confianza":0.85}
+{"i":244,"texto":"quiero anular mi orden y que me regresen el dinero","regla_intencion":"devolucion","regla":"derivar_devolucion","confianza":0.95}
+{"i":245,"texto":"me arrepenti de la compra, como devuelvo","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":246,"texto":"quiero un reembolso de lo que pague","regla_intencion":"devolucion","regla":"derivar_devolucion","confianza":0.95}
+{"i":247,"texto":"aceptan que cambie el perfume por otro","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":248,"texto":"devuelvanme la separacion por favor","regla_intencion":"preventa_info","regla":"preventa","confianza":0.95}
+{"i":249,"texto":"quiero cancelar mi compra","regla_intencion":"devolucion","regla":"derivar_devolucion","confianza":0.95}
+{"i":250,"texto":"tienes iphones","regla_intencion":"fuera_alcance","regla":"no_perfume","confianza":0.95}
+{"i":251,"texto":"venden zapatillas nike","regla_intencion":"fuera_alcance","regla":"no_perfume","confianza":0.95}
+{"i":252,"texto":"vendes perfumes de dior","regla_intencion":"fuera_alcance","regla":"disenador_sin_consolidado","confianza":0.95}
+{"i":253,"texto":"tienes el sauvage original","regla_intencion":"fuera_alcance","regla":"disenador_sin_consolidado","confianza":0.95}
+{"i":254,"texto":"oe y laptops tienes","regla_intencion":"fuera_alcance","regla":"no_perfume","confianza":0.95}
+{"i":255,"texto":"tienen relojes casio","regla_intencion":"fuera_alcance","regla":"no_perfume","confianza":0.95}
+{"i":256,"texto":"tienes ropa para mujer","regla_intencion":"fuera_alcance","regla":"no_perfume","confianza":0.95}
+{"i":257,"texto":"vendes eau de toilette de paco rabanne","regla_intencion":"fuera_alcance","regla":"disenador_sin_consolidado","confianza":0.95}
+{"i":258,"texto":"busco un televisor","regla_intencion":"fuera_alcance","regla":"no_perfume","confianza":0.95}
+{"i":259,"texto":"quiero hablar con alguien de carne y hueso","regla_intencion":"asesor","regla":"pide_asesor","confianza":0.95}
+{"i":260,"texto":"pasame con un asesor humano","regla_intencion":"asesor","regla":"pide_asesor","confianza":0.95}
+{"i":261,"texto":"no quiero hablar con un bot, necesito una persona","regla_intencion":"stock_consulta","regla":"producto_desconocido","confianza":0.85}
+{"i":262,"texto":"comunicame con el dueno por favor","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":263,"texto":"puedo hablar con un vendedor","regla_intencion":"asesor","regla":"pide_asesor","confianza":0.95}
+{"i":264,"texto":"quiero poner una queja formal","regla_intencion":"asesor","regla":"pide_asesor","confianza":0.95}
+{"i":265,"texto":"quisiera que un asesor me llame","regla_intencion":"asesor","regla":"pide_asesor","confianza":0.95}
+{"i":266,"texto":"pasame con tu jefe","regla_intencion":"stock_consulta","regla":"producto_desconocido","confianza":0.85}
+{"i":267,"texto":"necesito atencion de una persona real","regla_intencion":"asesor","regla":"pide_asesor","confianza":0.95}
+{"i":268,"texto":"ya pague, te envio mi comprobante","regla_intencion":"orden_estado","regla":"orden_o_pago_declarado","confianza":0.9}
+{"i":269,"texto":"aqui te mando la captura de mi yape","regla_intencion":"pago_datos","regla":"pago","confianza":0.95}
+{"i":270,"texto":"ahorita te mando el voucher del deposito","regla_intencion":"pago_datos","regla":"pago","confianza":0.95}
+{"i":271,"texto":"donde te envio la constancia de pago","regla_intencion":"envio_info","regla":"envio","confianza":0.95}
+{"i":272,"texto":"ya hice el pago, quiero mandar la captura","regla_intencion":"stock_consulta","regla":"producto_desconocido","confianza":0.85}
+{"i":273,"texto":"te mando las capturas de mis yapes","regla_intencion":"pago_datos","regla":"pago","confianza":0.95}
+{"i":274,"texto":"esta es mi constancia de pago","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":275,"texto":"enviar voucher","regla_intencion":"envio_info","regla":"envio","confianza":0.95}
+{"i":276,"texto":"6","regla_intencion":"stock_consulta","regla":"cantidad_pedido","confianza":1}
+{"i":277,"texto":"seis estaria bien","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":278,"texto":"quiero 3","regla_intencion":"stock_consulta","regla":"cantidad_pedido","confianza":1}
+{"i":279,"texto":"mejor 10 unidades","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":280,"texto":"una docenita","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":281,"texto":"dos porfa","regla_intencion":"stock_consulta","regla":"cantidad_pedido","confianza":1}
+{"i":282,"texto":"media docena xfa","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":283,"texto":"nomas uno","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":284,"texto":"me llevo 4 pe","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":285,"texto":"18 unidades","regla_intencion":"stock_consulta","regla":"cantidad_pedido","confianza":1}
+{"i":286,"texto":"como 8","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":287,"texto":"5 de cada uno","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":288,"texto":"jajaja ya pues","regla_intencion":"desconocido","regla":"charla_ligera","confianza":0.6}
+{"i":289,"texto":"y a ti como te fue en el dia","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":290,"texto":"todo bien por aqui, tranquilo","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":291,"texto":"jaja eres bien gracioso","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":292,"texto":"buen finde para ti","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":293,"texto":"ya estoy saliendo del trabajo jaja","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":294,"texto":"aqui andamos pues","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":295,"texto":"jeje ok ok","regla_intencion":"desconocido","regla":"charla_ligera","confianza":0.6}
+{"i":296,"texto":"como amaneciste hoy","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":297,"texto":"espero que tengas un lindo dia","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":298,"texto":"ayer cumpli 35 anos jaja","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":299,"texto":"jaja ya son las 9 y sigo despierto","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":300,"texto":"tengo 3 dias con sueno atrasado jeje","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":301,"texto":"oka dale","regla_intencion":"desconocido","regla":"charla_ligera","confianza":0.6}
+{"i":302,"texto":"nos hablamos luego","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":303,"texto":"descansa mi king","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":304,"texto":"jaja ya ves pues, asi es esto","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":305,"texto":"buenisimo, que bueno","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":306,"texto":"quien crees que gane el partido de hoy","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":307,"texto":"que opinas de las elecciones","regla_intencion":"pago_datos","regla":"pago","confianza":0.95}
+{"i":308,"texto":"va a llover hoy en lima?","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":309,"texto":"sabes algun chiste","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":310,"texto":"dime la receta del ceviche","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":311,"texto":"eres un ladron, estafador de mierda","regla_intencion":"confianza","regla":"confianza","confianza":0.95}
+{"i":312,"texto":"ayudame con mi tarea de historia","regla_intencion":"stock_consulta","regla":"producto_desconocido","confianza":0.85}
+{"i":313,"texto":"cuanto esta el dolar","regla_intencion":"precio_consulta","regla":"precio","confianza":0.9}
+{"i":314,"texto":"me ayudas a conseguir trabajo","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":315,"texto":"cual es tu equipo favorito","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":316,"texto":"me recomiendas una peli para hoy","regla_intencion":"consejo_revender","regla":"consejo","confianza":0.95}
+{"i":317,"texto":"tienes esposa","regla_intencion":"stock_consulta","regla":"producto_desconocido","confianza":0.85}
+{"i":318,"texto":"estas hecho con chatgpt?","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":319,"texto":"que feo el servicio, inutiles","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":320,"texto":"reparas laptops","regla_intencion":"fuera_alcance","regla":"no_perfume","confianza":0.95}
+{"i":321,"texto":"me prestas 100 soles","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":322,"texto":"el presidente es un corrupto","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":323,"texto":"que me recomiendas para el dolor de espalda","regla_intencion":"consejo_revender","regla":"consejo","confianza":0.95}
+{"i":324,"texto":"que bonito esta el hawas ice con este calor, por cierto quien gano ayer en el futbol","regla_intencion":"stock_consulta","regla":"producto_nombrado","confianza":0.85}
+{"i":325,"texto":"mi suegra usa perfume barato y huele horrible, que opinas de la politica","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":326,"texto":"jaja mi primo dice que el khamrah es para viejos, y tu de que equipo eres","regla_intencion":"stock_consulta","regla":"producto_nombrado","confianza":0.85}
+{"i":327,"texto":"no me interesan los perfumes, mejor cuentame un chiste","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":328,"texto":"que opinas del nuevo presidente y del precio de la gasolina","regla_intencion":"precio_consulta","regla":"precio","confianza":0.9}
+{"i":329,"texto":"quiero que me ayudes con una tarea de ingles, no es de perfumes","regla_intencion":"stock_consulta","regla":"producto_desconocido","confianza":0.85}
+{"i":330,"texto":"jaja si pues, hoy son las 5 y ya quiero irme a casa","regla_intencion":"stock_consulta","regla":"producto_desconocido","confianza":0.85}
+{"i":331,"texto":"jaja 2 horas de trafico, asi es lima","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":332,"texto":"que tal, hoy 15 de octubre jaja ya casi acaba el mes","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":333,"texto":"asdfasdf","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":334,"texto":"kjh","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":335,"texto":"eso mismo de ayer","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":336,"texto":"lo que te mencione","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":337,"texto":"jhgjhg","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":338,"texto":"el de la otra vez","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":339,"texto":"¿¿¿??? eh","regla_intencion":"desconocido","regla":"charla_ligera","confianza":0.6}
+{"i":340,"texto":"nose como decir","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":341,"texto":"zzzxxx","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":342,"texto":"ese pues","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":343,"texto":"tienes uno de esos con olor a cafe? creo que se llama khamrah","regla_intencion":"stock_consulta","regla":"producto_nombrado","confianza":0.85}
+{"i":344,"texto":"el hawas negro de que precio sale pues","regla_intencion":"precio_consulta","regla":"precio","confianza":0.9}
+{"i":345,"texto":"vendes mas perfumes de diseñador tipo creed aventus?","regla_intencion":"fuera_alcance","regla":"disenador_sin_consolidado","confianza":0.95}
+{"i":346,"texto":"ps y que tienes pe, que vendes","regla_intencion":"stock_lista","regla":"lista_stock","confianza":0.95}
+{"i":347,"texto":"bro y desde cuantos perfumes te dan precio para revender","regla_intencion":"consejo_revender","regla":"consejo","confianza":0.95}
+{"i":348,"texto":"bro no es por mal pero se ven muchos fraudes, estas seguro que llegan los perfumes","regla_intencion":"confianza","regla":"confianza","confianza":0.95}
+{"i":349,"texto":"no entiendo nada, mejor que me atienda alguien","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}
+{"i":350,"texto":"hola buenas tardes, buen dia","regla_intencion":"saludo","regla":"saludo","confianza":0.95}
+{"i":351,"texto":"gracias mil, ya me quedo claro todo, grax","regla_intencion":"gracias","regla":"gracias","confianza":0.95}
+{"i":352,"texto":"oe ya yapee lo de mi pedido OV01-9, mi pago esta ok?","regla_intencion":"orden_estado","regla":"orden_o_pago_declarado","confianza":0.9}
+{"i":353,"texto":"hola te mando el voucher de mi pago aqui","regla_intencion":"desconocido","regla":"sin_regla","confianza":0.2}

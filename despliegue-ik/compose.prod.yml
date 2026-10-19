@@ -94,6 +94,8 @@ services:
       # El webhook va por la red interna, no por nginx: no depende del dominio ni del certificado.
       WHATSAPP_WEBHOOK_BASE: http://ik_backend:8000
       QA_RUNNER_ENABLED: "false"
+      # Clasificador de intención (bot-embed/). Dejar apagado hasta activar el servicio ik_embed de más abajo.
+      # EMBED_URL: http://ik_embed:8000
       FILESYSTEM_DRIVER: s3
       AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY:-}
       AWS_SECRET_ACCESS_KEY: ${S3_SECRET_KEY:-}
@@ -173,6 +175,23 @@ services:
     # GET http://127.0.0.1:18522/_go/salud.
     mem_limit: 128m   # 64m lo mataba el kernel al convertir fotos WebP→JPEG para el bot (19-10)
     networks: [ik]
+
+  # ── ik_embed: clasificador de intención de ventas (bot-embed/) — COMENTADO, NO DESPLEGADO ──
+  # e5-small ONNX + regresión logística, todo horneado en la imagen (≈ 0,5 GB de RAM medida, ver bot-embed/INFORME.md).
+  # El servidor tiene poca RAM libre: no lo enciendas en horario de venta ni junto a otro build.
+  # Para activarlo (siempre con el sí explícito del dueño):
+  #   1. Construir la imagen FUERA del servidor (en el Mac, linux/amd64) y subirla:
+  #        docker buildx build --platform linux/amd64 -t localhost/ik-embed:latest --load bot-embed
+  #        docker save localhost/ik-embed:latest | gzip | ssh <servidor> 'gunzip | docker load'
+  #   2. Descomentar este bloque y levantarlo SOLO:  docker compose -p import-king up -d --no-deps ik_embed
+  #   3. Descomentar `EMBED_URL: http://ik_embed:8000` en el entorno de ik_backend y recrear SOLO el backend.
+  #   Sin EMBED_URL el bot ni lo llama; si el servicio cae, el cliente PHP lo recuerda 30 s y sigue con las reglas.
+  # ik_embed:
+  #   image: localhost/ik-embed:latest
+  #   container_name: ik_tienda_embed
+  #   restart: unless-stopped
+  #   mem_limit: 700m
+  #   networks: [ik]
 
   ik_frontend:
     image: localhost/ik-frontend-sistema:latest
