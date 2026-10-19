@@ -347,57 +347,20 @@ final class Motor
         return self::r($S, [$l[0], $p['texto']], 'pago_datos', '§10.2', $p);
     }
 
-    /** Perfumes por página del catálogo (se ven bien en WhatsApp Web y en el teléfono). */
-    private const POR_PAGINA = 5;
-
     /**
-     * «Ver catálogo»: encabezado, luego 5 tarjetas por página (foto, precio y botones 🛒 Pedir / 👤 Asesor)
-     * y al final «➕ Ver más». Sin foto o si el servidor rechaza los botones, cada tarjeta sale como texto.
-     * Los precios salen del catálogo; el stock «sin límite» (≥ 1000) no se muestra como cifra.
+     * «Ver catálogo»: el catálogo completo ya está en la tienda web, así que se manda el enlace
+     * (decisión del dueño, 19-10: listarlo por WhatsApp sobraba). Si busca uno en específico,
+     * lo dice por su nombre y el bot le manda la foto, el precio y le pregunta cuántas unidades.
      */
     private static function stockLista(array &$S, int $pagina = 1): array
     {
         $cfg = $S['cfg'];
-        $todas = Catalogo::enStock($S['cid'], 200);
-        $f = Config::faltantesDe($cfg, 'stock');
-        if ($f) return self::faltante($S, 'stock_lista', 'tienda_url');
-        if (! $todas) return self::derivacion($S, 'stock_lista', 'sin productos con stock en el catálogo', '§10.2', 'Ahorita no tengo el catálogo a la mano mi king. Déjame confirmarlo con el asesor y te aviso 🙌');
-
-        $total = count($todas);
-        $paginas = (int) ceil($total / self::POR_PAGINA);
-        $pagina = max(1, min($pagina, $paginas));
-        $desde = ($pagina - 1) * self::POR_PAGINA;
-        $filas = array_slice($todas, $desde, self::POR_PAGINA);
-        $hasta = $desde + count($filas);
+        if (Config::faltantesDe($cfg, 'stock')) return self::faltante($S, 'stock_lista', 'tienda_url');
         $url = trim((string) $cfg['negocio']['tienda_url']);
-        $S['ses']['cat_pagina'] = $pagina;
-
-        $out = [];
-        if ($pagina === 1) {
-            $marcas = [];
-            foreach ($todas as $p) { $m = trim((string) ($p->manufacturer ?: 'Otras')); $marcas[$m] = ($marcas[$m] ?? 0) + 1; }
-            arsort($marcas);
-            $cols = implode(' · ', array_map(fn ($m, $n) => mb_strtoupper($m) . " ({$n})", array_keys($marcas), $marcas));
-            $out[] = "Aquí está el catálogo mi king 👑\nColecciones: {$cols}\nResponde *P1*, *P2*… para pedir el que te guste.\n🛒 Tienda: {$url}";
-        }
-        $out[] = "Perfumes " . ($desde + 1) . "–{$hasta} de {$total}";
-        $S['ses']['cat_ids'] = [];
-        foreach ($filas as $k => $p) {
-            $linea = trim((string) $p->manufacturer);
-            $S['ses']['cat_ids'][] = (int) $p->id;
-            // Foto sola con su texto (WhatsApp rechaza los botones desde este número); pedirlo = «P1», «P2»…
-            $caption = '*' . $p->name . "*\n" . Texto::soles($p->price) . ($linea !== '' ? ' · ' . $linea : '')
-                . ((int) $p->stock < 1000 && (int) $p->stock > 0 ? ' · quedan ' . (int) $p->stock : '')
-                . "\nResponde *P" . ($k + 1) . '* para pedirlo 🛒';
-            $out[] = ['texto' => $caption, 'interactivo' => ['foto' => ['producto_id' => (int) $p->id]]];
-        }
-        if ($hasta < $total) {
-            $out[] = "Te mostré {$hasta} de {$total} perfumes mi king. Escribe *más* para ver los siguientes 👇\nO responde *P1*, *P2*… para pedir el que te guste.";
-        } else {
-            $out[] = "Esos son todos mi king 🙌 Pide en {$url} y mándame la cap del pago 👑";
-        }
         $S['etapa'] = ['interesado', 'pidió el catálogo'];
-        return self::r($S, $out, 'stock_lista', '§10.3', ['plantilla' => '§7.8', 'vars' => ['PRODUCTO_n' => 'catalogo', 'PRECIO_n' => 'catalogo', 'TIENDA_URL' => 'config:negocio.tienda_url']]);
+        return self::r($S, ["Aquí tienes el catálogo completo con fotos y precios mi king 👑", $url,
+            'Si buscas uno en específico, dime el nombre y te paso su foto y precio 🙌'], 'stock_lista', '§10.3',
+            ['plantilla' => null, 'vars' => ['TIENDA_URL' => 'config:negocio.tienda_url']]);
     }
 
     /** URL pública (firmada) de la foto de un perfume, para que WhatsApp la baje; null si no tiene. */
@@ -494,11 +457,17 @@ final class Motor
             case 'producto':
                 $r = $it['row'];
                 $stock = (int) $r->stock;
-                $S['ses']['espera'] = 'separar';
-                $l = $precio
-                    ? ["A " . Texto::soles($r->price) . " el {$r->name} mi king 🙌", "Quedan {$stock} " . ($stock === 1 ? 'unidad' : 'unidades') . '. Está saliendo rápido. ¿Te lo separo?']
-                    : ["Sí mi king, el {$r->name} está a " . Texto::soles($r->price) . ' 👑', "Quedan {$stock} " . ($stock === 1 ? 'unidad' : 'unidades') . '. ¿Te lo separo?'];
-                return self::r($S, $l, $i, $precio ? '§10.7' : '§10.2', ['plantilla' => null, 'vars' => ['PRODUCTO' => 'catalogo', 'PRECIO' => 'catalogo', 'UNIDADES' => 'catalogo']]);
+                $S['ses']['pedido'] = ['id' => (int) $r->id];
+                $S['ses']['espera'] = 'cantidad';
+                $min = (int) $cfg['negocio']['minimo_mayorista'];
+                $linea = trim((string) $r->manufacturer);
+                // Foto con su nombre y precio (si no tiene o no sale, llega el mismo texto sin foto).
+                $caption = '*' . $r->name . "*\n" . Texto::soles($r->price) . ($linea !== '' ? ' · ' . $linea : '')
+                    . ($stock > 0 && $stock < 1000 ? ' · quedan ' . $stock : '');
+                $tarjeta = ['texto' => $caption, 'interactivo' => ['foto' => ['producto_id' => (int) $r->id]]];
+                $cuantas = $min > 0 ? "¿Cuántas unidades quieres? Desde {$min} unidades va a precio mayorista 🙌" : '¿Cuántas unidades quieres? 🙌';
+                $l = [$precio ? "A " . Texto::soles($r->price) . " el {$r->name} mi king 🙌" : "Sí mi king, el {$r->name} está a " . Texto::soles($r->price) . ' 👑', $tarjeta, $cuantas];
+                return self::r($S, $l, $i, $precio ? '§10.7' : '§10.2', ['plantilla' => null, 'vars' => ['PRODUCTO' => 'catalogo', 'PRECIO' => 'catalogo', 'UNIDADES' => 'catalogo', 'MINIMO' => 'config:negocio.minimo_mayorista']]);
             case 'varios':
                 $con = array_values(array_filter($it['opciones'], fn ($o) => (float) $o->stock > 0));
                 if (! $con) return self::noDisponible($S, $i, $it['nombre'], $it['linea'], [], false);

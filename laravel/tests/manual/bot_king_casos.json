@@ -460,14 +460,15 @@
     "contiene": [
      "mi king",
      "arabian sky",
-     "separo"
+     "cuántas unidades"
     ],
     "no_contiene": [
      "ya te dije",
      "no molestes"
     ],
     "regla": "§10.7"
-   }
+   },
+   "nota": "19-10: tras cotizar, el bot pregunta cuántas unidades (en vez de «¿te lo separo?»)."
   },
   {
    "id": "C18",
@@ -1139,12 +1140,12 @@
     "derivar": false,
     "contiene": [
      "mi king",
-     "Perfumes 1",
-     "tienda"
+     "catálogo"
     ],
     "no_contiene": [],
     "regla": "§10.3"
-   }
+   },
+   "nota": "Decisión del dueño 19-10: «Ver catálogo» manda el enlace de la tienda, no la lista."
   },
   {
    "id": "C47",
@@ -1568,15 +1569,15 @@
   },
   {
    "id": "C64",
-   "fuente": "catálogo con fotos (pedido del dueño)",
+   "fuente": "dueño 19-10: catálogo = enlace",
    "preset": "completa",
    "mensajes": [
     {
-     "texto": "quiero ver el catalogo",
+     "texto": "hola",
      "tipo": "texto"
     },
     {
-     "texto": "mas",
+     "texto": "1",
      "tipo": "texto"
     }
    ],
@@ -1585,24 +1586,22 @@
     "derivar": false,
     "contiene": [
      "mi king",
-     "Perfumes 6"
+     "catálogo",
+     "tienda"
     ],
     "no_contiene": [
-     "pago confirmado"
+     "pago confirmado",
+     "Perfumes 1"
     ]
    }
   },
   {
    "id": "C65",
-   "fuente": "pedido del dueño: conversar al elegir un perfume",
+   "fuente": "dueño 19-10: pide uno en específico → foto, precio y cantidad",
    "preset": "completa",
    "mensajes": [
     {
-     "texto": "quiero ver el catalogo",
-     "tipo": "texto"
-    },
-    {
-     "texto": "p2",
+     "texto": "tienes hawas ice?",
      "tipo": "texto"
     }
    ],
@@ -1620,15 +1619,11 @@
   },
   {
    "id": "C66",
-   "fuente": "pedido del dueño: cantidad y total",
+   "fuente": "dueño 19-10: cantidad y total",
    "preset": "completa",
    "mensajes": [
     {
-     "texto": "quiero ver el catalogo",
-     "tipo": "texto"
-    },
-    {
-     "texto": "p1",
+     "texto": "a cuanto el 9pm",
      "tipo": "texto"
     },
     {
@@ -1651,15 +1646,11 @@
   },
   {
    "id": "C67",
-   "fuente": "pedido del dueño: cantidad con palabras",
+   "fuente": "dueño 19-10: cantidad con palabras",
    "preset": "completa",
    "mensajes": [
     {
-     "texto": "catalogo",
-     "tipo": "texto"
-    },
-    {
-     "texto": "p3",
+     "texto": "tienes khamrah",
      "tipo": "texto"
     },
     {
