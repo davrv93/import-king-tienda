@@ -20,6 +20,7 @@ import { apiFetch, asArray, Button, Field, Modal, fetchApiBlob, useDialog, useTo
 import NavIcon from '../components/NavIcon.jsx';
 import { AVISOS_CSS, VinculacionWhatsApp } from './AvisosWhatsAppView.jsx';
 import TrazasLista from '../components/TrazasLista.jsx';
+import MemoriaCliente from '../components/MemoriaCliente.jsx';
 import BotKingTab, { Interruptor } from '../components/BotKingTab.jsx';
 
 const ETAPAS = [
@@ -220,7 +221,7 @@ function Chat({ numero, onClose, aviso, navigate, canal }) {
   const [texto, setTexto] = useState('');
   const [enviando, setEnviando] = useState(false);
   const [imagenes, setImagenes] = useState({});
-  const [vista, setVista] = useState('chat');     // chat · trazas
+  const [vista, setVista] = useState('chat');     // chat · trazas · memoria
   const finRef = useRef(null);
 
   const cargar = useCallback(async () => {
@@ -303,9 +304,12 @@ function Chat({ numero, onClose, aviso, navigate, canal }) {
           <div className="wv-chat-vistas" role="tablist" aria-label="Ver">
             <button type="button" role="tab" aria-selected={vista === 'chat'} className={vista === 'chat' ? 'on' : ''} onClick={() => setVista('chat')}>Mensajes</button>
             <button type="button" role="tab" aria-selected={vista === 'trazas'} className={vista === 'trazas' ? 'on' : ''} onClick={() => setVista('trazas')}>Trazas</button>
+            <button type="button" role="tab" aria-selected={vista === 'memoria'} className={vista === 'memoria' ? 'on' : ''} onClick={() => setVista('memoria')}>Memoria</button>
           </div>
           {vista === 'trazas' ? (
             <TrazasLista numero={d.numero} vacio="Todavía no hay trazas de esta conversación." />
+          ) : vista === 'memoria' ? (
+            <MemoriaCliente numero={d.numero} aviso={aviso} />
           ) : (
           <div className="wv-mensajes">
             {asArray(d.mensajes).length === 0 && <p className="muted">Sin mensajes guardados.</p>}

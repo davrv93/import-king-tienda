@@ -15,6 +15,7 @@ Vive solo en `import-king-tienda`; el bot de farmacia (`VentaBot`) queda apagado
 | `Llm.php` | Gemini (`GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_FALLBACK_MODEL`), 20 s; solo clasifica lo desconocido y redacta consejo/charla |
 | `Pausa.php` | Viernes 18:00 → sábado 18:00 (Lima). Días como Carbon: 0 = domingo … 6 = sábado |
 | `Config.php` | Datos del negocio (los escribe la pantalla Bot): cuentas, fechas, porcentajes, interruptores |
+| `Memoria.php` | Memoria por cliente (tabla `wa_memoria`): perfumes consultados, pedido en curso, líneas, compras pagadas, notas del vendedor. Solo hechos, nunca el texto de los mensajes; 12 meses de retención perezosa |
 | `Texto.php` | Normalizar, clave fonética, similitud |
 | `resources/bot/modelo_venta_digest.md` | Resumen del modelo para el prompt (sin precios ni cuentas) |
 
@@ -25,7 +26,7 @@ Motor::responder(int $cid, string $numero, string $texto, array $ctx = []): arra
 → respuestas (string | {texto, interactivo}), derivar, intencion, regla, plantilla, modelo,
   motivo_derivacion, pasos[], sesion
 ```
-`ctx`: `tipo`, `nombre`, `simular` (sin ningún efecto: ni cola, ni trazas, ni etapas, ni sesión en Cache; la sesión entra y sale
+`ctx`: `tipo`, `nombre`, `memoria` (array de `Memoria`; en simular sustituye a la tabla), `simular` (sin ningún efecto: ni cola, ni trazas, ni etapas, ni sesión en Cache; la sesión entra y sale
 en `ctx['sesion']` → `sesion`), `ahora` (Carbon), `ia` (false apaga Gemini), `wa_id`, `pago_wa_activo`, `filtros` (true = al simular también respeta apagado/piloto/persona).
 Con `simular=false` guarda la sesión 30 min en Cache y escribe trazas `bot.intencion | bot.regla | bot.plantilla | bot.modelo | bot.verificador | bot.deriva | bot.pausa`.
 
@@ -39,6 +40,15 @@ asesor*, desconocido, pausa (y `silencio`/`adjunto` internas, sin respuesta). `*
 2. Silencio (sin llamar al motor ni a Gemini): conversación tomada por una persona, equipo/titular, número fuera del piloto (`whatsapp.c{id}.piloto`). Fuera del piloto el titular sí recibe el aviso genérico.
 3. El motor corre en `app()->terminating(...)` (Evolution no espera). Audio: acuse, `Transcripcion::deWhatsApp`, y el texto va al motor. Imagen/PDF: si `PagoWhatsApp::activo` el motor NO contesta (lo hace PagoWhatsApp); si no, responde «¡Recibido mi king!…».
 4. Cada respuesta se encola (`Cola::encolar(..., 'bot', ...)`, huella por mensaje de WhatsApp: un reintento de Evolution no duplica) y se drena sin pausa. Al derivar: `Prospectos::tomar` (el bot se calla 2 h) y, si `derivacion.avisar` y `pago_wa.c{id}.avisar`, aviso `bot_deriva` al número destino (en piloto solo sale si ese número está en la lista).
+
+## Memoria y reconducción
+- `Memoria::cargar` al empezar el turno y `Memoria::registrar` al terminarlo (solo en vivo, jamás rompe la respuesta). En `simular` el motor lee `ctx['memoria']` y no escribe nada.
+- Cliente que vuelve (> 6 h sin escribir, sesión nueva) + «hola»: «¡Hola de nuevo, {nombre} mi king! 👑»; si dejó un pedido a medias (< 24 h, etapa cantidad o web): «Íbamos con el {perfume} ({n} u.)…», y el menú. Sin nombre de perfil no se inventa uno.
+- Reconducir (`charla`, `fuera_tema`, `desconocido`): una línea + el siguiente paso de venta: cantidad pendiente → total/web pendiente → último perfume → pista del menú. Al tercer desvío seguido deriva (motivo «conversación fuera de tema»). Cualquier respuesta que no reconduce reinicia la cuenta.
+- Mismo perfume otra vez: «El {perfume}, otra vez mi king 😄 está a S/ {precio}».
+- Gancho de embeddings: `Bot\Embedding::clasificar($texto, ['ultima_intencion','espera'])` solo si la clase existe y devuelve `activa === true`; si no, todo como antes (Gemini y, si no, reconducir).
+- Trazas nuevas: `bot.memoria` (qué hechos se usaron) y `bot.reconduce` (estado → línea elegida). API: `GET|PUT|DELETE /botica/whatsapp/prospectos/{numero}/memoria`.
+- Pruebas: casos C70–C94 con `"memoria": {…}` y `php tests/manual/bot_king_memoria.php` (modo vivo en transacción).
 
 ## Interruptores
 - `bot_ik.c{id}.enabled` = `1` enciende el bot de la empresa (`Config::encender`). Arranca apagado; no lo enciende ningún código de esta carpeta.

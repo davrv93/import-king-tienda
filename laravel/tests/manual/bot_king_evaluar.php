@@ -10,6 +10,15 @@
  * Sin --ia, Gemini no se llama: todo lo desconocido deriva. Con --ia se usa la
  * clave GEMINI_API_KEY del contenedor para clasificar/redactar lo desconocido.
  * Sale con código 1 si pasa menos del 90 % o falla una regla global.
+ *
+ * Memoria del cliente (Bot\Memoria): un caso puede traer `"memoria": {…}` que siembra ctx['memoria'] (el motor no toca
+ * la tabla wa_memoria al simular). Atajos para no depender de ids ni de fechas fijas, todo relativo a `ahora`:
+ *   "ultimo_contacto_hace_h": 9, "primer_contacto_hace_h": 400,
+ *   "perfumes": [{"perfume": "Khamrah", "veces": 2, "hace_h": 30}],
+ *   "pedido_en_curso": {"perfume": "Khamrah", "cantidad": 3, "etapa": "web"|"cantidad"|"cerrado", "hace_h": 2},
+ *   y los campos canónicos tal cual (nombre, tipo_cliente, compras_pagadas, notas, mensajes, lineas_favoritas).
+ * También `"nombre"` (perfil de WhatsApp; '' = sin nombre) y `"ahora"` ("2026-10-21 12:00", hora de Lima) por caso, y
+ * en `esperado`: `"pasos"` / `"sin_pasos"` (pasos de traza que deben / no deben salir, p. ej. "bot.memoria").
  */
 
 use App\Support\Botica\Bot\Config;
@@ -107,12 +116,14 @@ try {
 
         $ses = (array) ($c['sesion'] ?? []);
         $R = null; $propias = [];
+        $ahoraCaso = isset($c['ahora']) ? Carbon::parse((string) $c['ahora'], 'America/Lima') : ($p === 'pausa' ? $viernes : $miercoles);
+        $memoria = isset($c['memoria']) ? sembrarMemoria((array) $c['memoria'], $ahoraCaso, $cid) : null;
         foreach ($c['mensajes'] as $msg) {
             $propias[] = (string) $msg['texto'];
             $R = Motor::responder($cid, $numero, (string) $msg['texto'], [
-                'tipo' => $msg['tipo'] ?? 'texto', 'simular' => true, 'ia' => $usarIa, 'sesion' => $ses, 'nombre' => 'Cliente',
-                'ahora' => $p === 'pausa' ? $viernes : $miercoles,
-            ]);
+                'tipo' => $msg['tipo'] ?? 'texto', 'simular' => true, 'ia' => $usarIa, 'sesion' => $ses, 'nombre' => $c['nombre'] ?? 'Cliente',
+                'ahora' => $ahoraCaso,
+            ] + ($memoria !== null ? ['memoria' => $memoria] : []));
             $ses = $R['sesion'];
             $turno = textoDe($R);
             // ── reglas globales, turno a turno ──
@@ -145,6 +156,9 @@ try {
         if (isset($e['derivar']) && (bool) $e['derivar'] !== (bool) $R['derivar']) $fallos[] = 'derivar ' . ($R['derivar'] ? 'true' : 'false') . ' ≠ ' . ($e['derivar'] ? 'true' : 'false');
         foreach ($e['contiene'] ?? [] as $s) if (! str_contains($txt, Texto::norm((string) $s))) $fallos[] = "falta «{$s}»";
         foreach ($e['no_contiene'] ?? [] as $s) if ($s !== '' && str_contains($txt, Texto::norm((string) $s))) $fallos[] = "sobra «{$s}»";
+        $pasosR = array_column($R['pasos'] ?? [], 'paso');
+        foreach ($e['pasos'] ?? [] as $s) if (! in_array($s, $pasosR, true)) $fallos[] = "falta el paso de traza {$s}";
+        foreach ($e['sin_pasos'] ?? [] as $s) if (in_array($s, $pasosR, true)) $fallos[] = "sobra el paso de traza {$s}";
         if (isset($e['regla']) && $e['regla'] !== ($R['regla'] ?? null)) $avisos[] = "{$id}: regla {$R['regla']} (esperada {$e['regla']})";
 
         $fallos ? $mal++ : $ok++;
@@ -179,6 +193,32 @@ function textoDe(array $R): string
         else $o[] = $r;
     }
     return implode("\n", $o);
+}
+/** Convierte el atajo de un caso en la memoria canónica que entiende el motor (ids reales del catálogo sembrado). */
+function sembrarMemoria(array $m, Carbon $ahora, int $cid): array
+{
+    $hace = fn ($h) => $ahora->copy()->subMinutes((int) round(((float) $h) * 60))->toDateTimeString();
+    $id = function (string $nombre) use ($cid) {
+        $x = DB::table('products')->where('company_id', $cid)->where('name', $nombre)->value('id');
+        if (! $x) throw new RuntimeException("memoria: el perfume «{$nombre}» no está en el catálogo sembrado");
+        return (int) $x;
+    };
+    $o = $m;
+    $o['existe'] = true;
+    if (isset($m['ultimo_contacto_hace_h'])) { $o['ultimo_contacto_at'] = $hace($m['ultimo_contacto_hace_h']); unset($o['ultimo_contacto_hace_h']); }
+    if (isset($m['primer_contacto_hace_h'])) { $o['primer_contacto_at'] = $hace($m['primer_contacto_hace_h']); unset($o['primer_contacto_hace_h']); }
+    if (isset($m['perfumes'])) {
+        $o['perfumes'] = array_map(fn ($p) => isset($p['perfume'])
+            ? ['id' => $id($p['perfume']), 'nombre' => $p['perfume'], 'linea' => $p['linea'] ?? null, 'veces' => $p['veces'] ?? 1, 'ultima_at' => $hace($p['hace_h'] ?? 1)]
+            : $p, (array) $m['perfumes']);
+    }
+    if (isset($m['pedido_en_curso'])) {
+        $p = (array) $m['pedido_en_curso'];
+        $o['pedido_en_curso'] = isset($p['perfume'])
+            ? ['id' => $id($p['perfume']), 'nombre' => $p['perfume'], 'cantidad' => $p['cantidad'] ?? null, 'etapa' => $p['etapa'] ?? 'cantidad', 'actualizado_at' => $hace($p['hace_h'] ?? 1)]
+            : $p;
+    }
+    return $o;
 }
 function cifras(string $t): array
 {

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Support\Avisos\Cola;
 use App\Support\Botica\Bot\Config as BotConfig;
+use App\Support\Botica\Bot\Memoria;
 use App\Support\Botica\Bot\Motor;
 use App\Support\Botica\PagoWhatsApp;
 use App\Support\Botica\PedidoCodigo;
@@ -204,6 +205,48 @@ class WhatsAppVentasController extends Controller
             'items' => Traza::lista($tid, $numero, $pedido, $tipo, (int) $request->input('limite', 200)),
             'disponible' => Traza::disponible(),
         ]);
+    }
+
+    // ═════════════════════════ Memoria del bot por cliente ═════════════════════════
+
+    private function memoriaPayload(int $tid, string $numero): array
+    {
+        $m = Memoria::cargar($tid, $numero);
+        return ['memoria' => $m, 'hechos' => Memoria::hechos($m), 'disponible' => Memoria::disponible()];
+    }
+
+    /** GET /botica/whatsapp/prospectos/{numero}/memoria — lo que el bot recuerda de este cliente (solo hechos, nunca mensajes). */
+    public function memoria(Request $request, string $numero)
+    {
+        $tid = $this->tenantId();
+        if (! $tid) return response()->json(['message' => 'Empresa no resuelta.'], 400);
+        return response()->json($this->memoriaPayload($tid, $numero));
+    }
+
+    /** PUT /botica/whatsapp/prospectos/{numero}/memoria {notas} — el vendedor edita SOLO sus notas (máx. 1000). */
+    public function memoriaNotas(Request $request, string $numero)
+    {
+        $tid = $this->tenantId();
+        if (! $tid) return response()->json(['message' => 'Empresa no resuelta.'], 400);
+        if (! Memoria::disponible()) return response()->json(['message' => 'La memoria del bot todavía no está instalada (falta la migración).'], 503);
+        $notas = $request->input('notas', '');
+        if (! is_string($notas) && $notas !== null) return response()->json(['message' => 'Las notas deben ser texto.'], 422);
+        if (mb_strlen((string) $notas) > 1000) return response()->json(['message' => 'Las notas pasan de 1000 caracteres.'], 422);
+        Memoria::guardarNotas($tid, $numero, (string) $notas);
+        return response()->json($this->memoriaPayload($tid, $numero) + ['ok' => true]);
+    }
+
+    /** DELETE /botica/whatsapp/prospectos/{numero}/memoria — olvidar a este cliente (perfumes, pedido, notas, todo). */
+    public function memoriaOlvidar(Request $request, string $numero)
+    {
+        $tid = $this->tenantId();
+        if (! $tid) return response()->json(['message' => 'Empresa no resuelta.'], 400);
+        $n = self::digitos($numero);
+        $filas = Memoria::olvidar($tid, $n);
+        $quien = optional($request->user())->name ?? 'una persona';
+        Log::info('whatsapp bot: memoria del cliente olvidada', ['company_id' => $tid, 'numero' => '…' . substr($n, -4), 'filas' => $filas, 'por' => $quien]);
+        Traza::anotar($tid, $n, 'persona', 'memoria.olvidada', "{$quien} borró lo que el bot recordaba de este cliente", ['por' => $quien, 'user_id' => optional($request->user())->id, 'filas' => $filas]);
+        return response()->json(['ok' => true, 'olvidado' => $filas > 0] + $this->memoriaPayload($tid, $n));
     }
 
     /** GET /botica/whatsapp/adjunto/{inboxId} — la foto o el archivo de un mensaje, bajado al vuelo. */

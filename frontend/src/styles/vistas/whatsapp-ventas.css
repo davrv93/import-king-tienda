@@ -127,6 +127,24 @@
 .wv-responder textarea { flex: 1; min-width: 0; resize: vertical; }
 .wv-responder p { margin: 0; font-size: 12.5px; }
 
+/* ── Memoria del cliente (MemoriaCliente) · prefijo mem- ──────────────────── */
+.mem { display: grid; gap: 12px; min-width: 0; }
+.mem-seccion { display: grid; gap: 8px; padding: 12px 14px; border: 1.5px solid var(--line); border-radius: var(--radius); background: var(--panel); min-width: 0; }
+.mem-seccion h3 { margin: 0; font-size: 13px; font-weight: 800; color: var(--text); }
+.mem-hechos { margin: 0; display: grid; gap: 0; }
+.mem-hecho { display: grid; grid-template-columns: minmax(130px, 200px) minmax(0, 1fr); gap: 4px 12px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 13px; }
+.mem-hecho:first-child { border-top: 0; padding-top: 0; }
+.mem-hecho dt { color: var(--muted); font-weight: 700; font-size: 12.5px; }
+.mem-hecho dd { margin: 0; color: var(--text); overflow-wrap: anywhere; }
+.mem-vacio { margin: 0; font-size: 13px; }
+.mem-aviso { margin: 0; font-size: 12px; color: var(--muted); }
+.mem-notas { width: 100%; resize: vertical; min-height: 96px; font-size: 13.5px; line-height: 1.5; }
+.mem-notas-pie { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.mem-notas-pie small { font-size: 12px; min-width: 0; }
+.mem-peligro { grid-template-columns: minmax(0, 1fr) auto; align-items: center; border-color: var(--danger-border); background: var(--danger-bg); }
+.mem-peligro p { margin: 2px 0 0; font-size: 12.5px; }
+.mem .btn { min-height: 44px; }
+
 @media (max-width: 760px) {
   .wv-tablero { display: none; }
   .wv-lista { display: grid; }
@@ -134,6 +152,10 @@
   .wv-busca { max-width: none; }
   .wv-ajuste-campos, .wv-ajuste-piloto { grid-template-columns: 1fr; }
   .wv-msj { max-width: 92%; }
+  .wv-chat-vistas button { min-height: 44px; }
+  .mem-hecho { grid-template-columns: minmax(0, 1fr); }
+  .mem-peligro { grid-template-columns: minmax(0, 1fr); }
+  .mem-peligro .btn, .mem-notas-pie .btn { width: 100%; }
 }
 
 /* ── Pestaña Bot (BotKingTab) · prefijo bk- ───────────────────────────────── */

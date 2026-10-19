@@ -1809,6 +1809,10 @@ Route::middleware(['oauth', 'tenant'])->group(function () {
         Route::get('/prospectos',                            'Api\WhatsAppVentasController@prospectos');
         Route::get('/prospectos/{numero}',                   'Api\WhatsAppVentasController@detalle')->where('numero', '[0-9]+');
         Route::put('/prospectos/{numero}/etapa',             'Api\WhatsAppVentasController@etapa')->where('numero', '[0-9]+');
+        // Memoria del bot por cliente: ver lo que recuerda, editar las notas del vendedor y olvidar al cliente.
+        Route::get('/prospectos/{numero}/memoria',           'Api\WhatsAppVentasController@memoria')->where('numero', '[0-9]+');
+        Route::put('/prospectos/{numero}/memoria',           'Api\WhatsAppVentasController@memoriaNotas')->where('numero', '[0-9]+');
+        Route::delete('/prospectos/{numero}/memoria',        'Api\WhatsAppVentasController@memoriaOlvidar')->where('numero', '[0-9]+');
         Route::post('/prospectos/{numero}/tomar',            'Api\WhatsAppVentasController@tomar')->where('numero', '[0-9]+');
         Route::post('/prospectos/{numero}/devolver',         'Api\WhatsAppVentasController@devolver')->where('numero', '[0-9]+');
         Route::post('/prospectos/{numero}/responder',        'Api\WhatsAppVentasController@responder')->where('numero', '[0-9]+');

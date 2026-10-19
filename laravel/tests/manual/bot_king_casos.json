@@ -1721,6 +1721,835 @@
      "pago confirmado"
     ]
    }
+  },
+  {
+   "id": "C70",
+   "fuente": "memoria/reconducción 19-10: cliente que vuelve con pedido a medias",
+   "preset": "completa",
+   "nombre": "Pedro Pérez",
+   "memoria": {
+    "nombre": "Pedro",
+    "ultimo_contacto_hace_h": 9,
+    "mensajes": 12,
+    "pedido_en_curso": {
+     "perfume": "Khamrah",
+     "cantidad": 3,
+     "etapa": "web",
+     "hace_h": 2
+    }
+   },
+   "mensajes": [
+    {
+     "texto": "hola",
+     "tipo": "texto"
+    }
+   ],
+   "esperado": {
+    "intencion": "saludo",
+    "contiene": [
+     "mi king",
+     "Hola de nuevo, Pedro mi king",
+     "Íbamos con el Khamrah (3 u.)",
+     "seguimos con ese pedido o buscas otro perfume",
+     "Ver catálogo"
+    ],
+    "pasos": [
+     "bot.memoria"
+    ],
+    "no_contiene": [
+     "Bienvenido",
+     "Perez",
+     "pago confirmado"
+    ],
+    "derivar": false
+   }
+  },
+  {
+   "id": "C71",
+   "fuente": "memoria/reconducción 19-10: cliente que vuelve, pedido a medias sin cantidad aún",
+   "preset": "completa",
+   "nombre": "Lucía",
+   "memoria": {
+    "ultimo_contacto_hace_h": 7,
+    "pedido_en_curso": {
+     "perfume": "Hawas Ice",
+     "etapa": "cantidad",
+     "hace_h": 7
+    }
+   },
+   "mensajes": [
+    {
+     "texto": "buenas",
+     "tipo": "texto"
+    }
+   ],
+   "esperado": {
+    "intencion": "saludo",
+    "contiene": [
+     "Hola de nuevo, Lucia mi king",
+     "Íbamos con el Hawas Ice:",
+     "Ver catálogo"
+    ],
+    "no_contiene": [
+     "u.)",
+     "pago confirmado"
+    ],
+    "pasos": [
+     "bot.memoria"
+    ],
+    "derivar": false
+   }
+  },
+  {
+   "id": "C72",
+   "fuente": "memoria/reconducción 19-10: cliente que vuelve sin pedido: solo saludo y menú",
+   "preset": "completa",
+   "nombre": "Pedro",
+   "memoria": {
+    "ultimo_contacto_hace_h": 30,
+    "compras_pagadas": 1,
+    "tipo_cliente": "minorista",
+    "perfumes": [
+     {
+      "perfume": "Hawas Ice",
+      "veces": 1,
+      "hace_h": 30
+     }
+    ]
+   },
+   "mensajes": [
+    {
+     "texto": "hola",
+     "tipo": "texto"
+    }
+   ],
+   "esperado": {
+    "intencion": "saludo",
+    "contiene": [
+     "mi king",
+     "Hola de nuevo, Pedro mi king",
+     "Ver catálogo"
+    ],
+    "no_contiene": [
+     "Íbamos con",
+     "seguimos con ese pedido",
+     "pago confirmado"
+    ],
+    "pasos": [
+     "bot.memoria"
+    ],
+    "derivar": false
+   }
+  },
+  {
+   "id": "C73",
+   "fuente": "memoria/reconducción 19-10: el pedido de hace más de 24 h ya no se retoma",
+   "preset": "completa",
+   "nombre": "Pedro",
+   "memoria": {
+    "ultimo_contacto_hace_h": 32,
+    "pedido_en_curso": {
+     "perfume": "Khamrah",
+     "cantidad": 3,
+     "etapa": "web",
+     "hace_h": 30
+    }
+   },
+   "mensajes": [
+    {
+     "texto": "hola",
+     "tipo": "texto"
+    }
+   ],
+   "esperado": {
+    "intencion": "saludo",
+    "contiene": [
+     "Hola de nuevo, Pedro mi king",
+     "Ver catálogo"
+    ],
+    "no_contiene": [
+     "Íbamos con",
+     "pago confirmado"
+    ],
+    "derivar": false
+   }
+  },
+  {
+   "id": "C74",
+   "fuente": "memoria/reconducción 19-10: un pedido ya terminado no se retoma",
+   "preset": "completa",
+   "nombre": "Pedro",
+   "memoria": {
+    "ultimo_contacto_hace_h": 8,
+    "pedido_en_curso": {
+     "perfume": "Khamrah",
+     "cantidad": 3,
+     "etapa": "cerrado",
+     "hace_h": 3
+    }
+   },
+   "mensajes": [
+    {
+     "texto": "hola",
+     "tipo": "texto"
+    }
+   ],
+   "esperado": {
+    "intencion": "saludo",
+    "contiene": [
+     "Hola de nuevo, Pedro mi king",
+     "Ver catálogo"
+    ],
+    "no_contiene": [
+     "Íbamos con",
+     "pago confirmado"
+    ],
+    "derivar": false
+   }
+  },
+  {
+   "id": "C75",
+   "fuente": "memoria/reconducción 19-10: sin nombre de perfil nunca se inventa uno",
+   "preset": "completa",
+   "nombre": "",
+   "memoria": {
+    "ultimo_contacto_hace_h": 10
+   },
+   "mensajes": [
+    {
+     "texto": "hola",
+     "tipo": "texto"
+    }
+   ],
+   "esperado": {
+    "intencion": "saludo",
+    "contiene": [
+     "Hola de nuevo, mi king",
+     "Ver catálogo"
+    ],
+    "no_contiene": [
+     "cliente",
+     "pago confirmado"
+    ],
+    "derivar": false
+   }
+  },
+  {
+   "id": "C76",
+   "fuente": "memoria/reconducción 19-10: nombre con emojis o símbolos: se usa solo si queda una palabra real",
+   "preset": "completa",
+   "nombre": "👑 ✨",
+   "memoria": {
+    "ultimo_contacto_hace_h": 10
+   },
+   "mensajes": [
+    {
+     "texto": "hola",
+     "tipo": "texto"
+    }
+   ],
+   "esperado": {
+    "intencion": "saludo",
+    "contiene": [
+     "Hola de nuevo, mi king",
+     "Ver catálogo"
+    ],
+    "derivar": false,
+    "no_contiene": [
+     "pago confirmado"
+    ]
+   }
+  },
+  {
+   "id": "C77",
+   "fuente": "memoria/reconducción 19-10: «hola» a mitad de conversación (< 6 h) sigue siendo el menú",
+   "preset": "completa",
+   "nombre": "Pedro",
+   "memoria": {
+    "ultimo_contacto_hace_h": 2,
+    "pedido_en_curso": {
+     "perfume": "Khamrah",
+     "cantidad": 3,
+     "etapa": "web",
+     "hace_h": 2
+    }
+   },
+   "mensajes": [
+    {
+     "texto": "hola",
+     "tipo": "texto"
+    }
+   ],
+   "esperado": {
+    "intencion": "saludo",
+    "contiene": [
+     "mi king",
+     "Bienvenido a Imports King",
+     "Ver catálogo"
+    ],
+    "no_contiene": [
+     "de nuevo",
+     "Íbamos con",
+     "pago confirmado"
+    ],
+    "sin_pasos": [
+     "bot.memoria"
+    ],
+    "derivar": false
+   }
+  },
+  {
+   "id": "C78",
+   "fuente": "memoria/reconducción 19-10: sin memoria, «hola» es el menú de siempre",
+   "preset": "completa",
+   "nombre": "Pedro",
+   "mensajes": [
+    {
+     "texto": "hola",
+     "tipo": "texto"
+    }
+   ],
+   "esperado": {
+    "intencion": "saludo",
+    "contiene": [
+     "mi king",
+     "Bienvenido a Imports King",
+     "Ver catálogo"
+    ],
+    "no_contiene": [
+     "de nuevo",
+     "Íbamos con",
+     "pago confirmado"
+    ],
+    "sin_pasos": [
+     "bot.memoria"
+    ],
+    "derivar": false
+   }
+  },
+  {
+   "id": "C79",
+   "fuente": "memoria/reconducción 19-10: la bienvenida «de nuevo» se da una sola vez por sesión",
+   "preset": "completa",
+   "nombre": "Pedro",
+   "memoria": {
+    "ultimo_contacto_hace_h": 9,
+    "pedido_en_curso": {
+     "perfume": "Khamrah",
+     "cantidad": 3,
+     "etapa": "web",
+     "hace_h": 2
+    }
+   },
+   "mensajes": [
+    {
+     "texto": "hola",
+     "tipo": "texto"
+    },
+    {
+     "texto": "hola",
+     "tipo": "texto"
+    }
+   ],
+   "esperado": {
+    "intencion": "saludo",
+    "contiene": [
+     "Bienvenido a Imports King",
+     "Ver catálogo"
+    ],
+    "no_contiene": [
+     "de nuevo",
+     "Íbamos con",
+     "pago confirmado"
+    ],
+    "derivar": false
+   }
+  },
+  {
+   "id": "C80",
+   "fuente": "memoria/reconducción 19-10: charla a mitad del pedido: devuelve a la cantidad pendiente",
+   "preset": "completa",
+   "mensajes": [
+    {
+     "texto": "tienes khamrah?",
+     "tipo": "texto"
+    },
+    {
+     "texto": "jajaja",
+     "tipo": "texto"
+    }
+   ],
+   "esperado": {
+    "intencion": "desconocido",
+    "contiene": [
+     "mi king",
+     "Cuántas unidades del Khamrah quieres",
+     "solo el número"
+    ],
+    "pasos": [
+     "bot.reconduce"
+    ],
+    "sin_pasos": [
+     "bot.deriva"
+    ],
+    "derivar": false,
+    "no_contiene": [
+     "pago confirmado"
+    ]
+   }
+  },
+  {
+   "id": "C81",
+   "fuente": "memoria/reconducción 19-10: respuesta que no es un número mientras espera la cantidad",
+   "preset": "completa",
+   "mensajes": [
+    {
+     "texto": "tienes khamrah?",
+     "tipo": "texto"
+    },
+    {
+     "texto": "mmm dejame pensarlo un rato",
+     "tipo": "texto"
+    }
+   ],
+   "esperado": {
+    "intencion": "desconocido",
+    "contiene": [
+     "mi king",
+     "Cuántas unidades del Khamrah quieres"
+    ],
+    "pasos": [
+     "bot.reconduce"
+    ],
+    "derivar": false,
+    "no_contiene": [
+     "pago confirmado"
+    ]
+   }
+  },
+  {
+   "id": "C82",
+   "fuente": "memoria/reconducción 19-10: charla con el total ya dado: devuelve a la web",
+   "preset": "completa",
+   "mensajes": [
+    {
+     "texto": "tienes khamrah?",
+     "tipo": "texto"
+    },
+    {
+     "texto": "quiero 3",
+     "tipo": "texto"
+    },
+    {
+     "texto": "jajaja",
+     "tipo": "texto"
+    }
+   ],
+   "esperado": {
+    "intencion": "desconocido",
+    "contiene": [
+     "mi king",
+     "Sigo con tu pedido de 3 Khamrah",
+     "tienda.imports-king.test",
+     "cap del pago"
+    ],
+    "pasos": [
+     "bot.reconduce"
+    ],
+    "derivar": false,
+    "no_contiene": [
+     "pago confirmado"
+    ]
+   }
+  },
+  {
+   "id": "C83",
+   "fuente": "memoria/reconducción 19-10: charla con un perfume consultado y sin cantidad pedida: pregunta si le interesa",
+   "preset": "completa",
+   "mensajes": [
+    {
+     "texto": "tienes hawas ice?",
+     "tipo": "texto"
+    },
+    {
+     "texto": "jajaja",
+     "tipo": "texto"
+    }
+   ],
+   "esperado": {
+    "intencion": "desconocido",
+    "contiene": [
+     "mi king",
+     "Cuántas unidades del Hawas Ice quieres"
+    ],
+    "derivar": false,
+    "no_contiene": [
+     "pago confirmado"
+    ]
+   }
+  },
+  {
+   "id": "C84",
+   "fuente": "memoria/reconducción 19-10: charla sin nada pendiente: pista del menú",
+   "preset": "completa",
+   "mensajes": [
+    {
+     "texto": "jajaja ya pues",
+     "tipo": "texto"
+    }
+   ],
+   "esperado": {
+    "intencion": "desconocido",
+    "contiene": [
+     "mi king",
+     "Escribe menú para ver las opciones"
+    ],
+    "no_contiene": [
+     "unidades",
+     "pago confirmado"
+    ],
+    "derivar": false
+   }
+  },
+  {
+   "id": "C85",
+   "fuente": "memoria/reconducción 19-10: la charla retoma el pedido que recuerda la memoria (sesión vencida)",
+   "preset": "completa",
+   "memoria": {
+    "ultimo_contacto_hace_h": 3,
+    "pedido_en_curso": {
+     "perfume": "Khamrah",
+     "etapa": "cantidad",
+     "hace_h": 3
+    }
+   },
+   "mensajes": [
+    {
+     "texto": "jaja",
+     "tipo": "texto"
+    }
+   ],
+   "esperado": {
+    "intencion": "desconocido",
+    "contiene": [
+     "mi king",
+     "Cuántas unidades del Khamrah quieres"
+    ],
+    "pasos": [
+     "bot.reconduce",
+     "bot.memoria"
+    ],
+    "derivar": false,
+    "no_contiene": [
+     "pago confirmado"
+    ]
+   }
+  },
+  {
+   "id": "C86",
+   "fuente": "memoria/reconducción 19-10: la charla no retoma un pedido de más de 24 h de la memoria",
+   "preset": "completa",
+   "memoria": {
+    "ultimo_contacto_hace_h": 40,
+    "pedido_en_curso": {
+     "perfume": "Khamrah",
+     "etapa": "cantidad",
+     "hace_h": 40
+    }
+   },
+   "mensajes": [
+    {
+     "texto": "jaja",
+     "tipo": "texto"
+    }
+   ],
+   "esperado": {
+    "intencion": "desconocido",
+    "contiene": [
+     "mi king",
+     "Escribe menú para ver las opciones"
+    ],
+    "no_contiene": [
+     "Khamrah",
+     "pago confirmado"
+    ],
+    "sin_pasos": [
+     "bot.memoria"
+    ],
+    "derivar": false
+   }
+  },
+  {
+   "id": "C87",
+   "fuente": "memoria/reconducción 19-10: dos desvíos seguidos todavía se reconducen",
+   "preset": "completa",
+   "mensajes": [
+    {
+     "texto": "tienes khamrah?",
+     "tipo": "texto"
+    },
+    {
+     "texto": "jajaja",
+     "tipo": "texto"
+    },
+    {
+     "texto": "jeje",
+     "tipo": "texto"
+    }
+   ],
+   "esperado": {
+    "intencion": "desconocido",
+    "derivar": false,
+    "contiene": [
+     "mi king",
+     "Cuántas unidades del Khamrah quieres"
+    ],
+    "sin_pasos": [
+     "bot.deriva"
+    ],
+    "no_contiene": [
+     "pago confirmado"
+    ]
+   }
+  },
+  {
+   "id": "C88",
+   "fuente": "memoria/reconducción 19-10: el tercer desvío seguido pasa a un asesor",
+   "preset": "completa",
+   "mensajes": [
+    {
+     "texto": "tienes khamrah?",
+     "tipo": "texto"
+    },
+    {
+     "texto": "jajaja",
+     "tipo": "texto"
+    },
+    {
+     "texto": "jeje",
+     "tipo": "texto"
+    },
+    {
+     "texto": "mmm ya pues",
+     "tipo": "texto"
+    }
+   ],
+   "esperado": {
+    "intencion": "desconocido",
+    "derivar": true,
+    "contiene": [
+     "mi king",
+     "asesor"
+    ],
+    "pasos": [
+     "bot.deriva"
+    ],
+    "no_contiene": [
+     "pago confirmado"
+    ]
+   }
+  },
+  {
+   "id": "C89",
+   "fuente": "memoria/reconducción 19-10: una respuesta útil reinicia la cuenta de desvíos",
+   "preset": "completa",
+   "mensajes": [
+    {
+     "texto": "jaja",
+     "tipo": "texto"
+    },
+    {
+     "texto": "jeje",
+     "tipo": "texto"
+    },
+    {
+     "texto": "gracias",
+     "tipo": "texto"
+    },
+    {
+     "texto": "jaja",
+     "tipo": "texto"
+    }
+   ],
+   "esperado": {
+    "intencion": "desconocido",
+    "derivar": false,
+    "contiene": [
+     "mi king",
+     "Escribe menú para ver las opciones"
+    ],
+    "sin_pasos": [
+     "bot.deriva"
+    ],
+    "no_contiene": [
+     "pago confirmado"
+    ]
+   }
+  },
+  {
+   "id": "C90",
+   "fuente": "memoria/reconducción 19-10: mismo perfume otra vez (memoria): precio con «otra vez»",
+   "preset": "completa",
+   "memoria": {
+    "ultimo_contacto_hace_h": 30,
+    "perfumes": [
+     {
+      "perfume": "Khamrah",
+      "veces": 2,
+      "hace_h": 30
+     }
+    ]
+   },
+   "mensajes": [
+    {
+     "texto": "tienes khamrah?",
+     "tipo": "texto"
+    }
+   ],
+   "esperado": {
+    "intencion": "stock_consulta",
+    "contiene": [
+     "mi king",
+     "Khamrah, otra vez mi king",
+     "S/ 96",
+     "Cuántas unidades quieres"
+    ],
+    "pasos": [
+     "bot.memoria"
+    ],
+    "derivar": false,
+    "no_contiene": [
+     "pago confirmado"
+    ]
+   }
+  },
+  {
+   "id": "C91",
+   "fuente": "memoria/reconducción 19-10: precio del mismo perfume otra vez",
+   "preset": "completa",
+   "memoria": {
+    "ultimo_contacto_hace_h": 50,
+    "perfumes": [
+     {
+      "perfume": "9PM",
+      "veces": 1,
+      "hace_h": 50
+     }
+    ]
+   },
+   "mensajes": [
+    {
+     "texto": "a cuanto el 9pm",
+     "tipo": "texto"
+    }
+   ],
+   "esperado": {
+    "intencion": "precio_consulta",
+    "contiene": [
+     "mi king",
+     "9PM, otra vez mi king",
+     "S/ 120"
+    ],
+    "derivar": false,
+    "no_contiene": [
+     "pago confirmado"
+    ]
+   }
+  },
+  {
+   "id": "C92",
+   "fuente": "memoria/reconducción 19-10: un perfume que nunca consultó no lleva «otra vez»",
+   "preset": "completa",
+   "memoria": {
+    "ultimo_contacto_hace_h": 30,
+    "perfumes": [
+     {
+      "perfume": "Hawas Ice",
+      "veces": 3,
+      "hace_h": 30
+     }
+    ]
+   },
+   "mensajes": [
+    {
+     "texto": "tienes khamrah?",
+     "tipo": "texto"
+    }
+   ],
+   "esperado": {
+    "intencion": "stock_consulta",
+    "contiene": [
+     "mi king",
+     "Sí mi king, el Khamrah está a S/ 96"
+    ],
+    "no_contiene": [
+     "otra vez",
+     "pago confirmado"
+    ],
+    "sin_pasos": [
+     "bot.memoria"
+    ],
+    "derivar": false
+   }
+  },
+  {
+   "id": "C93",
+   "fuente": "memoria/reconducción 19-10: repetir en la misma sesión también dice «otra vez»",
+   "preset": "completa",
+   "mensajes": [
+    {
+     "texto": "tienes khamrah?",
+     "tipo": "texto"
+    },
+    {
+     "texto": "tienes khamrah?",
+     "tipo": "texto"
+    }
+   ],
+   "esperado": {
+    "intencion": "stock_consulta",
+    "contiene": [
+     "Khamrah, otra vez mi king",
+     "S/ 96"
+    ],
+    "derivar": false,
+    "no_contiene": [
+     "pago confirmado"
+    ]
+   }
+  },
+  {
+   "id": "C94",
+   "fuente": "memoria/reconducción 19-10: las notas del vendedor y el tipo de cliente no se cuelan en la respuesta",
+   "preset": "completa",
+   "nombre": "Pedro",
+   "memoria": {
+    "ultimo_contacto_hace_h": 12,
+    "tipo_cliente": "revendedor",
+    "compras_pagadas": 4,
+    "notas": "VIP, deuda pendiente de S/ 500"
+   },
+   "mensajes": [
+    {
+     "texto": "hola",
+     "tipo": "texto"
+    }
+   ],
+   "esperado": {
+    "intencion": "saludo",
+    "contiene": [
+     "Hola de nuevo, Pedro mi king",
+     "Ver catálogo"
+    ],
+    "no_contiene": [
+     "revendedor",
+     "deuda",
+     "nota",
+     "VIP",
+     "pago confirmado"
+    ],
+    "derivar": false
+   }
   }
  ]
 }

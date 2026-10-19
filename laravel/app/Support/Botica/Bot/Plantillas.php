@@ -23,12 +23,14 @@ final class Plantillas
     ];
 
     /** Menú de bienvenida: lista interactiva con respaldo numerado en texto. */
-    public static function menu(array $cfg, string $nombre = ''): array
+    public static function menu(array $cfg, string $nombre = '', bool $vuelve = false): array
     {
         $negocio = trim((string) ($cfg['negocio']['nombre'] ?? '')) ?: 'Imports King';
         $nombre = trim(preg_replace('/[^\p{L}\s]/u', '', $nombre));
         $nombre = $nombre !== '' ? ' ' . mb_convert_case(mb_strtolower(explode(' ', $nombre)[0]), MB_CASE_TITLE) : '';
-        $cuerpo = "¡Hola{$nombre}, mi king! 👑 Bienvenido a {$negocio}, fragancias que hablan por ti. ¿Qué necesitas?";
+        $cuerpo = $vuelve
+            ? "Este es el menú de {$negocio}, fragancias que hablan por ti. ¿Qué necesitas?"      // el saludo «de nuevo» ya lo dio el bot
+            : "¡Hola{$nombre}, mi king! 👑 Bienvenido a {$negocio}, fragancias que hablan por ti. ¿Qué necesitas?";
         $l = [$cuerpo, ''];
         foreach (self::OPCIONES_MENU as $i => $o) $l[] = '*' . ($i + 1) . '.* ' . $o['titulo'];
         $l[] = '';

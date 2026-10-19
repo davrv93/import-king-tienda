@@ -22,12 +22,16 @@ use Illuminate\Support\Facades\Log;
  *        'pasos' => array, 'sesion' => array]
  *
  *   ctx: tipo (texto|imagen|audio|documento|ubicacion…), nombre, simular (sin efectos: ni cola, ni trazas, ni
- *        etapas, ni sesión guardada), ahora (Carbon), sesion (entra y sale en simular), ia (false apaga Gemini),
- *        wa_id, pago_wa_activo (fuerza el valor), filtros (true = respeta apagado/piloto/persona también al simular).
+ *        etapas, ni sesión guardada, ni memoria), ahora (Carbon), sesion (entra y sale en simular), ia (false apaga Gemini),
+ *        wa_id, pago_wa_activo (fuerza el valor), filtros (true = respeta apagado/piloto/persona también al simular),
+ *        memoria (array de Bot\Memoria: en simular sustituye a la tabla wa_memoria para sembrar casos).
  *
  * Flujo: filtros de silencio → pausa semanal → adjuntos → intención por reglas → (Gemini solo para lo
  * desconocido) → respuesta con plantillas y datos de Config/catálogo → Verificador → efectos (etapa,
- * derivación, trazas, sesión).
+ * derivación, trazas, sesión, memoria).
+ *
+ * Memoria y reconducción: el bot recuerda por cliente (Bot\Memoria) y, cuando la charla se sale del hilo,
+ * la devuelve al siguiente paso de venta (reconducir); al tercer desvío seguido deriva a un asesor.
  */
 final class Motor
 {
@@ -46,6 +50,11 @@ final class Motor
         try {
             $S['cfg'] = Config::de($cid);
             $S['ses'] = $sim ? (array) ($ctx['sesion'] ?? []) : (array) Cache::get(self::claveSesion($cid, $numero), []);
+            $S['pedido_antes'] = (int) ($S['ses']['pedido']['id'] ?? 0);
+            $S['mem'] = Memoria::vacia();
+            try {
+                $S['mem'] = $sim ? Memoria::normalizar((array) ($ctx['memoria'] ?? [])) : Memoria::cargar($cid, $numero);
+            } catch (\Throwable $e) { /* sin memoria se sigue */ }
             $R = self::decidir($S);
         } catch (\Throwable $e) {
             Log::warning("Bot IK [{$cid}] falló: " . $e->getMessage() . ' @' . basename($e->getFile()) . ':' . $e->getLine());
@@ -116,12 +125,16 @@ final class Motor
             'detalle' => ['intencion' => $cls['intencion'], 'confianza' => $cls['confianza'], 'como' => $cls['como'], 'regla_interna' => $cls['regla'],
                 'productos' => array_map(fn ($i) => $i['tipo'] . ':' . $i['nombre'], $an['items'])], 'ms' => null];
 
-        if ($cls['intencion'] === 'desconocido') {
+        if (in_array($cls['intencion'], ['charla', 'fuera_tema'], true)) {
+            $R = self::reconducir($S, $cls['intencion']);
+        } elseif ($cls['intencion'] === 'desconocido') {
             $R = self::desconocido($S, $cls, $esPrimero);
         } else {
             $R = self::atender($S, $cls);
         }
 
+        // Los desvíos se cuentan «seguidos»: cualquier respuesta que no reconduce reinicia la cuenta.
+        if (empty($S['reconducido'])) $S['ses']['reconduce_n'] = 0;
         $S['ses']['visto'] = true;
         $S['ses']['ultima_intencion'] = $R['intencion'];
         // El menú sigue armado (menu_hasta) aunque se hayan dado otras respuestas: el cliente ve el menú
@@ -133,9 +146,15 @@ final class Motor
     private static function desconocido(array &$S, array $cls, bool $esPrimero): array
     {
         $cfg = $S['cfg'];
-        if (! empty($cls['extra']['charla'])) {
-            return self::r($S, ['Aquí estoy mi king 👑 Dime en qué te ayudo o escribe *menú* para ver las opciones 🙌'], 'desconocido', '§10.8', null, false, null, 0.6);
+        if (! empty($cls['extra']['charla'])) return self::reconducir($S, 'charla');
+
+        // ¿El clasificador por embeddings (otro servicio, opcional) entiende lo que las reglas no?
+        $e = self::embedding($S);
+        if ($e !== null) {
+            if (in_array($e['intencion'], ['charla', 'fuera_tema'], true)) return self::reconducir($S, $e['intencion']);
+            return self::atender($S, ['intencion' => $e['intencion'], 'confianza' => $e['confianza'], 'como' => 'embedding', 'regla' => 'embedding', 'extra' => []]);
         }
+
         if ($esPrimero) {
             $R = self::menuR($S);
             $R['regla'] = 'primer_contacto';
@@ -152,18 +171,159 @@ final class Motor
                 $S['pasos'][] = ['paso' => 'bot.intencion', 'resumen' => $c['intencion'] . ' (ia)', 'detalle' => ['intencion' => $c['intencion'], 'como' => 'ia'], 'ms' => null];
                 return self::atender($S, $cls2);
             }
-            if ($c['charla']) {
-                $g = Llm::redactar('El cliente hace conversación ligera. Responde cordial en una línea y devuélvelo al tema: perfumes, pedidos, pagos o envíos.', $S['texto'], []);
-                $S['pasos'][] = ['paso' => 'bot.modelo', 'resumen' => 'charla: ' . ($g['error'] ?? 'ok'), 'detalle' => ['modelo' => $g['modelo'], 'ms' => $g['ms'], 'tokens' => $g['tokens'], 'fallback' => $g['error']], 'ms' => $g['ms']];
-                if ($g['texto'] !== null) {
-                    $v = Verificador::verificar($g['texto'], Verificador::permitido($S['cid'], $cfg, $S['texto']), ['chat' => true]);
-                    if (! $v) return array_merge(self::r($S, [$g['texto']], 'desconocido', '§10.8', null, false, null, 0.6), ['modelo' => $g['modelo']]);
-                    $S['pasos'][] = ['paso' => 'bot.verificador', 'resumen' => 'IA rechazada: ' . implode('; ', $v), 'detalle' => ['violaciones' => $v], 'ms' => null];
-                }
-                return self::r($S, ['Aquí estoy mi king 👑 Dime en qué te ayudo o escribe *menú* para ver las opciones 🙌'], 'desconocido', '§10.8', null, false, null, 0.6);
+            // La charla ya no la redacta el modelo: se contesta con una línea fija y se devuelve al siguiente paso de venta.
+            if ($c['charla']) return self::reconducir($S, 'charla');
+        }
+        return self::reconducir($S, 'desconocido');
+    }
+
+    /**
+     * Gancho del clasificador por embeddings (servicio aparte, opcional). Si la clase no existe, devuelve null o no
+     * está activa, el comportamiento es exactamente el de siempre (Gemini y, si no, reconducir/derivar).
+     *
+     * @return array{intencion:string,confianza:float}|null
+     */
+    private static function embedding(array &$S): ?array
+    {
+        if (! class_exists(\App\Support\Botica\Bot\Embedding::class)) return null;
+        try {
+            $r = \App\Support\Botica\Bot\Embedding::clasificar($S['texto'], [
+                'ultima_intencion' => $S['ses']['ultima_intencion'] ?? null, 'espera' => $S['ses']['espera'] ?? null,
+            ]);
+        } catch (\Throwable $e) {
+            return null;
+        }
+        if (! is_array($r) || ($r['activa'] ?? false) !== true) return null;
+        $i = (string) ($r['intencion'] ?? '');
+        $permitidas = array_merge(Intencion::PARA_IA, ['saludo', 'menu', 'gracias', 'charla', 'fuera_tema']);
+        $conf = (float) ($r['confianza'] ?? 0);
+        $S['pasos'][] = ['paso' => 'bot.modelo', 'resumen' => 'embedding: ' . ($i !== '' ? $i : 'sin resultado') . ' ' . number_format($conf, 2),
+            'detalle' => ['modelo' => $r['modelo'] ?? 'embedding', 'intencion' => $i, 'confianza' => $conf, 'ms' => $r['ms'] ?? null], 'ms' => isset($r['ms']) ? (int) $r['ms'] : null];
+        if (! in_array($i, $permitidas, true)) return null;
+        $S['modelo'] = (string) ($r['modelo'] ?? 'embedding');
+        $S['pasos'][] = ['paso' => 'bot.intencion', 'resumen' => $i . ' (embedding)', 'detalle' => ['intencion' => $i, 'como' => 'embedding', 'confianza' => $conf], 'ms' => null];
+        return ['intencion' => $i, 'confianza' => $conf];
+    }
+
+    // ═════════════════════════ memoria y reconducción ═════════════════════════
+
+    /** Anota en la traza `bot.memoria` qué hechos de la memoria usó esta respuesta (solo en vivo se guarda). */
+    private static function usoMemoria(array &$S, string $para, array $hechos): void
+    {
+        $S['pasos'][] = ['paso' => 'bot.memoria', 'resumen' => $para, 'detalle' => $hechos, 'ms' => null];
+    }
+
+    /**
+     * Saludo. Si el cliente vuelve (más de 6 h sin escribir) lo recibe por su nombre y, si dejó un pedido a medias
+     * (menos de 24 h), le propone seguirlo. Con la conversación en marcha o sin memoria, es el menú de siempre.
+     */
+    private static function saludo(array &$S): array
+    {
+        $h = Memoria::horasSinEscribir($S['mem'], $S['ahora']);
+        if ($h === null || ! empty($S['ses']['visto']) || ! empty($S['ses']['saludo_vuelta'])) {
+            $R = self::menuR($S);
+            $R['intencion'] = 'saludo';
+            return $R;
+        }
+        $S['ses']['saludo_vuelta'] = true;
+        $nom = Memoria::primerNombre($S['nombre'] !== '' ? $S['nombre'] : (string) ($S['mem']['nombre'] ?? ''));
+        $texto = '¡Hola de nuevo,' . ($nom !== '' ? ' ' . $nom : '') . ' mi king! 👑';
+        $hechos = ['horas_sin_escribir' => $h, 'nombre_usado' => $nom !== ''];
+        $ped = Memoria::pedidoVigente($S['mem'], $S['ahora']);
+        if ($ped) {
+            $texto .= "\nÍbamos con el {$ped['nombre']}" . (! empty($ped['cantidad']) ? ' (' . (int) $ped['cantidad'] . ' u.)' : '') . ': ¿seguimos con ese pedido o buscas otro perfume?';
+            $hechos['pedido_en_curso'] = ['nombre' => $ped['nombre'], 'cantidad' => $ped['cantidad'] ?? null, 'etapa' => $ped['etapa']];
+        }
+        self::usoMemoria($S, $ped ? 'Cliente que vuelve con un pedido a medias: lo retoma' : 'Cliente que vuelve: saludo por su nombre', $hechos);
+        $m = Plantillas::menu($S['cfg'], $S['nombre'] !== '' ? $S['nombre'] : (string) ($S['mem']['nombre'] ?? ''), true);
+        $S['ses']['ultimo_menu'] = true;
+        $S['ses']['menu_hasta'] = time() + 1200;
+        return self::r($S, [$texto, $m], 'saludo', '§10.8', ['plantilla' => 'menú', 'vars' => ['NOMBRE' => 'perfil de WhatsApp', 'PEDIDO_EN_CURSO' => 'memoria del cliente']]);
+    }
+
+    /**
+     * Reconducir: una línea corta y amable que devuelve al cliente al siguiente paso de venta según el estado
+     * (cantidad pendiente → total/web pendiente → último perfume → pista del menú). Al tercer desvío seguido,
+     * un asesor. Todo texto sale de plantillas fijas, de la memoria o del catálogo.
+     */
+    private static function reconducir(array &$S, string $motivo): array
+    {
+        $S['reconducido'] = true;
+        $n = (int) ($S['ses']['reconduce_n'] ?? 0);
+        if ($n >= 2) {
+            $S['pasos'][] = ['paso' => 'bot.reconduce', 'resumen' => 'tercer desvío seguido → asesor', 'detalle' => ['motivo' => $motivo, 'intento' => $n + 1], 'ms' => null];
+            return self::derivacion($S, 'desconocido', 'conversación fuera de tema', '§10.2', 'Mi king, para ayudarte mejor te paso con un asesor que te escribe por aquí 🙌');
+        }
+        [$estado, $paso, $fuente, $hechos] = self::siguientePaso($S);
+        $apertura = [
+            'charla' => ['Jaja aquí estoy mi king 😄', 'Aquí sigo mi king 🙌'],
+            'fuera_tema' => ['De eso no te puedo ayudar por aquí mi king 😅', 'Mi king, yo solo veo perfumes y pedidos 😅'],
+            'desconocido' => ['No te entendí bien mi king 🤔', 'Perdona mi king, aún no te entiendo 🙏'],
+        ];
+        $linea = ($apertura[$motivo] ?? $apertura['desconocido'])[min($n, 1)] . ' ' . $paso;
+        $S['ses']['reconduce_n'] = $n + 1;
+        $S['pasos'][] = ['paso' => 'bot.reconduce', 'resumen' => "{$estado} → " . mb_substr($paso, 0, 90),
+            'detalle' => ['motivo' => $motivo, 'estado' => $estado, 'intento' => $n + 1, 'fuente' => $fuente], 'ms' => null];
+        if ($fuente === 'memoria') self::usoMemoria($S, "Reconducción con datos de la memoria ({$estado})", $hechos);
+        return self::r($S, [$linea], 'desconocido', '§10.8', null, false, null, 0.6);
+    }
+
+    /**
+     * El siguiente paso de venta según lo que está pendiente. Prioridad: cantidad por responder → total/web por hacer
+     * → último perfume consultado → pista del menú. Mira primero la sesión y luego la memoria del cliente.
+     * Deja la sesión lista para que un número o un «sí» siguiente se entienda como respuesta.
+     *
+     * @return array{0:string,1:string,2:string,3:array} [estado, texto, fuente (sesion|memoria|ninguna), hechos]
+     */
+    private static function siguientePaso(array &$S): array
+    {
+        $cid = $S['cid'];
+        $productos = collect(Catalogo::productos($cid));
+        $ses = $S['ses'];
+        $url = trim((string) ($S['cfg']['negocio']['tienda_url'] ?? ''));
+        $ped = null; $fuente = 'sesion';
+        $idSes = (int) ($ses['pedido']['id'] ?? 0);
+        $ped = $idSes ? $productos->firstWhere('id', $idSes) : null;
+        $cant = isset($ses['pedido']['cantidad']) ? (int) $ses['pedido']['cantidad'] : null;
+        $espera = $ses['espera'] ?? null;
+        $etapa = null;
+        if ($ped && $espera === 'cantidad') $etapa = 'cantidad';
+        elseif ($ped && $cant) $etapa = 'web';
+        if (! $etapa) {
+            // Sin pedido en la sesión (se venció o el cliente volvió): ¿lo recuerda la memoria?
+            $m = Memoria::pedidoVigente($S['mem'], $S['ahora']);
+            if ($m) {
+                $p = $productos->firstWhere('id', (int) $m['id']);
+                if ($p) { $ped = $p; $etapa = $m['etapa']; $cant = ! empty($m['cantidad']) ? (int) $m['cantidad'] : null; $fuente = 'memoria'; }
             }
         }
-        return self::derivacion($S, 'desconocido', 'no_entendido', '§10.2');
+        if ($ped && $etapa === 'cantidad' && (float) $ped->stock > 0) {
+            $S['ses']['pedido'] = ['id' => (int) $ped->id];
+            $S['ses']['espera'] = 'cantidad';
+            return ['espera cantidad', "¿Cuántas unidades del {$ped->name} quieres? Dime solo el número 🙌", $fuente,
+                ['pedido_en_curso' => ['nombre' => $ped->name, 'etapa' => 'cantidad']]];
+        }
+        if ($ped && $etapa === 'web' && $cant && $url !== '') {
+            $S['ses']['pedido'] = ['id' => (int) $ped->id, 'cantidad' => $cant];
+            return ['total dado, falta la web', "Sigo con tu pedido de {$cant} {$ped->name}: hazlo en la web {$url} y mándame la cap del pago 🙌", $fuente,
+                ['pedido_en_curso' => ['nombre' => $ped->name, 'cantidad' => $cant, 'etapa' => 'web']]];
+        }
+        // Último perfume consultado: de la sesión, o de la memoria si fue hace menos de 24 h.
+        $uc = $ses['ultima_consulta'] ?? null;
+        $p = null; $fuente = 'sesion';
+        if ($uc && ($uc['tipo'] ?? '') === 'producto') {
+            $p = $productos->first(fn ($x) => Texto::norm((string) $x->name) === Texto::norm((string) $uc['nombre']));
+        }
+        if (! $p) {
+            $r = Memoria::perfumeReciente($S['mem'], $S['ahora']);
+            if ($r) { $p = $productos->firstWhere('id', (int) $r['id']); $fuente = 'memoria'; }
+        }
+        if ($p && (float) $p->stock > 0) {
+            $S['ses']['pedido'] = ['id' => (int) $p->id];
+            $S['ses']['espera'] = 'cantidad';
+            return ['último perfume consultado', "¿Te interesa el {$p->name}? Dime cuántas unidades 🙌", $fuente, ['perfume_reciente' => $p->name]];
+        }
+        return ['sin pendientes', 'Escribe *menú* para ver las opciones 🙌', 'ninguna', []];
     }
 
     // ═════════════════════════ respuestas por intención ═════════════════════════
@@ -180,6 +340,7 @@ final class Motor
 
         switch ($i) {
             case 'saludo':
+                return self::saludo($S);
             case 'menu':
                 $R = self::menuR($S);
                 $R['intencion'] = $i;
@@ -280,6 +441,11 @@ final class Motor
 
     private static function voucher(array &$S): array
     {
+        // Mandó la captura con el total ya dado: el pedido en curso terminó (la memoria lo marca cerrado).
+        if (! empty($S['ses']['pedido']['cantidad']) && empty($S['ses']['espera'])) {
+            $S['ses']['pedido'] = null;
+            $S['pedido_cerrado'] = true;
+        }
         $activo = array_key_exists('pago_wa_activo', $S['ctx']) ? (bool) $S['ctx']['pago_wa_activo'] : PagoWhatsApp::activo($S['cid']);
         if ($activo) {
             // PagoWhatsApp (acuse de recibo, orden, etapa) se encarga: contestar aquí duplicaría la respuesta.
@@ -413,6 +579,7 @@ final class Motor
                 }
                 $total = round($q * (float) $p->price, 2);
                 $S['extra'][] = (string) $total; $S['extra'][] = (string) $q;
+                $S['unidades_turno'] = $q;
                 $S['ses']['espera'] = null;
                 $S['ses']['pedido']['cantidad'] = $q;
                 $S['etapa'] = ['cotizando', "pidió {$q} × {$p->name}"];
@@ -466,7 +633,17 @@ final class Motor
                     . ($stock > 0 && $stock < 1000 ? ' · quedan ' . $stock : '');
                 $tarjeta = ['texto' => $caption, 'interactivo' => ['foto' => ['producto_id' => (int) $r->id]]];
                 $cuantas = '¿Cuántas unidades quieres? 🙌';
-                $l = [$precio ? "A " . Texto::soles($r->price) . " el {$r->name} mi king 🙌" : "Sí mi king, el {$r->name} está a " . Texto::soles($r->price) . ' 👑', $tarjeta, $cuantas];
+                // ¿Ya había preguntado por este perfume (otra vez en esta sesión o en una conversación anterior)?
+                $antes = Memoria::consultado($S['mem'], (int) $r->id);
+                $enSesion = in_array((int) $r->id, (array) ($S['ses']['vistos'] ?? []), true);
+                $S['ses']['vistos'] = array_slice(array_values(array_unique(array_merge((array) ($S['ses']['vistos'] ?? []), [(int) $r->id]))), -10);
+                if ($antes || $enSesion) {
+                    self::usoMemoria($S, 'Perfume que ya había consultado', ['perfume' => $r->name, 'veces_antes' => (int) ($antes['veces'] ?? 1)]);
+                    $intro = "El {$r->name}, otra vez mi king 😄 está a " . Texto::soles($r->price);
+                } else {
+                    $intro = $precio ? "A " . Texto::soles($r->price) . " el {$r->name} mi king 🙌" : "Sí mi king, el {$r->name} está a " . Texto::soles($r->price) . ' 👑';
+                }
+                $l = [$intro, $tarjeta, $cuantas];
                 return self::r($S, $l, $i, $precio ? '§10.7' : '§10.2', ['plantilla' => null, 'vars' => ['PRODUCTO' => 'catalogo', 'PRECIO' => 'catalogo', 'UNIDADES' => 'catalogo', 'MINIMO' => 'config:negocio.minimo_mayorista']]);
             case 'varios':
                 $con = array_values(array_filter($it['opciones'], fn ($o) => (float) $o->stock > 0));
@@ -586,6 +763,7 @@ final class Motor
             $u = (int) $x['unidades'];
             $need = (int) ceil($u / $por);
             $S['ses']['unidades'] = $u; $S['ses']['espera'] = null;
+            $S['unidades_turno'] = $u;
             $S['extra'][] = (string) $need;
             return self::r($S, ["Queda mi king 👑 Para aduana necesito 1 DNI (foto por ambos lados) por cada {$por} unidades, o sea {$need} DNI 🙌", $dniT['texto']], 'consolidado_dni', '§10.1', $dniT);
         }
@@ -735,6 +913,7 @@ final class Motor
             Traza::anotar($cid, $n, 'bot', $p['paso'], $p['resumen'], $p['detalle'] ?? [], null, $wa, $p['ms'] ?? null);
         }
         if ($R['intencion'] === 'silencio') return;
+        Memoria::registrar($cid, $n, $S, $R);
 
         if ($R['derivar']) {
             try {
