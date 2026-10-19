@@ -1,12 +1,21 @@
 package api
 
 import (
+	"bytes"
 	"crypto/subtle"
 	"errors"
+	"image"
+	"image/color"
+	"image/draw"
+	"image/jpeg"
+	_ "image/png"
 	"net/http"
 	"path"
 	"regexp"
 	"strings"
+
+	xdraw "golang.org/x/image/draw"
+	_ "golang.org/x/image/webp"
 
 	"importking/backend-go/interno/almacen"
 	"importking/backend-go/interno/pdo"
@@ -78,6 +87,25 @@ func (a *App) imagenProducto(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ext := strings.ToLower(strings.TrimPrefix(path.Ext(path.Base(clave)), "."))
+	// ?f=jpg — la misma foto como JPEG de hasta 900 px. Lo usa el bot de WhatsApp:
+	// las fotos de la tienda son WebP y WhatsApp no siempre las acepta como imagen,
+	// y el PHP del servidor no trae WebP en GD. Si no se puede convertir, se
+	// responde 501 y quien pidió se queda sin foto (el bot manda el texto).
+	if r.URL.Query().Get("f") == "jpg" && ext != "jpg" && ext != "jpeg" {
+		jpg, err := aJPEG(bin, 900)
+		if err != nil {
+			mensaje(w, r, http.StatusNotImplemented, "No se pudo convertir la foto a JPEG.")
+			return
+		}
+		h := w.Header()
+		h.Set("Content-Type", "image/jpeg")
+		h.Set("Content-Disposition", "inline")
+		h.Set("Cache-Control", "private, max-age=604800, immutable")
+		h.Set(cabeceraMotor, "go")
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write(jpg)
+		return
+	}
 	mime, hay := mimesImagen[ext]
 	if !hay {
 		mime = "application/octet-stream"
@@ -89,4 +117,29 @@ func (a *App) imagenProducto(w http.ResponseWriter, r *http.Request) {
 	h.Set(cabeceraMotor, "go")
 	w.WriteHeader(http.StatusOK)
 	_, _ = w.Write(bin)
+}
+
+// aJPEG decodifica una imagen (WebP, PNG o JPEG), la reduce para que ningún lado pase de
+// `maximo` px y la codifica como JPEG sobre fondo blanco (con transparencia saldría negro).
+func aJPEG(bin []byte, maximo int) ([]byte, error) {
+	img, _, err := image.Decode(bytes.NewReader(bin))
+	if err != nil {
+		return nil, err
+	}
+	b := img.Bounds()
+	ancho, alto := b.Dx(), b.Dy()
+	if ancho > maximo || alto > maximo {
+		k := float64(maximo) / float64(max(ancho, alto))
+		reducida := image.NewRGBA(image.Rect(0, 0, int(float64(ancho)*k), int(float64(alto)*k)))
+		xdraw.CatmullRom.Scale(reducida, reducida.Bounds(), img, b, xdraw.Over, nil)
+		img, b = reducida, reducida.Bounds()
+	}
+	lienzo := image.NewRGBA(b)
+	draw.Draw(lienzo, b, &image.Uniform{C: color.White}, image.Point{}, draw.Src)
+	draw.Draw(lienzo, b, img, b.Min, draw.Over)
+	var salida bytes.Buffer
+	if err := jpeg.Encode(&salida, lienzo, &jpeg.Options{Quality: 85}); err != nil {
+		return nil, err
+	}
+	return salida.Bytes(), nil
 }

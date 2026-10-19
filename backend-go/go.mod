@@ -4,7 +4,10 @@ go 1.27.0
 
 toolchain go1.27.2
 
-require github.com/jackc/pgx/v5 v5.9.2
+require (
+	github.com/jackc/pgx/v5 v5.9.2
+	golang.org/x/image v0.46.0
+)
 
 require (
 	github.com/jackc/pgpassfile v1.0.0 // indirect
