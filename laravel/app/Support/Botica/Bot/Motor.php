@@ -378,24 +378,21 @@ final class Motor
             foreach ($todas as $p) { $m = trim((string) ($p->manufacturer ?: 'Otras')); $marcas[$m] = ($marcas[$m] ?? 0) + 1; }
             arsort($marcas);
             $cols = implode(' · ', array_map(fn ($m, $n) => mb_strtoupper($m) . " ({$n})", array_keys($marcas), $marcas));
-            $out[] = "Aquí está el catálogo mi king 👑\nColecciones: {$cols}\nToca 🛒 *Pedir* en el que te guste.\n🛒 Tienda: {$url}";
+            $out[] = "Aquí está el catálogo mi king 👑\nColecciones: {$cols}\nResponde *P1*, *P2*… para pedir el que te guste.\n🛒 Tienda: {$url}";
         }
         $out[] = "Perfumes " . ($desde + 1) . "–{$hasta} de {$total}";
-        foreach ($filas as $p) {
+        $S['ses']['cat_ids'] = [];
+        foreach ($filas as $k => $p) {
             $linea = trim((string) $p->manufacturer);
-            $out[] = ['texto' => '✨ ' . $p->name . ' — ' . Texto::soles($p->price) . ((int) $p->stock < 1000 && (int) $p->stock > 0 ? ' (' . (int) $p->stock . ' und.)' : ''),
-                'interactivo' => array_filter([
-                    'titulo' => mb_substr($p->name, 0, 60),
-                    'cuerpo' => Texto::soles($p->price) . ($linea !== '' ? ' · ' . $linea : ''),
-                    'pie' => 'Imports King 👑',
-                    'opciones' => [['id' => 'ik:pedir:' . $p->id, 'titulo' => '🛒 Pedir'], ['id' => 'ik:asesor:' . $p->id, 'titulo' => '👤 Asesor']],
-                    'imagen' => self::fotoUrl($p),
-                ])];
+            $S['ses']['cat_ids'][] = (int) $p->id;
+            // Foto sola con su texto (WhatsApp rechaza los botones desde este número); pedirlo = «P1», «P2»…
+            $caption = '*' . $p->name . "*\n" . Texto::soles($p->price) . ($linea !== '' ? ' · ' . $linea : '')
+                . ((int) $p->stock < 1000 && (int) $p->stock > 0 ? ' · quedan ' . (int) $p->stock : '')
+                . "\nResponde *P" . ($k + 1) . '* para pedirlo 🛒';
+            $out[] = ['texto' => $caption, 'interactivo' => ['foto' => ['producto_id' => (int) $p->id]]];
         }
         if ($hasta < $total) {
-            $out[] = ['texto' => "Te mostré {$hasta} de {$total} perfumes. Escribe *más* para ver más 👇",
-                'interactivo' => ['titulo' => '¿Quieres ver más?', 'cuerpo' => "Te mostré {$hasta} de {$total} perfumes.", 'pie' => 'Imports King 👑',
-                    'opciones' => [['id' => 'ik:mas:' . ($pagina + 1), 'titulo' => '➕ Ver más']]]];
+            $out[] = "Te mostré {$hasta} de {$total} perfumes mi king. Escribe *más* para ver los siguientes 👇\nO responde *P1*, *P2*… para pedir el que te guste.";
         } else {
             $out[] = "Esos son todos mi king 🙌 Pide en {$url} y mándame la cap del pago 👑";
         }
@@ -430,15 +427,36 @@ final class Motor
         if (! empty($x['web'])) {
             if ($url === '') return self::faltante($S, $i, 'tienda_url');
             $S['ses']['espera'] = null;
-            // «🛒 Pedir» de una tarjeta del catálogo: sabe de qué perfume habla.
+            // Eligió un perfume del catálogo (P2, o un botón viejo): se conversa — cantidad, total y la web.
             if (! empty($x['producto_id'])) {
                 $p = collect(Catalogo::productos($cid))->firstWhere('id', (int) $x['producto_id']);
                 if ($p && (float) $p->stock > 0) {
-                    $S['etapa'] = ['cotizando', 'tocó «Pedir» en ' . $p->name];
-                    return self::r($S, ["Buena elección mi king 👑 El {$p->name} está a " . Texto::soles($p->price) . '.',
-                        "Hazlo desde la web así queda registrado: {$url} 🙌", 'Por aquí solo me mandas la cap del pago.'], $i, '§10.3',
-                        ['plantilla' => null, 'vars' => ['PRODUCTO' => 'catalogo', 'PRECIO' => 'catalogo', 'TIENDA_URL' => 'config:negocio.tienda_url']]);
+                    $S['ses']['pedido'] = ['id' => (int) $p->id];
+                    $S['ses']['espera'] = 'cantidad';
+                    $S['etapa'] = ['cotizando', 'eligió ' . $p->name];
+                    $min = (int) $cfg['negocio']['minimo_mayorista'];
+                    $l = ["Buena elección mi king 👑 El {$p->name} está a " . Texto::soles($p->price) . '.'];
+                    $l[] = $min > 0 ? "¿Cuántas unidades quieres? Desde {$min} unidades va a precio mayorista 🙌" : '¿Cuántas unidades quieres?';
+                    return self::r($S, $l, $i, '§10.1', ['plantilla' => null, 'vars' => ['PRODUCTO' => 'catalogo', 'PRECIO' => 'catalogo', 'MINIMO' => 'config:negocio.minimo_mayorista']]);
                 }
+            }
+            // Dijo la cantidad: total con el precio del catálogo y pasa a la web (§10.3).
+            if (! empty($x['cantidad']) && ! empty($S['ses']['pedido']['id'])) {
+                $p = collect(Catalogo::productos($cid))->firstWhere('id', (int) $S['ses']['pedido']['id']);
+                $q = (int) $x['cantidad'];
+                if (! $p || (float) $p->stock <= 0) { $S['ses']['espera'] = null; return self::noDisponible($S, $i, $p->name ?? 'ese perfume', null, [], true); }
+                if ((float) $p->stock < 1000 && $q > (int) $p->stock) {
+                    return self::r($S, ['Mi king, de ese solo me quedan ' . (int) $p->stock . ' 😔 ¿Cuántas quieres llevar?'], $i, '§10.2', ['plantilla' => null, 'vars' => ['UNIDADES' => 'catalogo']]);
+                }
+                $total = round($q * (float) $p->price, 2);
+                $S['extra'][] = (string) $total; $S['extra'][] = (string) $q;
+                $S['ses']['espera'] = null;
+                $S['ses']['pedido']['cantidad'] = $q;
+                $S['etapa'] = ['cotizando', "pidió {$q} × {$p->name}"];
+                return self::r($S, ["Perfecto mi king 👑 {$q} × {$p->name} = " . Texto::soles($total) . '.',
+                    "Hazlo desde la web así queda registrado: {$url} (elige {$q} del {$p->name}) 🙌", 'Cuando pagues, mándame la cap por aquí y un asesor te lo confirma.',
+                    '¿Quieres agregar otro perfume? Escribe *más* para ver el catálogo o dime el nombre.'], $i, '§10.3',
+                    ['plantilla' => null, 'vars' => ['PRODUCTO' => 'catalogo', 'PRECIO' => 'catalogo', 'TOTAL' => 'calculado: cantidad × precio del catálogo', 'TIENDA_URL' => 'config:negocio.tienda_url']]);
             }
             return self::r($S, ["Hazla desde la web mi king, así queda registrado: {$url} 🙌", 'Por aquí solo me mandas la cap del pago.'], $i, '§10.3', ['plantilla' => null, 'vars' => ['TIENDA_URL' => 'config:negocio.tienda_url']]);
         }

@@ -66,7 +66,17 @@ final class Intencion
             if ($m[1] === 'pedir') return $res('stock_consulta', 'tarjeta_pedir', 1.0, ['web' => true, 'producto_id' => (int) $m[2]]);
             return $res('asesor', 'tarjeta_asesor', 1.0, ['producto_id' => (int) $m[2]]);
         }
-        if (($ses['ultima_intencion'] ?? '') === 'stock_lista' && preg_match('/^(\+ ?)?(ver )?mas( perfumes)?$/', $n)) return $res('stock_lista', 'catalogo_mas', 1.0, ['siguiente' => true]);
+        // «P2»: el segundo perfume de la última página del catálogo (así se pide desde el chat, sin botones).
+        if (preg_match('/^p ?([1-9])$/', $n, $m) && ! empty($ses['cat_ids'][(int) $m[1] - 1])) return $res('stock_consulta', 'tarjeta_pedir', 1.0, ['web' => true, 'producto_id' => (int) $ses['cat_ids'][(int) $m[1] - 1]]);
+        // Respuesta a «¿cuántas unidades?»: un número («6», «quiero 6», «6 unidades», «seis»).
+        if (($ses['espera'] ?? null) === 'cantidad' && ! empty($ses['pedido']['id'])) {
+            $pal = ['un' => 1, 'uno' => 1, 'una' => 1, 'dos' => 2, 'tres' => 3, 'cuatro' => 4, 'cinco' => 5, 'seis' => 6, 'siete' => 7, 'ocho' => 8, 'nueve' => 9, 'diez' => 10, 'doce' => 12, 'docena' => 12];
+            if (preg_match('/^(?:quiero |dame |llevo |ponme |pon |necesito |me llevo )?(\d{1,4}|' . implode('|', array_keys($pal)) . ')(?: (?:unidades|und|unid|perfumes|frascos|piezas|nomas|no mas|porfa|por favor))*$/', $n, $m)) {
+                $q = ctype_digit($m[1]) ? (int) $m[1] : $pal[$m[1]];
+                if ($q >= 1) return $res('stock_consulta', 'cantidad_pedido', 1.0, ['web' => true, 'cantidad' => $q]);
+            }
+        }
+        if ((isset($ses['cat_pagina']) || ($ses['ultima_intencion'] ?? '') === 'stock_lista') && preg_match('/^(\+ ?)?(ver )?mas( perfumes)?$/', $n)) return $res('stock_lista', 'catalogo_mas', 1.0, ['siguiente' => true]);
         if (preg_match('/^ik:([a-z]+)$/', $n, $m) && isset(self::MENU[$m[1]])) return $res(self::MENU[$m[1]], 'menu_id', 1.0);
         if (! empty($ses['ultimo_menu']) && empty($ses['espera']) && ($ses['menu_hasta'] ?? PHP_INT_MAX) >= time() && preg_match('/^[1-9]$/', $n)) return $res(self::MENU[self::MENU_NUMEROS[(int) $n - 1]], 'menu_numero', 1.0);
         if (preg_match('/^(0|menu|inicio|opciones|ayuda|volver|principal)$/', $n)) return $res('menu', 'menu_palabra', 1.0);

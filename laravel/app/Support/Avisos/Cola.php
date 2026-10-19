@@ -225,7 +225,14 @@ class Cola
 
             $nota = null;
             $inter = ! empty($f->interactivo) ? json_decode((string) $f->interactivo, true) : null;
-            if (is_array($inter)) {
+            if (is_array($inter) && ! empty($inter['foto']['producto_id'])) {
+                // Tarjeta de catálogo: foto con su texto debajo. Si la foto no sale, sale el texto solo.
+                [$ok, $error] = \App\Support\Botica\Bot\Foto::enviar((int) $f->company_id, $f->numero, (int) $inter['foto']['producto_id'], (string) $f->texto);
+                if (! $ok) {
+                    $nota = 'Foto no enviada, salió como texto: ' . $error;
+                    [$ok, $error] = WhatsApp::enviar((int) $f->company_id, $f->numero, $f->texto);
+                }
+            } elseif (is_array($inter)) {
                 // Botones primero; si el servidor los rechaza, el mismo menú
                 // sale numerado en texto — responder «2» funciona igual.
                 [$ok, $error] = WhatsApp::enviarInteractivo((int) $f->company_id, $f->numero, $inter);

@@ -1591,6 +1591,93 @@
      "pago confirmado"
     ]
    }
+  },
+  {
+   "id": "C65",
+   "fuente": "pedido del dueño: conversar al elegir un perfume",
+   "preset": "completa",
+   "mensajes": [
+    {
+     "texto": "quiero ver el catalogo",
+     "tipo": "texto"
+    },
+    {
+     "texto": "p2",
+     "tipo": "texto"
+    }
+   ],
+   "esperado": {
+    "intencion": "stock_consulta",
+    "derivar": false,
+    "contiene": [
+     "mi king",
+     "cuántas unidades"
+    ],
+    "no_contiene": [
+     "pago confirmado"
+    ]
+   }
+  },
+  {
+   "id": "C66",
+   "fuente": "pedido del dueño: cantidad y total",
+   "preset": "completa",
+   "mensajes": [
+    {
+     "texto": "quiero ver el catalogo",
+     "tipo": "texto"
+    },
+    {
+     "texto": "p1",
+     "tipo": "texto"
+    },
+    {
+     "texto": "6",
+     "tipo": "texto"
+    }
+   ],
+   "esperado": {
+    "intencion": "stock_consulta",
+    "derivar": false,
+    "contiene": [
+     "mi king",
+     "6 ×",
+     "web"
+    ],
+    "no_contiene": [
+     "pago confirmado"
+    ]
+   }
+  },
+  {
+   "id": "C67",
+   "fuente": "pedido del dueño: cantidad con palabras",
+   "preset": "completa",
+   "mensajes": [
+    {
+     "texto": "catalogo",
+     "tipo": "texto"
+    },
+    {
+     "texto": "p3",
+     "tipo": "texto"
+    },
+    {
+     "texto": "quiero tres",
+     "tipo": "texto"
+    }
+   ],
+   "esperado": {
+    "intencion": "stock_consulta",
+    "derivar": false,
+    "contiene": [
+     "mi king",
+     "3 ×"
+    ],
+    "no_contiene": [
+     "pago confirmado"
+    ]
+   }
   }
  ]
 }

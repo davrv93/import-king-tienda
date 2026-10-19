@@ -762,7 +762,8 @@ class WhatsApp
         string $binario,
         string $nombreArchivo,
         string $pie = '',
-        string $mime = 'application/pdf'
+        string $mime = 'application/pdf',
+        string $tipo = 'document'   // document | image
     ): array {
         if (! self::configurado()) {
             return [false, 'El servidor de WhatsApp no está configurado.'];
@@ -780,14 +781,14 @@ class WhatsApp
         if (self::motorDe($cfg['instance']) === 'go') {
             if (self::enModoPrueba()) {
                 self::capturar('POST', '/send/media', [
-                    'number' => $destino, 'type' => 'document', 'filename' => $nombreArchivo,
+                    'number' => $destino, 'type' => $tipo, 'filename' => $nombreArchivo,
                     'caption' => $pie, 'url' => '<omitido — ' . strlen($binario) . ' bytes>',
                 ]);
                 return [true, null];
             }
             [$status, $datos, $errGo] = self::pedirGo('POST', '/send/media', [
                 'number'   => $destino,
-                'type'     => 'document',
+                'type'     => $tipo,
                 'filename' => $nombreArchivo,
                 'caption'  => $pie,
                 'url'      => base64_encode($binario),
@@ -807,7 +808,7 @@ class WhatsApp
             // MB y no aporta nada a una aserción de prueba — un tamaño y un
             // resumen bastan para confirmar que el archivo llegó hasta aquí.
             self::capturar('POST', $url, [
-                'number' => $destino, 'mediatype' => 'document', 'mimetype' => $mime,
+                'number' => $destino, 'mediatype' => $tipo, 'mimetype' => $mime,
                 'fileName' => $nombreArchivo, 'caption' => $pie,
                 'media' => '<omitido — ' . strlen($binario) . ' bytes>',
             ]);
@@ -827,7 +828,7 @@ class WhatsApp
             ],
             CURLOPT_POSTFIELDS => json_encode([
                 'number'    => $destino,
-                'mediatype' => 'document',
+                'mediatype' => $tipo,
                 'mimetype'  => $mime,
                 'fileName'  => $nombreArchivo,
                 'caption'   => $pie,

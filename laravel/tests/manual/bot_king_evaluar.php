@@ -121,7 +121,9 @@ try {
             if (preg_match('/pago\s+(ya\s+)?(esta\s+|fue\s+)?confirmad|ya\s+esta\s+confirmad/i', Texto::norm($turno))) $globales[] = "{$id}: dice «pago confirmado»";
             $permit = array_merge($precios, cifras(json_encode($cfg, JSON_UNESCAPED_UNICODE)), cifras(implode(' ', $propias)), [1, 20, 25]);
             if (preg_match_all('/S\/\s?(\d+(?:[.,]\d+)?)/u', $turno, $mm)) {
-                foreach ($mm[1] as $x) if (! in_array((float) str_replace(',', '.', $x), $permit, true)) $globales[] = "{$id}: monto S/ {$x} no viene del catálogo ni de Config";
+                // Un total «6 × precio» también vale: múltiplo exacto (hasta 9999) de un precio del catálogo.
+                $esMultiplo = function (float $v) use ($precios) { foreach ($precios as $pr) { if ($pr > 0 && abs($v / $pr - round($v / $pr)) < 1e-9 && round($v / $pr) <= 9999) return true; } return false; };
+                foreach ($mm[1] as $x) if (! in_array((float) str_replace(',', '.', $x), $permit, true) && ! $esMultiplo((float) str_replace(',', '.', $x))) $globales[] = "{$id}: monto S/ {$x} no viene del catálogo ni de Config";
             }
             foreach ($R['respuestas'] as $r) {
                 if (is_array($r) && isset($r['interactivo'])) {
@@ -173,7 +175,7 @@ function textoDe(array $R): string
 {
     $o = [];
     foreach ($R['respuestas'] as $r) {
-        if (is_array($r)) { $o[] = $r['texto'] ?? ''; if (isset($r['interactivo'])) $o[] = $r['interactivo']['cuerpo'] . ' ' . implode(' ', array_column($r['interactivo']['opciones'], 'titulo')); }
+        if (is_array($r)) { $o[] = $r['texto'] ?? ''; if (isset($r['interactivo']['opciones'])) $o[] = ($r['interactivo']['cuerpo'] ?? '') . ' ' . implode(' ', array_column($r['interactivo']['opciones'], 'titulo')); }
         else $o[] = $r;
     }
     return implode("\n", $o);
