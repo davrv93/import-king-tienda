@@ -189,7 +189,9 @@ final class Motor
                 return self::r($S, ['¡A ti mi king! 👑 Cualquier cosa me escribes, y cuéntame cómo te va vendiendo 🙌'], 'gracias', '§10.8');
 
             case 'asesor':
-                return self::derivacion($S, 'asesor', 'pidió un asesor', '§10.4', 'Claro mi king, ya aviso a un asesor para que te escriba por aquí 🙌');
+                $pAs = ! empty($x['producto_id']) ? collect(Catalogo::productos($cid))->firstWhere('id', (int) $x['producto_id']) : null;
+                return self::derivacion($S, 'asesor', $pAs ? 'pidió un asesor por el ' . $pAs->name : 'pidió un asesor', '§10.4',
+                    $pAs ? "Claro mi king, ya aviso a un asesor para que te ayude con el {$pAs->name} 🙌" : 'Claro mi king, ya aviso a un asesor para que te escriba por aquí 🙌');
             case 'descuento_pedido':
                 $desde = (int) $cfg['negocio']['descuento_desde'];
                 return self::derivacion($S, $i, 'pide descuento', '§10.4', $desde > 0
@@ -234,7 +236,7 @@ final class Motor
                 return self::pago($S, $x);
 
             case 'stock_lista':
-                return self::stockLista($S);
+                return self::stockLista($S, ! empty($x['pagina']) ? (int) $x['pagina'] : (! empty($x['siguiente']) ? ((int) ($S['ses']['cat_pagina'] ?? 1)) + 1 : 1));
 
             case 'stock_consulta':
             case 'precio_consulta':
@@ -345,16 +347,72 @@ final class Motor
         return self::r($S, [$l[0], $p['texto']], 'pago_datos', '§10.2', $p);
     }
 
-    private static function stockLista(array &$S): array
+    /** Perfumes por página del catálogo (se ven bien en WhatsApp Web y en el teléfono). */
+    private const POR_PAGINA = 5;
+
+    /**
+     * «Ver catálogo»: encabezado, luego 5 tarjetas por página (foto, precio y botones 🛒 Pedir / 👤 Asesor)
+     * y al final «➕ Ver más». Sin foto o si el servidor rechaza los botones, cada tarjeta sale como texto.
+     * Los precios salen del catálogo; el stock «sin límite» (≥ 1000) no se muestra como cifra.
+     */
+    private static function stockLista(array &$S, int $pagina = 1): array
     {
         $cfg = $S['cfg'];
-        $filas = Catalogo::enStock($S['cid'], 40);
+        $todas = Catalogo::enStock($S['cid'], 200);
         $f = Config::faltantesDe($cfg, 'stock');
         if ($f) return self::faltante($S, 'stock_lista', 'tienda_url');
-        if (! $filas) return self::derivacion($S, 'stock_lista', 'sin productos con stock en el catálogo', '§10.2', 'Ahorita no tengo el stock a la mano mi king. Déjame confirmarlo con el asesor y te aviso 🙌');
-        $p = Plantillas::stock($cfg, $filas);
-        $S['etapa'] = ['interesado', 'pidió la lista de stock'];
-        return self::r($S, ['Te paso el catálogo mi king 👇', $p['texto']], 'stock_lista', '§10.3', $p);
+        if (! $todas) return self::derivacion($S, 'stock_lista', 'sin productos con stock en el catálogo', '§10.2', 'Ahorita no tengo el catálogo a la mano mi king. Déjame confirmarlo con el asesor y te aviso 🙌');
+
+        $total = count($todas);
+        $paginas = (int) ceil($total / self::POR_PAGINA);
+        $pagina = max(1, min($pagina, $paginas));
+        $desde = ($pagina - 1) * self::POR_PAGINA;
+        $filas = array_slice($todas, $desde, self::POR_PAGINA);
+        $hasta = $desde + count($filas);
+        $url = trim((string) $cfg['negocio']['tienda_url']);
+        $S['ses']['cat_pagina'] = $pagina;
+
+        $out = [];
+        if ($pagina === 1) {
+            $marcas = [];
+            foreach ($todas as $p) { $m = trim((string) ($p->manufacturer ?: 'Otras')); $marcas[$m] = ($marcas[$m] ?? 0) + 1; }
+            arsort($marcas);
+            $cols = implode(' · ', array_map(fn ($m, $n) => mb_strtoupper($m) . " ({$n})", array_keys($marcas), $marcas));
+            $out[] = "Aquí está el catálogo mi king 👑\nColecciones: {$cols}\nToca 🛒 *Pedir* en el que te guste.\n🛒 Tienda: {$url}";
+        }
+        $out[] = "Perfumes " . ($desde + 1) . "–{$hasta} de {$total}";
+        foreach ($filas as $p) {
+            $linea = trim((string) $p->manufacturer);
+            $out[] = ['texto' => '✨ ' . $p->name . ' — ' . Texto::soles($p->price) . ((int) $p->stock < 1000 && (int) $p->stock > 0 ? ' (' . (int) $p->stock . ' und.)' : ''),
+                'interactivo' => array_filter([
+                    'titulo' => mb_substr($p->name, 0, 60),
+                    'cuerpo' => Texto::soles($p->price) . ($linea !== '' ? ' · ' . $linea : ''),
+                    'pie' => 'Imports King 👑',
+                    'opciones' => [['id' => 'ik:pedir:' . $p->id, 'titulo' => '🛒 Pedir'], ['id' => 'ik:asesor:' . $p->id, 'titulo' => '👤 Asesor']],
+                    'imagen' => self::fotoUrl($p),
+                ])];
+        }
+        if ($hasta < $total) {
+            $out[] = ['texto' => "Te mostré {$hasta} de {$total} perfumes. Escribe *más* para ver más 👇",
+                'interactivo' => ['titulo' => '¿Quieres ver más?', 'cuerpo' => "Te mostré {$hasta} de {$total} perfumes.", 'pie' => 'Imports King 👑',
+                    'opciones' => [['id' => 'ik:mas:' . ($pagina + 1), 'titulo' => '➕ Ver más']]]];
+        } else {
+            $out[] = "Esos son todos mi king 🙌 Pide en {$url} y mándame la cap del pago 👑";
+        }
+        $S['etapa'] = ['interesado', 'pidió el catálogo'];
+        return self::r($S, $out, 'stock_lista', '§10.3', ['plantilla' => '§7.8', 'vars' => ['PRODUCTO_n' => 'catalogo', 'PRECIO_n' => 'catalogo', 'TIENDA_URL' => 'config:negocio.tienda_url']]);
+    }
+
+    /** URL pública (firmada) de la foto de un perfume, para que WhatsApp la baje; null si no tiene. */
+    private static function fotoUrl(object $p): ?string
+    {
+        try {
+            $rel = \App\Http\Controllers\Api\ProductController::imageUrlFor($p);
+            $base = rtrim((string) (env('PUBLIC_APP_URL') ?: config('app.url')), '/');
+            return $rel && $base !== '' ? $base . '/api' . $rel : null;
+        } catch (\Throwable $e) {
+            return null;
+        }
     }
 
     /** «¿Tienes X?» y «¿a cuánto el X?» (modelo §4.4). */
@@ -372,6 +430,16 @@ final class Motor
         if (! empty($x['web'])) {
             if ($url === '') return self::faltante($S, $i, 'tienda_url');
             $S['ses']['espera'] = null;
+            // «🛒 Pedir» de una tarjeta del catálogo: sabe de qué perfume habla.
+            if (! empty($x['producto_id'])) {
+                $p = collect(Catalogo::productos($cid))->firstWhere('id', (int) $x['producto_id']);
+                if ($p && (float) $p->stock > 0) {
+                    $S['etapa'] = ['cotizando', 'tocó «Pedir» en ' . $p->name];
+                    return self::r($S, ["Buena elección mi king 👑 El {$p->name} está a " . Texto::soles($p->price) . '.',
+                        "Hazlo desde la web así queda registrado: {$url} 🙌", 'Por aquí solo me mandas la cap del pago.'], $i, '§10.3',
+                        ['plantilla' => null, 'vars' => ['PRODUCTO' => 'catalogo', 'PRECIO' => 'catalogo', 'TIENDA_URL' => 'config:negocio.tienda_url']]);
+                }
+            }
             return self::r($S, ["Hazla desde la web mi king, así queda registrado: {$url} 🙌", 'Por aquí solo me mandas la cap del pago.'], $i, '§10.3', ['plantilla' => null, 'vars' => ['TIENDA_URL' => 'config:negocio.tienda_url']]);
         }
         // De diseñador: solo dentro de un consolidado configurado (§12).

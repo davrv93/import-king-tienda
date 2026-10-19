@@ -704,6 +704,8 @@ class WhatsApp
                     'displayText' => mb_substr((string) $o['titulo'], 0, 20),
                 ], $opciones),
             ];
+            // Foto como cabecera (solo botones «reply»; se ve también en WhatsApp Web, el carrusel no).
+            if (! empty($m['imagen']) && preg_match('#^https://#i', (string) $m['imagen'])) $datos['imageUrl'] = (string) $m['imagen'];
         } else {
             $ruta = 'list';
             $datos = [

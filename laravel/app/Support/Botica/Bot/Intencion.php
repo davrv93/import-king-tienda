@@ -60,6 +60,13 @@ final class Intencion
         $modalidad = $ses['modalidad'] ?? null;
 
         // ── 1. menú: fila tocada (ik:xxx) o número tecleado tras el menú ──
+        // Botones de las tarjetas del catálogo: Pedir / Asesor de un perfume, y «Ver más».
+        if (preg_match('/^ik:(pedir|asesor|mas):?(\d+)$/', $n, $m)) {
+            if ($m[1] === 'mas') return $res('stock_lista', 'catalogo_mas', 1.0, ['pagina' => max(1, (int) $m[2])]);
+            if ($m[1] === 'pedir') return $res('stock_consulta', 'tarjeta_pedir', 1.0, ['web' => true, 'producto_id' => (int) $m[2]]);
+            return $res('asesor', 'tarjeta_asesor', 1.0, ['producto_id' => (int) $m[2]]);
+        }
+        if (($ses['ultima_intencion'] ?? '') === 'stock_lista' && preg_match('/^(\+ ?)?(ver )?mas( perfumes)?$/', $n)) return $res('stock_lista', 'catalogo_mas', 1.0, ['siguiente' => true]);
         if (preg_match('/^ik:([a-z]+)$/', $n, $m) && isset(self::MENU[$m[1]])) return $res(self::MENU[$m[1]], 'menu_id', 1.0);
         if (! empty($ses['ultimo_menu']) && empty($ses['espera']) && ($ses['menu_hasta'] ?? PHP_INT_MAX) >= time() && preg_match('/^[1-9]$/', $n)) return $res(self::MENU[self::MENU_NUMEROS[(int) $n - 1]], 'menu_numero', 1.0);
         if (preg_match('/^(0|menu|inicio|opciones|ayuda|volver|principal)$/', $n)) return $res('menu', 'menu_palabra', 1.0);

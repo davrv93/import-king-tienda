@@ -1139,7 +1139,7 @@
     "derivar": false,
     "contiene": [
      "mi king",
-     "CATÁLOGO DISPONIBLE",
+     "Perfumes 1",
      "tienda"
     ],
     "no_contiene": [],
@@ -1560,6 +1560,32 @@
     "contiene": [
      "mi king",
      "asesor"
+    ],
+    "no_contiene": [
+     "pago confirmado"
+    ]
+   }
+  },
+  {
+   "id": "C64",
+   "fuente": "catálogo con fotos (pedido del dueño)",
+   "preset": "completa",
+   "mensajes": [
+    {
+     "texto": "quiero ver el catalogo",
+     "tipo": "texto"
+    },
+    {
+     "texto": "mas",
+     "tipo": "texto"
+    }
+   ],
+   "esperado": {
+    "intencion": "stock_lista",
+    "derivar": false,
+    "contiene": [
+     "mi king",
+     "Perfumes 6"
     ],
     "no_contiene": [
      "pago confirmado"

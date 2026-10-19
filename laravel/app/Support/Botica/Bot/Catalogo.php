@@ -71,7 +71,7 @@ final class Catalogo
                 ->whereRaw(ProductoVigente::sql('products'))
                 ->where('price', '>', 0)
                 ->orderBy('name')
-                ->get(['id', 'name', 'price', 'stock', 'manufacturer'])
+                ->get(['id', 'name', 'price', 'stock', 'manufacturer', 'image_path'])
                 ->all();
         } catch (\Throwable $e) {
             return [];
