@@ -16,13 +16,11 @@ final class Plantillas
 {
     public const OPCIONES_MENU = [
         ['id' => 'ik:stock',       'titulo' => 'Ver stock disponible'],
-        ['id' => 'ik:preventa',    'titulo' => 'Preventa abierta'],
         ['id' => 'ik:consolidado', 'titulo' => 'Consolidado'],
         ['id' => 'ik:remate',      'titulo' => 'Remates'],
         ['id' => 'ik:voucher',     'titulo' => 'Ya pagué: enviar voucher'],
         ['id' => 'ik:orden',       'titulo' => 'Estado de mi orden'],
         ['id' => 'ik:envio',       'titulo' => 'Envíos Shalom o recojo'],
-        ['id' => 'ik:tips',        'titulo' => 'Tips para revender'],
         ['id' => 'ik:asesor',      'titulo' => 'Hablar con un asesor'],
     ];
 
