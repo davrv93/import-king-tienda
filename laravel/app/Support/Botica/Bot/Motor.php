@@ -562,6 +562,15 @@ final class Motor
             case 'envio_info':
                 return self::envioInfo($S);
             case 'envio_datos':
+                // Datos de envío sin pago registrado: se anotan, pero lo que falta es el pago; el bot no da por
+                // cerrado un pedido que nadie ha pagado (20-10, captura real: «debería pedirme el pago»).
+                if (! self::tienePago($S)) {
+                    $p = Plantillas::pago($cfg, 'pagos');
+                    $S['etapa'] = ['cotizando', 'dio sus datos de envío sin pagar'];
+                    $l = ['Anotado mi king 👑 Me falta tu pago para despacharlo: mándame la cap por aquí y un asesor lo confirma 🙌'];
+                    if ($p && empty($S['ses']['pago_enviado'])) { $l[] = $p['texto']; $S['ses']['pago_enviado'] = true; }
+                    return self::r($S, $l, $i, '§10.1', count($l) > 1 ? $p : null);
+                }
                 return self::r($S, ['Queda mi king 👑 Cuando salga te mando foto y video del paquete y la guía 📦', 'Cuando lo recojas grábate abriéndolo, así si algo llega mal reclamamos altoque 🙌'], $i, '§10.1');
 
             case 'orden_estado':
@@ -641,6 +650,11 @@ final class Motor
     private static function pago(array &$S, array $x): array
     {
         $cfg = $S['cfg'];
+        // «ahora te envío», «ya te mando la cap»: no hay que explicarle nada, solo esperar la captura (20-10, captura real).
+        if (! empty($x['va_a_pagar'])) {
+            $S['etapa'] = ['cotizando', 'va a mandar su pago'];
+            return self::r($S, ['Dale mi king 🙌 Mándame la cap del pago por aquí apenas lo hagas y un asesor te lo confirma 👑'], 'pago_datos', '§10.5');
+        }
         if (! empty($x['web_falla'])) {
             $S['etapa'] = ['cotizando', 'pago por WhatsApp'];
             return self::r($S, ['Tranqui mi king, mándame las caps por aquí 🙌', 'En la web pon cualquier foto y dale a enviar pedido; el asesor te aprueba el pago manual.'], 'pago_datos', '§10.5');
@@ -649,6 +663,7 @@ final class Motor
         $mod = $mod === 'preventa' && ! empty($cfg['preventa']['abierta']) ? 'preventa' : ($mod === 'consolidado' && ! empty($cfg['consolidado']['abierto']) ? 'consolidado' : 'pagos');
         $p = Plantillas::pago($cfg, $mod);
         if (! $p) return self::faltante($S, 'pago_datos', 'cuenta o titular de pagos');
+        $S['ses']['pago_enviado'] = true;
         // «¿Tienes Plin?» con Plin sin configurar: se dice que no y se da el medio que sí hay, en vez de repetir toda la
         // plantilla (20-10, hallazgo 10). Lo mismo al revés con Yape.
         $n = Texto::norm($S['texto']);
@@ -1108,6 +1123,26 @@ final class Motor
             'respuestas' => $respuestas, 'derivar' => $derivar, 'intencion' => $intencion, 'regla' => $regla,
             'plantilla' => $plantilla['plantilla'] ?? null, 'modelo' => $S['modelo'] ?? null, 'motivo_derivacion' => $motivo,
         ];
+    }
+
+    /**
+     * ¿Hay un pago de este cliente que respalde coordinar el envío? Mandó la cap en esta sesión, o tiene una orden
+     * reciente con voucher o ya validada. En simular se puede forzar con ctx['tiene_pago'].
+     */
+    private static function tienePago(array $S): bool
+    {
+        if (! empty($S['ses']['ultimo_pedido']) || ! empty($S['pedido_cerrado'])) return true;
+        if ($S['sim']) return ! empty($S['ctx']['tiene_pago']);
+        try {
+            if (! \Illuminate\Support\Facades\Schema::hasTable('wa_pedidos')) return false;
+            return \Illuminate\Support\Facades\DB::table('wa_pedidos')->where('company_id', $S['cid'])
+                ->whereIn('numero', Memoria::variantes($S['numero']))
+                ->where('created_at', '>', now()->subDays(30))
+                ->where(fn ($q) => $q->whereNotNull('yape_ruta')->orWhereIn('estado', ['por_validar', 'pagado', 'por_recoger', 'en_camino', 'entregado']))
+                ->exists();
+        } catch (\Throwable $e) {
+            return false;
+        }
     }
 
     /** Falta un dato de Config: no se inventa, se deriva (§10.2). */
