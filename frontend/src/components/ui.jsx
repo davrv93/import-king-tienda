@@ -118,27 +118,58 @@ export function SearchableSelect({ value, onChange, options = [], placeholder = 
   const wrapRef = useRef(null);
   const menuRef = useRef(null);
   const [menuPos, setMenuPos] = useState(null);
-  const abrirMenu = () => {
+  const calcularPos = () => {
     const r = wrapRef.current?.getBoundingClientRect();
-    if (r) {
-      const abajo = window.innerHeight - r.bottom;
-      const arriba = r.top;
-      const haciaArriba = abajo < 240 && arriba > abajo;
-      // El ancho puede no caber a partir del borde izquierdo del campo (campo
-      // pegado a la derecha, ventana estrecha). Se ajusta para que la lista
-      // quede SIEMPRE dentro de la pantalla, con 8px de aire: una lista
-      // cortada contra el borde no se puede leer ni pulsar.
-      const aire = 8;
-      const ancho = Math.min(r.width, window.innerWidth - aire * 2);
-      const izquierda = Math.max(aire, Math.min(r.left, window.innerWidth - ancho - aire));
-      setMenuPos({
-        left: izquierda, width: ancho,
-        ...(haciaArriba ? { bottom: window.innerHeight - r.top + 6 } : { top: r.bottom + 6 }),
-        maxHeight: Math.max(140, Math.min(280, (haciaArriba ? arriba : abajo) - 16)),
-      });
-    }
+    if (!r) return null;
+    const abajo = window.innerHeight - r.bottom;
+    const arriba = r.top;
+    const haciaArriba = abajo < 240 && arriba > abajo;
+    // El ancho puede no caber a partir del borde izquierdo del campo (campo
+    // pegado a la derecha, ventana estrecha). Se ajusta para que la lista
+    // quede SIEMPRE dentro de la pantalla, con 8px de aire: una lista
+    // cortada contra el borde no se puede leer ni pulsar.
+    const aire = 8;
+    const ancho = Math.min(r.width, window.innerWidth - aire * 2);
+    const izquierda = Math.max(aire, Math.min(r.left, window.innerWidth - ancho - aire));
+    return {
+      left: izquierda, width: ancho,
+      ...(haciaArriba ? { bottom: window.innerHeight - r.top + 6 } : { top: r.bottom + 6 }),
+      maxHeight: Math.max(140, Math.min(280, (haciaArriba ? arriba : abajo) - 16)),
+    };
+  };
+  const abrirMenu = () => {
+    const pos = calcularPos();
+    if (pos) setMenuPos(pos);
     setOpen(true);
   };
+  // Mientras el menú está abierto se vuelve a anclar al campo cada cuadro. Hace
+  // falta porque (1) el modal anima su entrada y el campo recibe el foco con el
+  // modal todavía moviéndose, y (2) un ancestro con transform/filter vuelve
+  // «fixed» relativo a él y no a la ventana. Se mide dónde quedó el menú de
+  // verdad y se corrige la diferencia, sea cual sea la causa: antes la lista
+  // salía en otro lugar de la pantalla, lejos del campo (orden OV01-000060).
+  useEffect(() => {
+    if (!open) return undefined;
+    let raf = 0;
+    const corr = { x: 0, y: 0 };
+    const tick = () => {
+      const pos = calcularPos();
+      const m = menuRef.current?.getBoundingClientRect();
+      if (pos && m) {
+        corr.x += pos.left - m.left;
+        corr.y += pos.top != null ? pos.top - m.top : (window.innerHeight - pos.bottom) - m.bottom;
+        const ajustada = {
+          ...pos,
+          left: pos.left + corr.x,
+          ...(pos.top != null ? { top: pos.top + corr.y } : { bottom: pos.bottom - corr.y }),
+        };
+        setMenuPos((previa) => (previa && ['left', 'top', 'bottom', 'width', 'maxHeight'].every((k) => Math.abs((previa[k] ?? 0) - (ajustada[k] ?? 0)) < 0.5) ? previa : ajustada));
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [open]);
   useEffect(() => {
     if (!open) return;
     // Cierra al scrollear la PÁGINA (el menú es position:fixed y quedaría
