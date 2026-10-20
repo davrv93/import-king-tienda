@@ -73,8 +73,10 @@
 
 /* Formularios (alta/edición y asignación masiva) */
 .cmp-form { display: grid; gap: 10px; }
-.cmp-form-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.cmp-form-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; align-items: start; }
 .cmp-form .field { margin: 0; }
+/* Un campo con ayuda no estira al de al lado: el input mide lo suyo, no la fila (20-10: «está deforme»). */
+.cmp-form .field > input, .cmp-form .field > select { height: auto; align-self: stretch; }
 .cmp-paleta { display: flex; gap: 6px; flex-wrap: wrap; }
 .cmp-muestra {
   width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--cmp-border); background: var(--cmp-bg); cursor: pointer; padding: 0;
