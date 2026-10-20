@@ -43,6 +43,14 @@
   .ord-barra { grid-template-columns: minmax(0, 1fr) minmax(280px, 380px); align-items: center; }
   .ord-chips { -webkit-mask-image: none; mask-image: none; flex-wrap: wrap; }
 }
+/* La tabla tiene alto fijo y se desplaza por dentro con la cabecera pegada: con «Mostrar: Todas» se ve
+   toda la lista sin que la página crezca (20-10). El alto deja sitio a la cabecera, la barra y el pie. */
+.ord-tabla { overflow: auto; max-height: calc(100vh - var(--topbar-h, 64px) - 250px); min-height: 240px; border-radius: var(--radius-sm); }
+.ord-tabla .std-table thead th { position: sticky; top: 0; z-index: 2; background: var(--panel-2); box-shadow: 0 1px 0 var(--line); }
+.ord-pie-lista { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+.ord-por-pagina { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: var(--muted); }
+.ord-por-pagina select { width: auto; min-height: 30px; padding: 4px 8px; font-size: 12px; }
+
 @media (max-width: 760px) {
   .ord-tabla { display: none; }
   .ord-cards { display: grid; }

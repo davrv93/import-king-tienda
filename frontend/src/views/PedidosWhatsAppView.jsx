@@ -116,6 +116,9 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [lastPage, setLastPage] = useState(1);
+  // Cuántas órdenes por página; «todas» para verlas de corrido en la tabla de alto fijo (se recuerda en este navegador).
+  const [porPagina, setPorPagina] = useState(() => { try { return localStorage.getItem('ordenes:porPagina') || '25'; } catch { return '25'; } });
+  const cambiarPorPagina = (v) => { setPorPagina(v); try { localStorage.setItem('ordenes:porPagina', v); } catch { /* sin almacenamiento */ } };
   const [porValidar, setPorValidar] = useState(0);
   const [conteos, setConteos] = useState({});
   const [archivadas, setArchivadas] = useState(0);
@@ -159,7 +162,7 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
   const cargar = useCallback(async (pagina = 1) => {
     setLoading(true);
     try {
-      const qs = new URLSearchParams({ page: String(pagina), per_page: '25' });
+      const qs = new URLSearchParams({ page: String(pagina), per_page: porPagina === 'todas' ? '2000' : porPagina });
       if (filtro && !buscaQ) qs.set('estado', filtro);
       if (buscaQ) qs.set('q', buscaQ);
       if (conCampanas) {
@@ -176,7 +179,7 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
       setSinTabla(!!r?.sin_tabla);
     } catch (e) { aviso(e.message || 'No se pudo cargar los pedidos.', 'danger'); }
     finally { setLoading(false); }
-  }, [filtro, buscaQ, aviso, conCampanas, campanaFiltro, agrupar]);
+  }, [filtro, buscaQ, aviso, conCampanas, campanaFiltro, agrupar, porPagina]);
 
   useEffect(() => { cargar(1); }, [cargar]);
 
@@ -565,7 +568,7 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
         </div>
       ) : (
         <>
-        <div className="ord-tabla" style={{ overflowX: 'auto' }}>
+        <div className="ord-tabla">
           <table className="std-table" style={{ minWidth: 780 }}>
             <thead>
               <tr>
@@ -659,11 +662,19 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
         </>
       )}
 
-      {lastPage > 1 && (
-        <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginTop: 10 }}>
-          <Button size="sm" onClick={() => cargar(page - 1)} disabled={page <= 1}>‹ Anterior</Button>
-          <span style={{ fontSize: 12, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{page} / {lastPage}</span>
-          <Button size="sm" onClick={() => cargar(page + 1)} disabled={page >= lastPage}>Siguiente ›</Button>
+      {!sinTabla && (items.length > 0 || lastPage > 1) && (
+        <div className="ord-pie-lista">
+          <label className="ord-por-pagina" htmlFor="ord-por-pagina">Mostrar
+            <select id="ord-por-pagina" value={porPagina} onChange={(e) => cambiarPorPagina(e.target.value)}>
+              <option value="25">25</option><option value="50">50</option><option value="100">100</option><option value="todas">Todas</option>
+            </select>
+          </label>
+          <span className="muted" style={{ fontSize: 12 }}>{intFmt(total)} {total === 1 ? 'orden' : 'órdenes'}</span>
+          {lastPage > 1 && (<>
+            <Button size="sm" onClick={() => cargar(page - 1)} disabled={page <= 1}>‹ Anterior</Button>
+            <span style={{ fontSize: 12, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{page} / {lastPage}</span>
+            <Button size="sm" onClick={() => cargar(page + 1)} disabled={page >= lastPage}>Siguiente ›</Button>
+          </>)}
         </div>
       )}
 

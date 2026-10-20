@@ -103,7 +103,8 @@ class WaPedidoController extends Controller
 
         // Agrupar: las de una misma campaña van juntas (las sin campaña al final), y dentro las más nuevas primero.
         if ($agruparCampana) $q->orderByRaw('campana_id DESC NULLS LAST');
-        $pagina = $q->orderByDesc('id')->paginate(min(100, max(1, (int) $request->query('per_page', 25))));
+        // Hasta 2000 por página: la pantalla ofrece «Mostrar: Todas» sobre una tabla de alto fijo (20-10).
+        $pagina = $q->orderByDesc('id')->paginate(min(2000, max(1, (int) $request->query('per_page', 25))));
 
         return response()->json([
             'items' => collect($pagina->items())->map(fn ($p) => $this->fila($p))->all(),
