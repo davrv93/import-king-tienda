@@ -74,6 +74,8 @@ try {
         ['Hawas Ice', 88, 12], ['Hawas Kobra', 90, 6], ['Hawas Malibú', 85, 0], ['Khamrah', 96, 8], ['Khamrah Qahwa', 110, 4],
         ['Yara', 84, 15], ['Yara Pink', 86, 3], ['Asad Bourbon', 94, 5], ['Odyssey Mandarin Sky', 91, 7], ['Odyssey Aqua', 79, 9],
         ['9PM', 120, 6], ['Arabian Sky', 99, 2],
+        // 20-10: nombres del catálogo real de Armaf para los hallazgos 6, 7 y 14 (french kiss, lista «tengo estos», falsos positivos).
+        ['Odyssey French Kiss', 95, 4], ['Beach Party', 89, 5], ['Club de Nuit Woman', 105, 3],
     ];
     $precios = [];
     foreach ($semilla as $k => [$nombre, $precio, $stock]) {

@@ -168,3 +168,37 @@ ese contenedor. RAM esperada ≈ 0,45–0,5 GB: no encenderlo en horario de vent
   política pone primero a las reglas.
 * fp32 sin comparar (red lenta). `ultima_intencion` sin usar. No se cuantificó con `docker stats` bajo carga concurrente.
 * ACTIVAS elegidas mirando la prueba (regla fijada antes); con datos reales conviene repetir la decisión.
+
+## 8. Reentrenamiento del 20-10 con el catálogo real de Armaf: medido y NO adoptado
+
+Motivo: la simulación de 100 conversaciones (`laravel/tests/manual/salidas/bot_king_conversaciones-2026-10-20-011347.md`, hallazgo 9)
+mostró que el e5 no conoce los 24 nombres del catálogo local (todos Armaf: Odyssey, Club de Nuit, Yum Yum, Toffee Coffee, Go Mango, Tag Her,
+Beach Party…): «tienes spectra?», «YUMYUM», «mejor solo el maleka» salían como `charla`/`fuera_tema` con 0,86. Se entrenó con Hawas/Lattafa.
+
+Qué se añadió (`data/generar.py`, bloque «20-10: AMPLIACIÓN», listas `S2` y `PERFUMES_ARMAF`; se genera con `python3 data/generar.py --ampliar`
+y queda aparte en `data/ampliacion_20-10.jsonl`, 257 frases): los 24 nombres reales con las faltas de la simulación (`odysey blck`, `tofe cofe`,
+`cdn iconic`, `silage`, `malkea`…) metidos en las semillas de siempre de `stock_consulta`/`precio_consulta`, y semillas nuevas de los 16
+hallazgos: cantidades con jerga/faltas/saludo delante («pnme {N}», «Hola! me llevo {N}», «la docena», «todas las que tengas», «unas {N} o {N}»),
+«ya pasaron 2 semanas y nada» / «nadie me responde» (`incidencia_envio`), «hay alguien ahí? no quiero bot» / estafa / denuncia (`asesor`),
+«me confirmas» / «ya lo cargaste?» (`orden_estado`), «tienes plin?» (`pago_datos`), «mandame tu cataloog» (`stock_lista`), «avisame cuando haya»
+(`preventa_info`), «qué tal el clima por allá» / «cuántos años tienes» (`fuera_tema`).
+
+Tres variantes, mismo `Dockerfile.go` (`--target artefactos`), misma prueba retenida de 354 frases:
+
+| variante | frases | CV macro-F1 (agrupada) | prueba: exactitud | prueba: macro-F1 | difíciles (20) |
+|---|---|---|---|---|---|
+| base del 19-10 (la que está horneada) | 2.630 | 0,843 | **0,924** | **0,935** | 0,850 |
+| 1 · regenerada con los seeds nuevos dentro de `S`, stock/precio a 150, cantidad 110 | 2.720 | **0,848** | 0,915 | 0,930 | 0,850 |
+| 2 · igual con stock/precio a 120, cantidad 90 | 2.640 | 0,816 | 0,912 | 0,925 | **0,900** |
+| 3 · base intacta + 257 frases de ampliación al final (`--ampliar`) | 2.887 | 0,838 | 0,910 | 0,918 | 0,850 |
+
+Lectura: la prueba retenida **no contiene ningún nombre Armaf** (se escribió con Fakhar, Ameer, Eclaire…), así que no puede premiar lo que la
+ampliación aporta y sí castiga el desplazamiento de las fronteras (más `cantidad`/`stock_consulta` con nombres de una palabra). La regla
+pactada era «reexportar solo si el macro-F1 en prueba no baja»: bajó en las tres (−0,005, −0,010, −0,017), así que **el modelo horneado sigue
+siendo el del 19-10** (`go/artefactos/` restaurado, md5 `5b1f4c9f…` del `clasificador.json`) y `entrenamiento.jsonl` queda como estaba.
+`entrenamiento.jsonl` se regenera igual que antes (`python3 data/generar.py`, misma semilla); la ampliación solo entra con `--ampliar`.
+
+Qué falta para decidir con datos: ampliar también `data/prueba.jsonl` con ≥ 8 frases por intención que usen los nombres reales del
+catálogo (escritas aparte, otra redacción) y volver a medir; mientras tanto el hueco lo cubren (a) `Catalogo::sugerencias` (trigramas +
+alias + fonética, 28/28 en `tests/manual/bot_king_buscar_perfume.php`) y (b) los guardarraíles del motor: un perfume nombrado nunca es
+`charla`/`fuera_tema` aunque el e5 lo diga (`Motor::embedding`).

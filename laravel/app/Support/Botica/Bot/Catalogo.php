@@ -32,7 +32,39 @@ final class Catalogo
         'cada', 'otros', 'otras', 'nuevo', 'nueva', 'nuevos', 'nuevas', 'q', 'xq', 'xfa', 'pa', 'pal', 'ud', 'usted', 'ustedes', 'yo', 'tengo',
         'llevo', 'llevar', 'quiero', 'ver', 'sale', 'toy', 'estoy', 'esta', 'estan', 'esten', 'estas', 'pueden', 'puedes', 'puedo', 'podria',
         'podrias', 'mande', 'mando', 'manden', 'enviar', 'envia', 'enviame', 'envio', 'oferta', 'ofertas', 'grande', 'chico', 'ml',
+        // 20-10 (hallazgo 5): «avísame cuando haya» y «qué tal por allá» se tomaban por el perfume Haya (misma clave fonética).
+        'haya', 'halla', 'alla', 'aya',
     ];
+
+    /**
+     * Jerga y muletillas que no son el nombre de un perfume (20-10, hallazgo 16): un sobrante hecho solo de esto
+     * no merece «¿me mandas una foto de la caja?».
+     */
+    private const JERGA = [
+        'pe', 'ps', 'bro', 'xfa', 'porfa', 'causa', 'amigo', 'amiga', 'pues', 'nomas', 'mano', 'oe', 'oye', 'ya', 'ok', 'oka', 'okey',
+        'hola', 'holi', 'ola', 'buenas', 'wenas', 'hey', 'ey', 'plis', 'pls', 'xd', 'jaja', 'jeje', 'gracias', 'grax', 'thanks', 'king',
+        'info', 'ahi', 'aca', 'aqui', 'listo', 'dale', 'anos', 'bot', 'eres', 'sos', 'hay', 'ay', 'ahorita', 'tengo', 'vamos', 'va',
+        'oiga', 'senor', 'senorita', 'joven', 'jefe', 'jefa', 'brother', 'bro', 'pata', 'causita', 'reina', 'rey', 'amix', 'tia', 'tio',
+        'quiero', 'dame', 'otro', 'otra', 'nuevo', 'bueno', 'buena', 'entonces', 'ahora', 'luego', 'despues', 'mejor', 'solo', 'solito',
+        'saludos', 'bendiciones', 'perfumes', 'perfume', 'fragancia', 'fragancias', 'locion', 'colonia', 'aroma', 'olor', 'huele',
+    ];
+
+    /**
+     * ¿Lo que sobró del análisis parece el nombre de un perfume? Sí cuando hay dos o más palabras que no son jerga, o una sola
+     * de 5 letras o más que tampoco lo es. «quiero 3 bro», «cuántos años tienes» o «holaaa» no lo son.
+     */
+    public static function pareceNombre(array $sobrantes): bool
+    {
+        $jerga = array_flip(self::JERGA);
+        $utiles = [];
+        foreach ($sobrantes as $w) {
+            $w = preg_replace('/(.)\1+/u', '$1', Texto::norm((string) $w));   // «holaaa» → «hola», «ricooo» → «rico»
+            if ($w === '' || isset($jerga[$w]) || ctype_digit($w) || mb_strlen($w) < 3) continue;
+            $utiles[] = $w;
+        }
+        if (count($utiles) >= 2) return true;
+        return count($utiles) === 1 && mb_strlen($utiles[0]) >= 5;
+    }
 
     /** Marcas que el cliente nombra: no son parte del nombre del perfume. */
     private const MARCAS = [
@@ -123,17 +155,28 @@ final class Catalogo
         $marca = self::marcaEn($texto);
         $vacias = array_flip(self::VACIAS);
         $marcasF = array_map([Texto::class, 'fon'], array_keys(self::MARCAS));
+        $candidatos = self::candidatos($cid);
+        // 20-10 (hallazgo 6): «french» es marca (French Avenue) pero también parte de «Odyssey French Kiss». Una palabra
+        // de marca se conserva si figura en un nombre del catálogo y el cliente no nombró la marca completa.
+        $toksCatalogo = [];
+        foreach ($candidatos as $c) if ($c['origen'] === 'catalogo') foreach ($c['toks'] as $t) $toksCatalogo[$t] = true;
+        $marcaCompleta = ['french' => 'avenue', 'avenue' => 'french'];
+        $txtNorm = ' ' . implode(' ', $todas) . ' ';
 
         // Palabras significativas, con su posición en el texto original.
         $sig = [];
         foreach ($todas as $i => $w) {
             if (isset($vacias[$w]) || ctype_digit($w) || preg_match('/^\d+x?$/', $w)) continue;
             $f = Texto::fon($w);
-            if ($f === '' || in_array($f, $marcasF, true)) continue;
+            if ($f === '') continue;
+            if (in_array($f, $marcasF, true)) {
+                $otra = $marcaCompleta[$w] ?? null;
+                $esMarca = ! isset($toksCatalogo[$f]) || ($otra !== null && str_contains($txtNorm, ' ' . $otra . ' '));
+                if ($esMarca) continue;
+            }
             $sig[] = ['w' => $w, 'f' => $f, 'i' => $i];
         }
 
-        $candidatos = self::candidatos($cid);
         $items = [];
         $usadas = [];
         for ($vuelta = 0; $vuelta < 6; $vuelta++) {
@@ -201,6 +244,118 @@ final class Catalogo
         return $c;
     }
 
+
+    // ═════════════════════════ búsqueda semántica para el agente (20-10) ═════════════════════════
+
+    /**
+     * Alias con los que la gente pide los perfumes de ESTE catálogo (solo para reconocer; sin cifras).
+     * Clave y valor ya normalizados (Texto::norm). Se aplican sobre el texto del cliente antes de comparar.
+     */
+    private const ALIAS = [
+        'cdn' => 'club de nuit', 'club nuit' => 'club de nuit', 'club de nui' => 'club de nuit', 'de mujer' => 'woman', 'para mujer' => 'woman',
+        'odisey' => 'odyssey', 'odissey' => 'odyssey', 'odysey' => 'odyssey', 'odyssei' => 'odyssey', 'odyssy' => 'odyssey', 'odissei' => 'odyssey',
+        'mandaryn' => 'mandarin', 'mandarina' => 'mandarin', 'marshmelo' => 'marshmallow', 'marshmello' => 'marshmallow', 'gomango' => 'go mango',
+        'tagher' => 'tag her', 'yumyum' => 'yum yum', 'bich party' => 'beach party', 'beach parti' => 'beach party', 'silage' => 'sillage',
+        'malkea' => 'maleka', 'limon' => 'limoni', 'blck' => 'black', 'tofe cofe' => 'toffee coffee', 'toffe cofee' => 'toffee coffee',
+        'toffe' => 'toffee', 'cofe' => 'coffee', 'frenchkiss' => 'french kiss', 'homme black' => 'homme black',
+    ];
+
+    /** Trigramas de caracteres de un texto ya normalizado («club de nuit» → « cl», «clu», «lub», …). */
+    private static function trigramas(string $t): array
+    {
+        $t = ' ' . preg_replace('/\s+/', ' ', trim($t)) . ' ';
+        $r = [];
+        $n = mb_strlen($t);
+        for ($i = 0; $i + 3 <= $n; $i++) $r[mb_substr($t, $i, 3)] = true;
+        return $r;
+    }
+
+    /** Parecido entre una ventana del cliente y un nombre: contención (cuánto de lo escrito está en el nombre) y cobertura (cuánto del nombre nombró). */
+    private static function puntuar(array $triW, array $triN): float
+    {
+        if (! $triW || ! $triN) return 0.0;
+        $inter = count(array_intersect_key($triW, $triN));
+        $cont = $inter / count($triW);
+        $cober = $inter / count($triN);
+        return round(0.6 * $cont + 0.4 * $cober, 3);
+    }
+
+    /**
+     * Qué perfumes del catálogo se parecen a lo que escribió el cliente, con puntuación (0..1), para la herramienta
+     * `buscar_perfume` del agente. NO depende solo de la clave fonética: combina (a) trigramas de caracteres sobre el
+     * texto normalizado con alias del catálogo, (b) trigramas sobre la forma fonética y (c) lo que ya encontró
+     * `analizar()`. Compara ventanas de 1 a 4 palabras (sin las vacías) contra cada nombre y contra el nombre sin
+     * espacios («yumyum»). Devuelve los 3 mejores y si hay empate (el agente entonces pregunta cuál).
+     *
+     * La similitud por coseno con e5 no está disponible: el servicio Go (`bot-embed/go`) solo expone /clasificar.
+     *
+     * @return array{candidatos: array<int,array{id:?int,nombre:string,precio:?float,stock:?float,puntuacion:float,en_catalogo:bool,linea:?string}>, empate: bool, texto: string}
+     */
+    public static function sugerencias(int $cid, string $texto, int $limite = 3): array
+    {
+        $n = Texto::norm($texto);
+        $n = preg_replace('/(.)\1{2,}/u', '$1', $n);                       // «holaaa» → «hola»
+        foreach (self::ALIAS as $a => $b) $n = preg_replace('/\b' . preg_quote($a, '/') . '\b/u', $b, $n);
+        $vacias = array_flip(self::VACIAS);
+        $jerga = array_flip(self::JERGA);
+        $pal = array_values(array_filter(Texto::palabras($n), fn ($w) => ! isset($vacias[$w]) && ! isset($jerga[$w]) && ! ctype_digit($w) && mb_strlen($w) >= 3));
+        $umbral = 0.6;
+        $lineas = [];
+        foreach (self::LINEAS as $claves) foreach ($claves as $k) $lineas[$k] = true;
+        $puntos = [];                                                       // clave del candidato → mejor puntuación
+        $cands = [];
+        foreach (self::productos($cid) as $p) $cands['p:' . $p->id] = ['id' => (int) $p->id, 'nombre' => (string) $p->name, 'precio' => (float) $p->price, 'stock' => (float) $p->stock, 'en_catalogo' => true, 'linea' => self::lineaDe((string) $p->name, (string) ($p->manufacturer ?? ''))];
+        foreach (self::CONOCIDOS as $linea => $nombres) foreach ($nombres as $nom) {
+            $dup = false;
+            foreach ($cands as $c) if ($c['en_catalogo'] && Texto::parecido(Texto::fon($c['nombre']), Texto::fon($nom)) >= 0.88) { $dup = true; break; }
+            if (! $dup) $cands['c:' . Texto::norm($nom)] = ['id' => null, 'nombre' => $nom, 'precio' => null, 'stock' => null, 'en_catalogo' => false, 'linea' => $linea];
+        }
+        if ($pal) {
+            $tri = [];
+            foreach ($cands as $k => $c) {
+                $nn = Texto::norm($c['nombre']);
+                $fon = implode(' ', array_map([Texto::class, 'fon'], Texto::palabras($nn)));
+                $tri[$k] = [self::trigramas($nn), self::trigramas(str_replace(' ', '', $nn)), self::trigramas($fon)];
+            }
+            $cnt = count($pal);
+            for ($s = 0; $s < $cnt; $s++) {
+                for ($l = 1; $l <= 4 && $s + $l <= $cnt; $l++) {
+                    $w = implode(' ', array_slice($pal, $s, $l));
+                    $tw = self::trigramas($w);
+                    $twc = self::trigramas(str_replace(' ', '', $w));
+                    $twf = self::trigramas(implode(' ', array_map([Texto::class, 'fon'], array_slice($pal, $s, $l))));
+                    // Una sola palabra que es el nombre de la LÍNEA («odyssey», «club») no elige un perfume: tope 0,6 (empate → el agente pregunta).
+                    $tope = $l === 1 && isset($lineas[$pal[$s]]) ? 0.6 : 1.0;
+                    foreach ($tri as $k => [$tn, $tnc, $tnf]) {
+                        $sc = min($tope, max(self::puntuar($tw, $tn), self::puntuar($twc, $tnc), self::puntuar($twf, $tnf)));
+                        if ($sc > ($puntos[$k] ?? 0)) $puntos[$k] = $sc;
+                    }
+                }
+            }
+        }
+        // Lo que ya reconoce el análisis fonético por ventanas vale como señal más (nunca como la única vía).
+        foreach (self::analizar($cid, $texto)['items'] as $it) {
+            if (in_array($it['tipo'], ['producto', 'agotado'], true) && ! empty($it['row'])) {
+                $k = 'p:' . (int) $it['row']->id; $puntos[$k] = max($puntos[$k] ?? 0, 0.85);
+            } elseif ($it['tipo'] === 'conocido') {
+                $k = 'c:' . Texto::norm($it['nombre']); if (isset($cands[$k])) $puntos[$k] = max($puntos[$k] ?? 0, 0.8);
+            } elseif ($it['tipo'] === 'varios') {
+                foreach ($it['opciones'] as $o) { $k = 'p:' . (int) $o->id; $puntos[$k] = max($puntos[$k] ?? 0, 0.6); }
+            }
+        }
+        // Un nombre conocido que NO está en el catálogo pesa un poco menos que uno con stock («odysey blck»: Homme Black antes que Hawas Black).
+        foreach ($puntos as $k => $sc) if (! $cands[$k]['en_catalogo']) $puntos[$k] = round($sc * 0.9, 3);
+        arsort($puntos);
+        $salida = [];
+        foreach ($puntos as $k => $sc) {
+            if ($sc < $umbral) break;
+            $salida[] = $cands[$k] + ['puntuacion' => $sc];
+            if (count($salida) >= $limite) break;
+        }
+        $empate = count($salida) >= 2 && $salida[1]['puntuacion'] >= $salida[0]['puntuacion'] - 0.08;
+        return ['candidatos' => $salida, 'empate' => $empate, 'texto' => $n];
+    }
+
     // ═════════════════════════ coincidencia difusa ═════════════════════════
 
     private static function candidatos(int $cid): array
@@ -208,22 +363,24 @@ final class Catalogo
         $c = [];
         $enCatalogo = [];
         foreach (self::productos($cid) as $p) {
-            $toks = array_values(array_filter(array_map([Texto::class, 'fon'], Texto::palabras($p->name)), fn ($x) => $x !== ''));
+            $crudas = array_values(array_filter(Texto::palabras($p->name), fn ($x) => Texto::fon($x) !== ''));
+            $toks = array_map([Texto::class, 'fon'], $crudas);
             if (! $toks) continue;
             $c[] = [
-                'origen' => 'catalogo', 'nombre' => $p->name, 'row' => $p, 'toks' => $toks, 'compacto' => implode('', $toks),
+                'origen' => 'catalogo', 'nombre' => $p->name, 'row' => $p, 'toks' => $toks, 'crudas' => $crudas, 'compacto' => implode('', $toks),
                 'linea' => self::lineaDe($p->name, $p->manufacturer),
             ];
             $enCatalogo[] = implode('', $toks);
         }
         foreach (self::CONOCIDOS as $linea => $nombres) {
             foreach ($nombres as $n) {
-                $toks = array_values(array_filter(array_map([Texto::class, 'fon'], Texto::palabras($n)), fn ($x) => $x !== ''));
+                $crudas = array_values(array_filter(Texto::palabras($n), fn ($x) => Texto::fon($x) !== ''));
+                $toks = array_map([Texto::class, 'fon'], $crudas);
                 $compacto = implode('', $toks);
                 $dup = false;
                 foreach ($enCatalogo as $e) if (Texto::parecido($e, $compacto) >= 0.88) { $dup = true; break; }
                 if ($dup) continue;
-                $c[] = ['origen' => 'conocido', 'nombre' => $n, 'row' => null, 'toks' => $toks, 'compacto' => $compacto, 'linea' => $linea];
+                $c[] = ['origen' => 'conocido', 'nombre' => $n, 'row' => null, 'toks' => $toks, 'crudas' => $crudas, 'compacto' => $compacto, 'linea' => $linea];
             }
         }
         return $c;
@@ -259,7 +416,11 @@ final class Catalogo
                     foreach ($fw as $w) {
                         $hit = false;
                         foreach ($c['toks'] as $ti => $t) {
-                            if (self::igual($w, $t)) { $cubiertos[$ti] = true; $hit = true; }
+                            if (! self::igual($w, $t)) continue;
+                            // 20-10 (hallazgo 14): una sola palabra que solo se PARECE a un pedazo del nombre («partir» ≈ «party»,
+                            // «huaman» ≈ «woman») no basta: con una palabra se exige ≥ 0,85 de parecido fonético o literal.
+                            if ($l === 1 && $w !== $t && max(Texto::parecido($w, $t), Texto::parecido($ventana[0]['w'], (string) ($c['crudas'][$ti] ?? ''))) < 0.85) continue;
+                            $cubiertos[$ti] = true; $hit = true;
                         }
                         if (! $hit) {   // «yumyum» contra «yum» + «yum»
                             for ($ti = 0; $ti + 1 < count($c['toks']); $ti++) {

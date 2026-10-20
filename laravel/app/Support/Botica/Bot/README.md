@@ -7,12 +7,15 @@ Vive solo en `import-king-tienda`; el bot de farmacia (`VentaBot`) queda apagado
 
 | Archivo | Qué hace |
 |---|---|
-| `Motor.php` | `Motor::responder($cid, $numero, $texto, $ctx)`: filtros → pausa → adjuntos → intención → respuesta → verificador → efectos |
-| `Intencion.php` | Clasificador por reglas (vocabulario de intenciones compartido con los casos y la pantalla) |
-| `Catalogo.php` | Búsqueda tolerante a errores en `products` (fonética + Levenshtein + ventanas de palabras); líneas del §4.1 solo para reconocer nombres |
+| `Motor.php` | `Motor::responder($cid, $numero, $texto, $ctx)`: filtros → pausa → adjuntos → reglas estructurales → **agente** → **e5** → reglas → respuesta → verificador → efectos |
+| `Agente.php` | King, el agente con herramientas (Gemini *function calling*, ficha `resources/bot/agente.md`): la capa semántica. Ver «Agente con herramientas» |
+| `Herramientas.php` | Las 15 herramientas del agente: declaraciones para Gemini + ejecución en PHP sobre Catalogo/Config/Plantillas/Memoria/PagoWhatsApp/sesión. Devuelven hechos |
+| `Intencion.php` | Clasificador por reglas (vocabulario de intenciones compartido con los casos y la pantalla). Desde el 20-10 es estructura y respaldo, no la comprensión |
+| `Catalogo.php` | Búsqueda tolerante a errores en `products` (fonética + Levenshtein + ventanas de palabras) y `sugerencias()` (trigramas + alias + fonética, top-3 con puntuación, para `buscar_perfume`); líneas del §4.1 solo para reconocer nombres |
 | `Plantillas.php` | Plantillas §7.1–7.10 completas, con `{VARIABLES}` de Config/catálogo; devuelven `null` si falta un dato |
 | `Verificador.php` | Pasa por TODO texto: sin «pago confirmado», sin voseo, cifras solo de catálogo/Config/eco del cliente, «mi king» en cada turno |
-| `Llm.php` | Gemini (`GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_FALLBACK_MODEL`), 20 s; solo clasifica lo desconocido y redacta consejo/charla |
+| `Llm.php` | Gemini (`GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_FALLBACK_MODEL`), 20 s; clasifica lo desconocido, redacta el consejo y corre el bucle del agente (`agente()`: herramientas, 6 s, 3 llamadas) |
+| `Embedding.php` | Cliente del clasificador e5 (`bot-embed/`, `EMBED_URL`); decide la intención cuando está seguro («activa») y opina en sombra si no |
 | `Pausa.php` | Viernes 18:00 → sábado 18:00 (Lima). Días como Carbon: 0 = domingo … 6 = sábado |
 | `Config.php` | Datos del negocio (los escribe la pantalla Bot): cuentas, fechas, porcentajes, interruptores |
 | `Memoria.php` | Memoria por cliente (tabla `wa_memoria`): perfumes consultados, pedido en curso, líneas, compras pagadas, notas del vendedor. Solo hechos, nunca el texto de los mensajes; 12 meses de retención perezosa |
@@ -30,10 +33,33 @@ Motor::responder(int $cid, string $numero, string $texto, array $ctx = []): arra
 en `ctx['sesion']` → `sesion`), `ahora` (Carbon), `ia` (false apaga Gemini), `wa_id`, `pago_wa_activo`, `filtros` (true = al simular también respeta apagado/piloto/persona).
 Con `simular=false` guarda la sesión 30 min en Cache y escribe trazas `bot.intencion | bot.regla | bot.plantilla | bot.modelo | bot.verificador | bot.deriva | bot.pausa`.
 
+`ctx['historial']` (solo en simular): últimos mensajes `[{de: cliente|bot, texto, hora}]` para el agente; en vivo salen de `whatsapp_inbox` + `whatsapp_queue`.
+
 Intenciones: saludo, menu, stock_lista, stock_consulta, precio_consulta, mayorista_minimo, como_funciona, confianza, preventa_info,
 preventa_unirse, consolidado_info, consolidado_pedido, consolidado_dni, remate_info, envio_info, envio_datos, orden_estado,
 consejo_revender, pago_datos, gracias, voucher, descuento_pedido*, saldo_reclamo*, incidencia_envio*, devolucion*, fuera_alcance*,
 asesor*, desconocido, pausa (y `silencio`/`adjunto` internas, sin respuesta). `*` = siempre deriva a un asesor (§10.4).
+
+## Cómo decide el motor (20-10: la comprensión es semántica; las reglas son estructura y guardarraíles)
+
+1. **Guardarraíles deterministas** (siempre primero): silencios (apagado, persona, equipo, piloto), pausa semanal, adjuntos/voucher, la respuesta a «¿te paso con un asesor?», y las reglas **estructurales** de `Intencion` (`Motor::esEstructural`): menú por números e `ik:`, «menú», códigos `OV01-…`, datos de envío con DNI/celular, el fallo de la web al subir la captura, asentimientos y charla de una palabra, y un número suelto cuando el bot espera cantidad/elección/retomar.
+2. **Agente con herramientas** (`Bot\Agente`), si `ia.agente` está encendido (en `sombra` solo deja traza).
+3. **Clasificador e5** (`Embedding`): decide si está `activa` (precisión ≥ 0,85 medida) y no contradice a las reglas en lo que estas sí saben: misma intención → se queda la lectura de las reglas (trae los extras); respuesta a una pregunta pendiente (cantidad, elección, retomar, DNI) → reglas; un perfume nombrado nunca es charla; un reclamo detectado no se reinterpreta; corrige una intención concreta de las reglas solo con ≥ 0,90. La etiqueta `cantidad` del e5 vale como cantidad del pedido en curso o, sin pedido, como «¿de qué perfume?».
+4. **Reglas** (`Intencion::clasificar`) y, para lo que nadie entendió, Gemini clasificador y la reconducción.
+
+Trazas: `bot.intencion` (reglas), `bot.agente`, `bot.embedding` (sombra: coincide o difiere), `bot.modelo` (`embedding: …` cuando el e5 decidió; `clasificar:` Gemini).
+
+## Agente con herramientas (20-10)
+
+- **Qué es**: King (`Agente.php`), Gemini con *function calling* sobre las 15 herramientas de `Herramientas.php` (ficha §3): `buscar_perfume`, `ficha_perfume`, `listar_linea`, `catalogo`, `cotizar`, `como_comprar`, `datos_pago`, `envio_info`, `estado_orden`, `campanas`, `mayorista`, `ofrecer_asesor`, `pasar_asesor`, `memoria`, `silencio`. Las herramientas devuelven **hechos**; `datos_pago`, `envio_info`, `campanas`, `como_comprar` y `catalogo` devuelven además la plantilla completa, que el motor manda tal cual después del mensaje del agente. `ficha_perfume` adjunta la foto; `buscar_perfume` con un solo candidato claro (≥ 0,8 y sin empate) aplica la ficha de una (precio, foto, pedido en curso) para ahorrar una ronda con Gemini; `listar_linea` manda la lista numerada como plantilla y deja `espera = eleccion`. `cotizar` reutiliza la lógica de cantidad/stock corto del motor y `completarOrdenVacia` (nunca en simular ni en sombra). `ofrecer_asesor`/`pasar_asesor`/`silencio` solo devuelven la acción: la ejecuta el motor (`derivacion()` ofrecida o directa, `silencio`).
+- **Cómo entra**: en `Motor::decidir()`, después de los guardarraíles y antes del e5 y de las reglas (`Motor::agente()`). Nunca antes de los silencios, la pausa, el voucher, el pago, el menú por números ni la derivación directa del turno anterior. Si falla, se pasa de tiempo (6 s), de herramientas (3) o el Verificador tumba todo lo que dijo, devuelve null y siguen e5 y reglas.
+- **Prompt por capas** (`Agente::sistema`, ficha §7): §1 identidad, §4 reglas de la casa y §5 criterios se leen **de `resources/bot/agente.md`** (cambiar la ficha cambia el prompt), + `modelo_venta_digest.md` + hechos del negocio sin cifras y estado de la sesión + memoria del cliente (sin notas ni tipo) + últimos 6 mensajes + hora de Lima; las herramientas van como `functionDeclarations`; salida JSON `{"mensajes": […], "siguiente": "cantidad|eleccion|retomar|asesor|null"}`.
+- **Lo que devuelve pasa por el Verificador** con `$S['extra']` (toda cifra que devolvió una herramienta): un mensaje con una cifra ajena se descarta; sin «mi king» en ningún mensaje se descarta el turno; más de 2 mensajes o 350 caracteres → se queda el primero; herramienta no declarada → se ignora (y el modelo recibe «herramienta desconocida»).
+- **Interruptor** `ia.agente` en la configuración del bot (`Config::vacia()`, apagado por defecto; `Config::agente($cfg)` → `off|sombra|on`). Pantalla Bot → IA → «Agente con herramientas (Gemini)»: Apagado / Sombra / Encendido. Necesita `ia.activa` y `GEMINI_API_KEY`.
+- **Sombra** (`ia.agente = 'sombra'`): el agente corre sobre una **copia** del estado (sin efectos en la sesión ni en órdenes), deja la traza `bot.agente` con `mensajes` = lo que habría contestado, herramientas, ms, tokens, rechazos, y responde el motor de siempre. Es el modo para medir con mensajes reales antes de encenderlo.
+- **Traza `bot.agente`**: resumen `agente (on|sombra): ok|sin respuesta (error) · N herr. · ms · tokens · rechazos · acción`; detalle con `herramientas` (nombre, args, ok, error), `mensajes`, `mensajes_modelo`, `rechazos`, `accion`, `motivo`, `siguiente`, `intencion`, `modelo`, `tokens`, `error`. Intención `conversacion` = contestó sin herramientas (saludo, charla, pregunta sencilla).
+- **Simular**: en la pantalla y en los arneses funciona con `simular=true` leyendo `ctx['historial']` (el endpoint `bot/simular` acepta `historial`).
+- **Cómo medir**: `docker exec -i ik_tienda_backend php tests/manual/bot_king_agente.php --n=20 --semilla=7 [--modo=sombra] [--escenarios=S01,S04,S05,S06,S13,S18]` (Gemini real; deja `salidas/bot_king_agente-<fecha>.{json,md}`): reglas duras (0 obligatorio), % no entendido, repeticiones, herramientas por turno, tokens y ms, rechazos del Verificador, errores de Gemini. `tests/manual/bot_king_buscar_perfume.php`: paridad de `Catalogo::sugerencias` con frases con faltas y falsos positivos. Resultados por iteración: `agente.md` §Resultados.
 
 ## Cómo decide el webhook (`AvisosController::entrante`)
 1. Tras guardar el mensaje y anotar el pago (`PagoWhatsApp::anotarMensaje`), si `Config::activo($cid)` el bloque «Bot de ventas de Imports King» pone un marcador en `$bot`: el menú v2, `VentaBot` y el bot genérico ya no contestan.
@@ -68,8 +94,12 @@ asesor*, desconocido, pausa (y `silencio`/`adjunto` internas, sin respuesta). `*
 ## Interruptores
 - `bot_ik.c{id}.enabled` = `1` enciende el bot de la empresa (`Config::encender`). Arranca apagado; no lo enciende ningún código de esta carpeta.
 - `bot_ik.c{id}.json`: configuración (pantalla Bot). `pago_wa.c{id}.enabled|acuse|avisar`, `whatsapp.c{id}.enabled|piloto`: ver `docs/PLAN_TRABAJO_BOT_WHATSAPP.md`.
-- Sin `ia.activa` o sin `GEMINI_API_KEY`: todo lo desconocido deriva («Déjame confirmarlo con el asesor y te aviso mi king»).
+- Sin `ia.activa` o sin `GEMINI_API_KEY`: todo lo desconocido deriva («Déjame confirmarlo con el asesor y te aviso mi king»). `ia.agente`: ver «Agente con herramientas».
+- `EMBED_URL`: el clasificador e5 (`bot-embed/`); sin él, solo reglas y Gemini.
 - Resumen del sábado 18:00: `php artisan bot-ik:resumen-pausa [--simular] [--company=2]` (programado en `Console/Kernel.php`).
+
+## Hallazgos de la simulación del 20-10 ya corregidos (casos C101–C125)
+Cantidades como sea cuando el bot las espera («pnme 10», «Hola! me llevo 4», «media docena», «un par», «todas las que tengas», «¿4 o 5?» pide el número exacto; `Texto::cantidadTexto`); tras «solo me quedan N» se sigue esperando la cantidad; «ya pasaron 2 semanas y nada» / «nadie me responde» → incidencia directa; estafa/denuncia/«no quiero bot» → asesor directo con línea empática; «¿eres un bot?» → se presenta y ofrece el asesor; preventa/consolidado cerrados se dicen sin cifras (y la segunda vez distinto); «haya»/«allá» ya no son el perfume Haya; «french kiss» se encuentra; la lista «tengo estos» va numerada y un número elige (`espera = eleccion`, `ses.opciones`); «¿tienes Plin?» sin Plin dice que no y da el Yape; «sí, seguimos con ese» / «¿cuántas te dije?» retoman el pedido recordado (`espera = retomar`); «ya gracias» no acepta al asesor; «partir»≈«party» y «Huaman»≈«Woman» ya no son perfumes (una palabra sola exige ≥ 0,85); «¿me mandas una foto de la caja?» solo si lo sobrante parece un nombre (`Catalogo::pareceNombre`); «me confirmas» tras pagar es insistencia por la orden; el e5 solo manda a descuento/confianza/asesor con ≥ 0,85.
 
 ## Agregar una intención o una plantilla
 1. Intención: nombre en `Intencion::TODAS` (y en `DERIVAN` si siempre deriva), regla en `Intencion::clasificar` (el orden importa: primero lo que se deriva), `case` en `Motor::atender`.

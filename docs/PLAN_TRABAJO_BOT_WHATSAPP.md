@@ -14,6 +14,9 @@ Los cuatro pedidos del dueño, en orden de importancia:
 
 ## 0. Avance (domingo 18/10, solo en local; nada en producción)
 
+- **20/10 (local, sin desplegar) · Parte A:** los 16 hallazgos de la simulación de 100 conversaciones (`tests/manual/salidas/bot_king_conversaciones-2026-10-20-011347.md`) corregidos en el motor con casos C101–C125; antes/después con la misma semilla: no entendido 15 % → 10 %, reconducidos 14,4 % → 10 %, venta encaminada 56 % → 69 %, repeticiones 22 → 13, producto ignorado 18 → 0, derivados 3,9 % → 5,3 % (reclamos y enfado ahora van directo). Evaluar 125/125, memoria 24/24, pagos 60/60.
+- **20/10 · Parte B:** la comprensión pasa a ser semántica: `Bot\Agente` + `Bot\Herramientas` (15 herramientas, Gemini *function calling*, ficha `resources/bot/agente.md`), interruptor `ia.agente` (off/sombra/on, pestaña Bot → IA), orden en el motor guardarraíles → agente → e5 → reglas; `Catalogo::sugerencias` (trigramas + alias) para `buscar_perfume` (28/28 frases con faltas y falsos positivos); e5 reentrenado con los nombres reales de Armaf (`bot-embed/INFORME.md` §8); medición con Gemini real en `tests/manual/bot_king_agente.php` (resultados en `agente.md` §Resultados).
+- **20/10 · Parte C:** README del bot («Cómo decide el motor», «Agente con herramientas», hallazgos corregidos) y este apartado.
 - **20/10 (local, sin desplegar):** el pago que llega sin orden ya no crea una orden vacía. La orden nace con el perfume y la cantidad que el cliente le dijo al bot (`Motor::pedidoDelBot`); si el bot no sabe nada, el acuse le pide qué quiere y el bot completa esa misma orden al contestar (`PagoWhatsApp::completarOrdenVacia`). Motivo: OV01-000060 llegó solo con la captura de S/ 340 y la caja tuvo que adivinar los productos. `pagos_whatsapp_casos.php` 60/60.
 
 | Fase | Estado |

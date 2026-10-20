@@ -105,6 +105,11 @@ const SECCIONES = [
     id: 'ia', titulo: 'IA', interruptor: 'activa',
     titulo_sw: 'Usar IA para entender mensajes libres', ayuda_sw: 'Si se apaga, lo que el bot no entiende pasa al asesor.',
     resumen: 'Qué hace con lo que no entiende',
+    campos: [
+      // 20-10: el agente con herramientas (Bot\Agente, ficha resources/bot/agente.md). «Sombra» corre y deja traza, pero responde el motor de siempre.
+      { k: 'agente', label: 'Agente con herramientas (Gemini)', tipo: 'select', opciones: [[false, 'Apagado'], ['sombra', 'Sombra (solo traza)'], [true, 'Encendido']],
+        hint: 'Entiende lo que escriben como sea y actúa con herramientas del catálogo. Primero en sombra: la traza bot.agente muestra qué habría contestado.' },
+    ],
   },
   {
     id: 'derivacion', titulo: 'Derivación', interruptor: 'avisar',
@@ -308,6 +313,10 @@ function Campo({ c, valor, onChange }) {
     input = <select value={Number(v)} onChange={(e) => onChange(Number(e.target.value))}>{DIAS.map((n, i) => <option key={n} value={i}>{n}</option>)}</select>;
   } else if (c.tipo === 'time') {
     input = <input type="time" value={v} onChange={(e) => onChange(e.target.value)} />;
+  } else if (c.tipo === 'select') {
+    // Opciones [valor, etiqueta]; el valor viaja como texto y se devuelve con su tipo original (booleano o cadena).
+    const actual = c.opciones.find(([val]) => String(val) === String(v ?? false)) || c.opciones[0];
+    input = <select value={String(actual[0])} onChange={(e) => onChange((c.opciones.find(([val]) => String(val) === e.target.value) || c.opciones[0])[0])}>{c.opciones.map(([val, etq]) => <option key={String(val)} value={String(val)}>{etq}</option>)}</select>;
   } else if (c.tipo === 'number') {
     input = <input type="number" min={0} max={c.max} inputMode="numeric" value={v} onChange={(e) => onChange(e.target.value === '' ? '' : Number(e.target.value))} />;
   } else {

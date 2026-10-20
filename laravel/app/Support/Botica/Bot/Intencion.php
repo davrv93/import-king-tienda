@@ -60,26 +60,64 @@ final class Intencion
         $modalidad = $ses['modalidad'] ?? null;
 
         // ── 1. menú: fila tocada (ik:xxx) o número tecleado tras el menú ──
-        // Respuesta a «¿cuántas unidades?»: un número («6», «quiero 6», «6 unidades», «seis»).
-        if (($ses['espera'] ?? null) === 'cantidad' && ! empty($ses['pedido']['id'])) {
-            $numPal = ['un' => 1, 'uno' => 1, 'una' => 1, 'dos' => 2, 'tres' => 3, 'cuatro' => 4, 'cinco' => 5, 'seis' => 6, 'siete' => 7, 'ocho' => 8, 'nueve' => 9, 'diez' => 10, 'doce' => 12, 'docena' => 12];
-            if (preg_match('/^(?:quiero |dame |llevo |ponme |pon |necesito |me llevo )?(\d{1,4}|' . implode('|', array_keys($numPal)) . ')(?: (?:unidades|und|unid|perfumes|frascos|piezas|nomas|no mas|porfa|por favor))*$/', $n, $m)) {
-                $q = ctype_digit($m[1]) ? (int) $m[1] : $numPal[$m[1]];
-                if ($q >= 1) return $res('stock_consulta', 'cantidad_pedido', 1.0, ['web' => true, 'cantidad' => $q]);
+        // Respuesta a «¿cuántas unidades?»: un número como sea («6», «quiero 6», «pnme 10», «Hola! me llevo 4», «seis»,
+        // «media docena», «un par», «todas las que tengas»). 20-10 (hallazgos 1, 2 y 12): antes solo entraba una expresión
+        // anclada con sufijos cerrados y una falta o un «bro» la rompía. Se acepta cualquier cantidad si el texto es corto,
+        // no nombra un perfume, no pregunta y no habla de otra cosa con números (días, soles, DNI, códigos).
+        $espera = $ses['espera'] ?? null;
+        if ($espera === 'cantidad' && ! empty($ses['pedido']['id']) && ! $hayItems && count($pal) <= 7) {
+            $otraCosa = $t('semana|\bdias?\b|\bhoras?\b|\bmes\b|meses|\banos?\b|soles|s\/|\bdni\b|celular|\bcel\b|\bov\s?0|pedido|orden|pago|yape|cuenta|envio|lleg|precio|cuanto|a como|descuento|\bml\b|%') || preg_match('/\d{5,}/', $texto);
+            if (! $otraCosa && $t('^(todas|todo|todito|todas las (q|que) (tengas|tienes|haya|hay)|todo (lo|el) (q|que) (tengas|tienes|hay)|todo el stock|todas las unidades|todo el lote)( (mi king|pe|ps|bro|porfa|nomas|pues))*$')) {
+                return $res('stock_consulta', 'cantidad_pedido', 0.9, ['web' => true, 'todas' => true]);
+            }
+            if (! $otraCosa && preg_match('/(?<!\d)(\d{1,3})\s+o\s+(\d{1,3})(?!\d)/', $n, $m) && (int) $m[1] >= 1) {
+                return $res('stock_consulta', 'cantidad_ambigua', 0.9, ['web' => true, 'cantidad_entre' => [(int) $m[1], (int) $m[2]]]);
+            }
+            if (! $otraCosa && ! str_contains($texto, '?') && ($q = Texto::cantidadTexto($texto)) !== null && $q >= 1) {
+                return $res('stock_consulta', 'cantidad_pedido', 1.0, ['web' => true, 'cantidad' => $q]);
+            }
+        }
+        // Respuesta a «De Armaf tengo estos… ¿Cuál te interesa?» (20-10, hallazgo 7): «1», «el 2», «1 nomas», «el segundo».
+        if ($espera === 'eleccion' && ! empty($ses['opciones']) && is_array($ses['opciones'])) {
+            $ord = ['primero' => 1, 'primera' => 1, 'uno' => 1, 'segundo' => 2, 'segunda' => 2, 'dos' => 2, 'tercero' => 3, 'tercera' => 3, 'tres' => 3, 'cuarto' => 4, 'cuarta' => 4, 'cuatro' => 4];
+            if (preg_match('/^(?:el |la |opcion |la opcion |el numero |numero |ponme |quiero |dame |llevo |me llevo |el de |la de )?(\d{1,2}|' . implode('|', array_keys($ord)) . ')(?: (?:nomas|no mas|porfa|por favor|pe|ps|bro|mi king|pues))*$/', $n, $m)) {
+                $k = ctype_digit($m[1]) ? (int) $m[1] : $ord[$m[1]];
+                $ids = array_values($ses['opciones']);
+                if ($k >= 1 && $k <= count($ids)) return $res('stock_consulta', 'eleccion_lista', 0.95, ['web' => true, 'producto_id' => (int) $ids[$k - 1]]);
+            }
+        }
+        // Respuesta a «¿seguimos con ese pedido o buscas otro perfume?» (20-10, hallazgo 11).
+        if ($espera === 'retomar' && ! empty($ses['pedido']['id']) && ! $hayItems) {
+            if ($t('cuantas? (te |le )?(dije|habia dicho|pedi|eran|era|puse)|cuantas era')) return $res('stock_consulta', 'retomar_cuantas', 0.9, ['retomar' => true, 'cuantas' => true]);
+            if ($t('ya no quiero|otro perfume|busco otro|mejor otro|cambiar|cambio|^(no|nel|nop|otro|otra|ninguno)( (gracias|mi king|pe|ps|bro))*$')) return $res('stock_consulta', 'retomar_no', 0.9, ['retomar_no' => true]);
+            if (! $t('\bno\b') && $t('^(si|sii|sip|see|dale|claro|ya|ok|oka|okey|ese|esa|eso|ese mismo|el mismo|mismo|seguimos|si seguimos|sigo|sigamos|seguir|continuamos|continuar|retomemos|retomar)( (con )?(ese|esa|el mismo|mismo|pedido|mi pedido|ese pedido|nomas|porfa|pe|ps|mi king|pues|si))*$')) {
+                return $res('stock_consulta', 'retomar_si', 0.9, ['retomar' => true]);
             }
         }
         if (preg_match('/^ik:([a-z]+)$/', $n, $m) && isset(self::MENU[$m[1]])) return $res(self::MENU[$m[1]], 'menu_id', 1.0);
-        if (! empty($ses['ultimo_menu']) && empty($ses['espera']) && ($ses['menu_hasta'] ?? PHP_INT_MAX) >= time() && preg_match('/^[1-9]$/', $n)) return $res(self::MENU[self::MENU_NUMEROS[(int) $n - 1]], 'menu_numero', 1.0);
+        if (! empty($ses['ultimo_menu']) && ($espera === null || $espera === 'retomar') && ($ses['menu_hasta'] ?? PHP_INT_MAX) >= time() && preg_match('/^[1-9]$/', $n)) return $res(self::MENU[self::MENU_NUMEROS[(int) $n - 1]], 'menu_numero', 1.0);
         if (preg_match('/^(0|menu|inicio|opciones|ayuda|volver|principal)$/', $n)) return $res('menu', 'menu_palabra', 1.0);
 
         // ── 2. respuestas a lo último que preguntó el bot ───────────────
-        if (($ses['espera'] ?? null) === 'separar' && $t('^(si|sii|dale|ya|ok|okey|claro|por favor|quiero|separalo|sepa?ramelo|listo|ya pues)( porfa)?$')) {
+        if ($espera === 'separar' && $t('^(si|sii|dale|ya|ok|okey|claro|por favor|quiero|separalo|sepa?ramelo|listo|ya pues)( porfa)?$')) {
             return $res('stock_consulta', 'espera_separar', 0.9, ['web' => true]);
         }
 
         // ── 3. SIEMPRE a un asesor (§10.4) ──────────────────────────────
         if ($t('devol(uc|v)|reembols|quiero mi (plata|dinero)|ya no quiero (mi )?(pedido|orden|compra)|anul(ar|a|en) (mi )?(pedido|orden|compra)|cancel(ar|en|a) (mi )?(pedido|orden|compra)')) return $res('devolucion', 'derivar_devolucion');
         if ($t('no (me )?(llego|llega|ha llegado|aparece|figura|encuentro|recibi)|(paquete|pedido|caja|envio|encomienda) (se perdio|perdid|roto|abiert|danad|mal|equivocad|incomplet)|llego (roto|abierto|danado|mal|incompleto|equivocado|a medias)|me (enviaron|mandaron) (mal|otro|el equivocado)|me falto|me faltan|faltan perfumes|llego vacio|reclamo del envio')) return $res('incidencia_envio', 'derivar_incidencia');
+        // 20-10 (hallazgo 3): «ya pasaron 2 semanas y nada», «sigo esperando», «nadie me responde» caían en el menú.
+        if ($t('ya pasaron|ya paso (una|un|dos|tres|\d+) (semana|dia|mes)|hace (una|un|dos|tres|varios|varias|\d+) (semana|dia|mes).{0,30}(nada|espera|esperando|no llega|sin|nadie)|\by nada\b|sigo esperando|seguimos esperando|nadie (me )?(responde|contesta|atiende|escribe)|no (me )?(responden|contestan|atienden)|nunca (llego|llega|respondieron|contestaron)')) {
+            return $res('incidencia_envio', 'derivar_espera');
+        }
+        // 20-10 (hallazgos 3 y 15): enfado (estafa, denuncia, «no quiero bot») → asesor directo con una línea empática.
+        if ($t('denunci|indecopi|estafador|me estafaron|me estafo|es una estafa|son una estafa|esto es estafa|estafa o que|son estafa|me robaron|ladrones|es un robo\b|no quiero (el |al |un |hablar con (el |un )?)?bot|no quiero (un |el )?robot|hay alguien( ahi| real)?\b|alguien ahi\b|alguien real')) {
+            return $res('asesor', 'enfado');
+        }
+        // 20-10 (hallazgo 8): «¿eres un bot?» se presenta y ofrece el asesor; no deriva de una.
+        if ($t('eres (un |una )?(bot|robot|maquina|ia|inteligencia)|es un bot|hablo con (un |una )?(bot|robot|maquina)|eres (una )?persona|eres humano|eres real|me responde un bot')) {
+            return $res('desconocido', 'pregunta_bot', 0.9, ['es_bot' => true]);
+        }
         if ($t('saldo|saldito|me falta pagar|cuanto (debo|me falta)|cuanto es lo que (debo|falta)|(me )?cobr(aste|aron|o) de mas|cobro de mas|me debes|te debo|diferencia de (pago|plata|dinero)|cuanto me sale en total')) return $res('saldo_reclamo', 'derivar_saldo');
         if ($t('descuento|rebaja|algo menos|alguito menos|nada menos|un poco menos|menos precio|mas barato|baratito|bajame|me lo dejas|precio especial|mejor precio|ultimo precio|me haces (un )?precio|me das (un )?precio|negociar|regateo|rebajita')) return $res('descuento_pedido', 'derivar_descuento');
 
@@ -105,6 +143,10 @@ final class Intencion
         $codigo = preg_match('/\bov\s?0*\d{1,2}\s?[-_.\s]?\s?0*\d{1,9}\b/i', Texto::norm($texto), $mc) ? $mc[0] : null;
         $pagoDeclarado = $t('\b(pague|page|yapee|plinee|deposite|transferi|cancele)\b|aqui (esta )?(la|el|mi) (cap|captura|voucher|comprobante|constancia)|te (mande|envie|pase) (la|el|mi) (cap|captura|voucher|comprobante)|(cap|captura|voucher|comprobante|constancia) del pago');
         $insiste = $t('(confirm\w*|aprob\w*|valid\w*|acredit\w*|verific\w*|revis\w*).{0,25}(pago|yape|deposito|transferencia|cap|voucher|comprobante)|(pago|yape|deposito|transferencia|voucher).{0,25}(confirm|aprob|valid|acredit|verific|revis)|ya (esta|quedo) confirmad');
+        // 20-10 (hallazgo 8): «me confirmas» / «confírmame» con un pedido o un pago en la sesión es insistencia por su orden,
+        // no una pregunta de confianza (el e5 lo etiquetaba `confianza` y salían las fotos de entregas).
+        $ctxPago = ! empty($ses['ultimo_pedido']) || ! empty($ses['pedido']['cantidad']) || in_array($ses['ultima_intencion'] ?? '', ['voucher', 'orden_estado', 'pago_datos'], true);
+        if ($ctxPago && $t('^(me confirmas|confirmame|me confirma|confirmas|ya confirmaste|ya confirmaron|ya esta confirmado|confirmado|ya lo (viste|revisaste|validaste|cargaste|confirmaste))( (porfa|por favor|pe|ps|mi king|el pago|mi pago|bro|pues|ya))*$')) $insiste = true;
         // El problema típico de la web (§11.5): no deja subir la captura.
         if ($t('(web|pagina|tienda).{0,40}(no (me )?(deja|permite|puedo)|error|falla).{0,40}(subir|captura|foto|adjuntar|cargar)|solo me deja tomar foto|no (puedo|me deja) subir')) {
             return $res('pago_datos', 'web_no_deja_subir', 0.95, ['web_falla' => true]);
@@ -147,13 +189,23 @@ final class Intencion
         if ($t('envio|envios|enviar|enviarme|enviaran|shalom|olva|agencia|provincia|recojo|recoger|recojer|delivery|despacho|cuanto (demora|tarda)|cuando llega|a donde envian')) return $res('envio_info', 'envio');
         if ($t('como funciona|como es el proceso|como compro|como hago (un |mi )?pedido|como pido|quiero (hacer|comprar)|primera vez|como se compra|como trabajan|que necesito para comprar|como es la compra|hacer un pedido|link del grupo|\bgrupo\b|comunidad')) return $res('como_funciona', 'como_funciona');
 
-        if (! $hayItems && $t('lista de (stock|precios|perfumes)|stock disponible|que (perfumes |productos )?(tienes|tienen|hay|manejan|vendes|venden)|que hay (en )?stock|catalogo|todo lo que tienes|que me ofreces|\bstock\b|disponible')) return $res('stock_lista', 'lista_stock');
+        // «cataloog», «catalgo»: la palabra con una falta sigue siendo el catálogo (20-10, hallazgo 16).
+        $catTypo = false;
+        foreach ($pal as $w) if (strlen($w) >= 6 && Texto::parecido($w, 'catalogo') >= 0.75) { $catTypo = true; break; }
+        if (! $hayItems && ($catTypo || $t('lista de (stock|precios|perfumes)|stock disponible|que (perfumes |productos )?(tienes|tienen|hay|manejan|vendes|venden)|que hay (en )?stock|catalogo|todo lo que tienes|que me ofreces|\bstock\b|disponible'))) return $res('stock_lista', 'lista_stock');
 
         $precio = $t('a cuanto|cuanto (cuesta|cuestan|sale|salen|vale|valen|esta|es el|son los)|precio|por cuanto|a como\b|cuanto el\b');
         if ($precio) return $res('precio_consulta', 'precio', 0.9);
 
         $pregunta = $t('tienes|tienen|tendras|tendran|hay\b|queda|quedan|disponible|vendes|venden|manejas|manejan|cuentas con|manda\b|mandame|pasame|quiero|necesito|busco|dame');
-        if ($hayItems || ($pregunta && ! empty($an['sobrantes']))) {
+        // «quiero 4 pe», «dame 2», «Holaa quiero seis» sin pedido en la sesión: es una cantidad, no un nombre (20-10, hallazgo 1).
+        if (! $hayItems && count($pal) <= 6 && ! str_contains($texto, '?') && $t('quiero|dame|llevo|ponme|pon\b|necesito|me llevo|separa|quisiera|unidades|\bund\b|frascos')
+            && ! $t('semana|\bdias?\b|soles|s\/|\bdni\b|\bov\s?0|%') && ($q = Texto::cantidadTexto($texto)) !== null && $q >= 1 && ! Catalogo::pareceNombre($an['sobrantes'] ?? [])) {
+            return $res('stock_consulta', 'cantidad_sin_pedido', 0.8, ['cantidad_suelta' => $q]);
+        }
+        // Un nombre que no reconozco solo cuenta como tal si parece un nombre (20-10, hallazgo 16): «quiero 3 bro» o
+        // «cuántos años tienes» no merecen «¿me mandas una foto de la caja?».
+        if ($hayItems || ($pregunta && Catalogo::pareceNombre($an['sobrantes'] ?? []) && ! $t('\bbot\b|robot|anos tienes|eres\b'))) {
             return $res('stock_consulta', $hayItems ? 'producto_nombrado' : 'producto_desconocido', 0.85);
         }
 

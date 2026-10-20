@@ -517,6 +517,9 @@ function comprobar(array $R, string $tipo, ?string $botAnterior, array $precios,
     return $pr;
 }
 
+// Otro guion (bot_king_agente.php) puede reutilizar el generador de conversaciones sin correr la simulación.
+if (defined('BOT_KING_SOLO_ARNES')) return;
+
 // ═════════════════════════ Corrida ═════════════════════════
 $conStock = array_values(array_filter(Catalogo::productos($cid), fn ($p) => (float) $p->stock > 0));
 if (count($conStock) < 3) { fwrite(STDERR, "El catálogo local de la empresa {$cid} no tiene productos con stock: nada que simular.\n"); exit(1); }

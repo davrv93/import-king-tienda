@@ -2,6 +2,7 @@
 """Genera data/entrenamiento.jsonl (determinista, semilla fija).
 
     python3 data/generar.py            # reescribe entrenamiento.jsonl junto a este archivo
+    python3 data/generar.py --ampliar  # + la ampliación del 20-10 (nombres reales de Armaf y hallazgos; ver INFORME.md §8)
 
 Cómo se arma cada intención:
   1. SEMILLAS: frases escritas a mano como las escribe un cliente peruano por WhatsApp (minúsculas, sin tildes a
@@ -25,6 +26,7 @@ import json
 import os
 import random
 import re
+import sys
 import unicodedata
 
 SEMILLA = 20261019
@@ -544,6 +546,57 @@ def norm(t: str) -> str:
     return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9ñ ]", " ", quitar_tildes(t.lower()))).strip()
 
 
+
+# ─────────────────────────── 20-10: AMPLIACIÓN (catálogo real de Armaf y hallazgos de la simulación) ───────────────────────────
+# Se genera APARTE y se añade al final: la base de 2.630 frases del 19-10 queda idéntica (misma semilla, mismas listas), así la
+# prueba retenida mide solo lo que aporta la ampliación. S2 = semillas nuevas por intención; PERFUMES_ARMAF = nombres reales.
+S2: dict[str, list[str]] = {}
+# El modelo se entrenó con Hawas/Lattafa y los nombres Armaf le eran ajenos («tienes spectra?» → charla 0,86; hallazgo 9).
+# Van los nombres tal como los escribe la gente en la simulación (bot_king_conversaciones.php, ALIAS), con sus faltas.
+PERFUMES_ARMAF = [
+    "yum yum", "yumyum", "el yum", "toffee coffee", "tofe cofe", "toffe cofee", "toffee", "club de nuit intense", "cdn intense", "club nuit intense",
+    "club de nuit intense man", "club de nuit overdose", "overdose", "cdn overdose", "club de nuit woman", "club de nuit de mujer", "club de nuit iconic",
+    "iconic", "cdn iconic", "club de nuit sillage", "sillage", "silage", "club de nuit untold", "untold", "club de nuit maleka", "maleka", "malkea",
+    "odyssey mandarin sky", "odissey mandarin", "mandarin sky", "mandarin sky elixir", "mandarin vintage", "odyssey candy", "odisey candy", "candy",
+    "odyssey french kiss", "french kiss", "odyssey homme black", "odyssey black", "odysey blck", "homme black", "odyssey limoni", "limoni fresh",
+    "odyssey limon", "odyssey marshmallow", "marshmallow", "marshmelo", "odyssey mega", "odisey mega", "odyssey spectra", "spectra", "odyssey artisto",
+    "artisto", "odyssey bahamas", "bahamas", "go mango", "gomango", "tag her", "tagher", "beach party", "bich party", "beach parti",
+]
+# Hallazgo 1: cantidades con jerga, faltas, saludo delante y palabras.
+S2["cantidad"] = [
+    "pnme {N}", "hola me llevo {N}", "hola! me llevo {N}", "{N} unidades mi king", "llevo {N} porfa amigo", "llevo {N} poraf pe", "me lelvo {N}",
+    "dame {N} xfa", "ponme {N} bro", "quiero {N} pe", "quiero {N} bro", "dame {N} pe", "holaa quiero seis", "la docena", "media docena nomas",
+    "todas las que tengas", "todo lo que tengas", "todas las q tengas", "unas {N} o {N}", "{N} o {N}", "{N} noms", "{N} nomas pe bro", "un par nomas pe",
+    "quiero cien", "quiero {N} pero si hay", "{N} si te quedan", "me quedo con {N}", "{N} entonces", "ya pues {N}", "pon {N}",
+]
+# Hallazgo 3: «ya pasaron dos semanas y nada», «nadie me responde» son incidencias, no saludos.
+S2["incidencia_envio"] = [
+    "ya pasaron 2 semanas y nada", "ya pasaron dos semanas y nada", "ya paso una semana y nada", "hace una semana y nada", "sigo esperando mi pedido",
+    "sigo esperando y nada", "nadie me responde", "nadie me responde pe", "no me responden", "nunca llego", "y nada", "hace 10 dias que espero",
+    "ya van {N} dias y no llega", "paso una semana y mi paquete no aparece", "me dijeron 3 dias y ya van {N}",
+]
+# Hallazgos 3 y 15: enfado y «no quiero bot» → asesor.
+S2["asesor"] = [
+    "hay alguien ahi? no quiero bot", "hay alguien ahi", "alguien real porfa", "esto es una estafa o que", "voy a denunciar", "los voy a denunciar en indecopi",
+    "me estafaron", "son unos estafadores", "quiero hablar con alguien de verdad, no con una maquina", "responde una persona porfa", "no quiero hablar con un robot",
+    "esto es un robo", "me robaron mi plata", "voy a poner mi queja en indecopi",
+]
+# Hallazgo 8: «me confirmas» tras pagar es la orden, no confianza.
+S2["orden_estado"] = [
+    "me confirmas", "confirmame", "me confirmas porfa", "ya lo cargaste?", "ya lo viste?", "listo?", "ya esta?", "ya confirmaste", "me confirma el pago xfa",
+    "dime que ya esta confirmado nomas", "ya validaron mi yape", "confirmame el pago porfa", "ya esta confirmdo mi pag?",
+]
+# Hallazgo 10: medios de pago concretos.
+S2["pago_datos"] = ["tienes plin?", "tienes plin", "yape o plin?", "tienes cuenta bcp?", "aceptas plin", "solo yape o tambien plin", "a nombre de quien deposito"]
+# Hallazgo 16: el catálogo con faltas; «qué tienes de armaf».
+S2["stock_lista"] = ["mandame tu cataloog", "mandame tu catalgo", "que tienes de armaf", "ya, entonces que tienes ahorita", "que tienes ahorita", "que hay ahorita"]
+# Hallazgo 4: preventa cerrada.
+S2["preventa_info"] = ["avisame cuando haya", "y cuando abren?", "cuando abre la preventa", "aun puedo separar?", "sigue abierta la preventa"]
+S2["consolidado_info"] = ["cuando abre el consolidado", "trabajas con zimax?", "hay consolidado abierto", "tienes consolidado?"]
+# Hallazgo 5: «haya»/«allá» no son el perfume Haya; «de dónde eres», «cuántos años tienes» son fuera de tema.
+S2["fuera_tema"] = ["que tal el clima por alla", "de donde eres", "cuantos años tienes", "oe viste el partido?", "tienes instagram?", "me recomiendas un restaurante"]
+S2["charla"] = ["ya pues pe", "jaja ok", "bueno", "ya ya", "aja", "mmm bro", "oka", "jeje ya"]
+
 OBJETIVO = {k: 70 for k in S}
 for k in ("stock_consulta", "precio_consulta"):
     OBJETIVO[k] = 120
@@ -590,6 +643,58 @@ def generar() -> list[dict]:
             salida.append((t, i))
         for t, i in salida:
             filas.append({"texto": t, "intencion": intencion, "grupo": f"{intencion}:{i}"})
+    rng.shuffle(filas)
+    # La ampliación del 20-10 solo con `--ampliar`: en la prueba retenida (que no tiene nombres Armaf) bajó el macro-F1 de
+    # 0,935 a 0,918–0,930 en las tres variantes probadas (bot-embed/INFORME.md §8), así que el modelo que se hornea sigue
+    # siendo el de la base hasta que la prueba también mida los nombres reales.
+    if "--ampliar" in sys.argv:
+        filas = filas + ampliacion(len(filas))
+    return filas
+
+
+# Cuántas frases añade la ampliación por intención (las semillas nuevas salen todas al menos una vez; stock/precio también se
+# expanden con los nombres reales de Armaf usando las semillas de siempre).
+OBJETIVO2 = {"stock_consulta": 60, "precio_consulta": 60, "cantidad": 40, "incidencia_envio": 20, "asesor": 18, "orden_estado": 16,
+             "pago_datos": 8, "stock_lista": 8, "preventa_info": 6, "consolidado_info": 5, "fuera_tema": 8, "charla": 8}
+
+
+def ampliacion(n_base: int) -> list[dict]:
+    """Frases nuevas (20-10) con otra semilla: no mueven la base."""
+    global PERFUMES
+    rng = random.Random(SEMILLA + 20261020)
+    base_perfumes = PERFUMES
+    PERFUMES = PERFUMES_ARMAF            # llenar() toma {P} de aquí mientras dura la ampliación
+    filas: list[dict] = []
+    try:
+        for intencion, meta in OBJETIVO2.items():
+            semillas = list(S2.get(intencion, []))
+            if intencion in ("stock_consulta", "precio_consulta"):
+                semillas += [x for x in S[intencion] if "{P}" in x][:40]
+            vistos: set[str] = set()
+            salida: list[tuple[str, int]] = []
+            intentos = 0
+            while len(salida) < meta and intentos < meta * 60:
+                intentos += 1
+                i = intentos - 1 if intentos <= len(semillas) else rng.randrange(len(semillas))
+                t = llenar(semillas[i], rng, intencion)
+                if intentos > len(semillas):
+                    if intencion not in SIN_PRE and rng.random() < 0.45:
+                        t = f"{rng.choice(PRE)} {t}".strip()
+                    if intencion not in SIN_POST and rng.random() < 0.40:
+                        t = f"{t} {rng.choice(POST)}".strip()
+                    t = ruido(t, rng, intencion)
+                elif rng.random() < 0.5:
+                    t = ruido(t, rng, intencion)
+                t = t.strip()
+                k = norm(t) or t
+                if k in vistos or len(t) > 300:
+                    continue
+                vistos.add(k)
+                salida.append((t, i))
+            for t, i in salida:
+                filas.append({"texto": t, "intencion": intencion, "grupo": f"{intencion}:a{i}"})
+    finally:
+        PERFUMES = base_perfumes
     rng.shuffle(filas)
     return filas
 

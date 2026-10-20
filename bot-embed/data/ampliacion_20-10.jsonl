@@ -1,0 +1,257 @@
+{"texto": "avisae cuando haya", "intencion": "preventa_info", "grupo": "preventa_info:a0"}
+{"texto": "quiero cien", "intencion": "cantidad", "grupo": "cantidad:a23"}
+{"texto": "y el odsey candy a cuanto", "intencion": "precio_consulta", "grupo": "precio_consulta:a38"}
+{"texto": "oka", "intencion": "charla", "grupo": "charla:a6"}
+{"texto": "por cuanto sale bahamas", "intencion": "precio_consulta", "grupo": "precio_consulta:a11"}
+{"texto": "oe cuantos anos tienes", "intencion": "fuera_tema", "grupo": "fuera_tema:a2"}
+{"texto": "odisey mega cuanto", "intencion": "precio_consulta", "grupo": "precio_consulta:a14"}
+{"texto": "alguien real porfa", "intencion": "asesor", "grupo": "asesor:a2"}
+{"texto": "vendes club nuit intense", "intencion": "stock_consulta", "grupo": "stock_consulta:a15"}
+{"texto": "todas las q tengas", "intencion": "cantidad", "grupo": "cantidad:a17"}
+{"texto": "me dijeron 3 dias y ya van 12", "intencion": "incidencia_envio", "grupo": "incidencia_envio:a14"}
+{"texto": "cuando abre laa peventa", "intencion": "preventa_info", "grupo": "preventa_info:a2"}
+{"texto": "cuanto vale gomango", "intencion": "precio_consulta", "grupo": "precio_consulta:a4"}
+{"texto": "la docena", "intencion": "cantidad", "grupo": "cantidad:a13"}
+{"texto": "disculpa cuanto vale odisey mega rey", "intencion": "precio_consulta", "grupo": "precio_consulta:a4"}
+{"texto": "cuanto sale 24 limoni fresh", "intencion": "precio_consulta", "grupo": "precio_consulta:a29"}
+{"texto": "cuanto sale 8 cdn iconic por favor", "intencion": "precio_consulta", "grupo": "precio_consulta:a29"}
+{"texto": "tag her disponible", "intencion": "stock_consulta", "grupo": "stock_consulta:a27"}
+{"texto": "precio bahamas xfa", "intencion": "precio_consulta", "grupo": "precio_consulta:a22"}
+{"texto": "cuantas unidades de toffee coffee tienes", "intencion": "stock_consulta", "grupo": "stock_consulta:a38"}
+{"texto": "llevo un poraf pe", "intencion": "cantidad", "grupo": "cantidad:a5"}
+{"texto": "club de nuit untold en stock", "intencion": "stock_consulta", "grupo": "stock_consulta:a28"}
+{"texto": "y cuando abren?", "intencion": "preventa_info", "grupo": "preventa_info:a1"}
+{"texto": "y el club de nuit sillage a cuanto", "intencion": "precio_consulta", "grupo": "precio_consulta:a38"}
+{"texto": "te quedaaa club de nuit maleka por favor", "intencion": "stock_consulta", "grupo": "stock_consulta:a5"}
+{"texto": "hace una semana y nadaa", "intencion": "incidencia_envio", "grupo": "incidencia_envio:a3"}
+{"texto": "tienes cuenta bcp?", "intencion": "pago_datos", "grupo": "pago_datos:a3"}
+{"texto": "cuanto seriaaa odisey candy", "intencion": "precio_consulta", "grupo": "precio_consulta:a27"}
+{"texto": "sigo esperando mi pedido", "intencion": "incidencia_envio", "grupo": "incidencia_envio:a4"}
+{"texto": "dame cuatro xfa", "intencion": "cantidad", "grupo": "cantidad:a7"}
+{"texto": "hay alguien ahiii", "intencion": "asesor", "grupo": "asesor:a1"}
+{"texto": "ya tiees yum yum", "intencion": "stock_consulta", "grupo": "stock_consulta:a10"}
+{"texto": "y nada", "intencion": "incidencia_envio", "grupo": "incidencia_envio:a10"}
+{"texto": "hace 10 dias que espero", "intencion": "incidencia_envio", "grupo": "incidencia_envio:a11"}
+{"texto": "cuanto el club de nuit overdose y el club de nuit intense", "intencion": "precio_consulta", "grupo": "precio_consulta:a23"}
+{"texto": "sigue abierta la preventa", "intencion": "preventa_info", "grupo": "preventa_info:a4"}
+{"texto": "dame cuatro pe", "intencion": "cantidad", "grupo": "cantidad:a11"}
+{"texto": "me recomiendas un restaurante", "intencion": "fuera_tema", "grupo": "fuera_tema:a5"}
+{"texto": "yape o plin?", "intencion": "pago_datos", "grupo": "pago_datos:a2"}
+{"texto": "vedes odyssey french kiss x favor", "intencion": "stock_consulta", "grupo": "stock_consulta:a15"}
+{"texto": "me conirma el pago xfa", "intencion": "orden_estado", "grupo": "orden_estado:a8"}
+{"texto": "cuantos años tienes", "intencion": "fuera_tema", "grupo": "fuera_tema:a2"}
+{"texto": "tienen odyssey homme black", "intencion": "stock_consulta", "grupo": "stock_consulta:a1"}
+{"texto": "una consulta precio unitario del beach parti ps", "intencion": "precio_consulta", "grupo": "precio_consulta:a37"}
+{"texto": "ya confirmaste", "intencion": "orden_estado", "grupo": "orden_estado:a7"}
+{"texto": "que precio tiene club de nuit de mujer", "intencion": "precio_consulta", "grupo": "precio_consulta:a7"}
+{"texto": "canto seria por 9 de yumyum", "intencion": "precio_consulta", "grupo": "precio_consulta:a28"}
+{"texto": "cuanto el bich party y el club de nuit sillage", "intencion": "precio_consulta", "grupo": "precio_consulta:a23"}
+{"texto": "tienes el odyssey mandarin sky", "intencion": "stock_consulta", "grupo": "stock_consulta:a8"}
+{"texto": "odisey mega a cuanto lo tienes", "intencion": "precio_consulta", "grupo": "precio_consulta:a32"}
+{"texto": "seis unidades mi king", "intencion": "cantidad", "grupo": "cantidad:a3"}
+{"texto": "hola bro me das tofe cofe porfa", "intencion": "stock_consulta", "grupo": "stock_consulta:a21"}
+{"texto": "meee estafaron", "intencion": "asesor", "grupo": "asesor:a6"}
+{"texto": "me dices el precio de club de nuit sillage", "intencion": "precio_consulta", "grupo": "precio_consulta:a19"}
+{"texto": "aun tienes odyssey limon", "intencion": "stock_consulta", "grupo": "stock_consulta:a11"}
+{"texto": "hola! me llevo una", "intencion": "cantidad", "grupo": "cantidad:a2"}
+{"texto": "tienes 23 de club nuit intense", "intencion": "stock_consulta", "grupo": "stock_consulta:a39"}
+{"texto": "ya pasaron 2 semanas y nada", "intencion": "incidencia_envio", "grupo": "incidencia_envio:a0"}
+{"texto": "quisiera odyssey limon", "intencion": "stock_consulta", "grupo": "stock_consulta:a17"}
+{"texto": "ya pues 11", "intencion": "cantidad", "grupo": "cantidad:a28"}
+{"texto": "cuanto es el club de nuit overdose", "intencion": "precio_consulta", "grupo": "precio_consulta:a12"}
+{"texto": "quiero cuatro bro", "intencion": "cantidad", "grupo": "cantidad:a10"}
+{"texto": "dime que ya estaaa confimado nomas", "intencion": "orden_estado", "grupo": "orden_estado:a9"}
+{"texto": "cuanto el club de nuit iconic por unidad", "intencion": "precio_consulta", "grupo": "precio_consulta:a36"}
+{"texto": "unas dos o doce", "intencion": "cantidad", "grupo": "cantidad:a18"}
+{"texto": "amigo cuando abre el consolidado", "intencion": "consolidado_info", "grupo": "consolidado_info:a0"}
+{"texto": "hay tagher? xfa", "intencion": "stock_consulta", "grupo": "stock_consulta:a29"}
+{"texto": "mandame tuuu catalgo", "intencion": "stock_lista", "grupo": "stock_lista:a1"}
+{"texto": "odyssey homme black a cuanto", "intencion": "precio_consulta", "grupo": "precio_consulta:a13"}
+{"texto": "manejas bahamas", "intencion": "stock_consulta", "grupo": "stock_consulta:a13"}
+{"texto": "pecio por 14 unidades de candy", "intencion": "precio_consulta", "grupo": "precio_consulta:a31"}
+{"texto": "ya esta confirmdo mi pag", "intencion": "orden_estado", "grupo": "orden_estado:a12"}
+{"texto": "cuanto me cuesta el yum", "intencion": "precio_consulta", "grupo": "precio_consulta:a25"}
+{"texto": "cuanto seria por 20 de artisto", "intencion": "precio_consulta", "grupo": "precio_consulta:a28"}
+{"texto": "nadie me responde", "intencion": "incidencia_envio", "grupo": "incidencia_envio:a6"}
+{"texto": "quiero siete pero si hay", "intencion": "cantidad", "grupo": "cantidad:a24"}
+{"texto": "mano ya pasaron dos semans y nada", "intencion": "incidencia_envio", "grupo": "incidencia_envio:a1"}
+{"texto": "quiero ocho pe", "intencion": "cantidad", "grupo": "cantidad:a9"}
+{"texto": "ey alguien real porfa", "intencion": "asesor", "grupo": "asesor:a2"}
+{"texto": "conirmame el pago porfa plis", "intencion": "orden_estado", "grupo": "orden_estado:a11"}
+{"texto": "el club nuit intense cuantooo cuesta gracias", "intencion": "precio_consulta", "grupo": "precio_consulta:a18"}
+{"texto": "en cuanto me dejas el odyssey homme black", "intencion": "precio_consulta", "grupo": "precio_consulta:a35"}
+{"texto": "vendes malekaa ?", "intencion": "stock_consulta", "grupo": "stock_consulta:a15"}
+{"texto": "me robaron mi plata", "intencion": "asesor", "grupo": "asesor:a12"}
+{"texto": "tines cuenta bcp?", "intencion": "pago_datos", "grupo": "pago_datos:a3"}
+{"texto": "ya esta", "intencion": "orden_estado", "grupo": "orden_estado:a6"}
+{"texto": "ya ya", "intencion": "charla", "grupo": "charla:a3"}
+{"texto": "ey en cuanto esta el mandarin sky elixir", "intencion": "precio_consulta", "grupo": "precio_consulta:a34"}
+{"texto": "aun puedo separar?", "intencion": "preventa_info", "grupo": "preventa_info:a3"}
+{"texto": "tendas tofe cofe", "intencion": "stock_consulta", "grupo": "stock_consulta:a35"}
+{"texto": "cuanto es el cdn overdose", "intencion": "precio_consulta", "grupo": "precio_consulta:a12"}
+{"texto": "overdose a como", "intencion": "precio_consulta", "grupo": "precio_consulta:a16"}
+{"texto": "tienes consolidado?", "intencion": "consolidado_info", "grupo": "consolidado_info:a3"}
+{"texto": "tienes instagram?", "intencion": "fuera_tema", "grupo": "fuera_tema:a4"}
+{"texto": "holaa quiero seis", "intencion": "cantidad", "grupo": "cantidad:a12"}
+{"texto": "separame odyssey limon", "intencion": "stock_consulta", "grupo": "stock_consulta:a23"}
+{"texto": "estoy buscando el cdn overdose", "intencion": "stock_consulta", "grupo": "stock_consulta:a33"}
+{"texto": "un par nomas pe", "intencion": "cantidad", "grupo": "cantidad:a22"}
+{"texto": "pnme 8", "intencion": "cantidad", "grupo": "cantidad:a0"}
+{"texto": "nadie me responde pe", "intencion": "incidencia_envio", "grupo": "incidencia_envio:a7"}
+{"texto": "q tal el clima por alla", "intencion": "fuera_tema", "grupo": "fuera_tema:a0"}
+{"texto": "voy a poner mi queja en indecopi", "intencion": "asesor", "grupo": "asesor:a13"}
+{"texto": "ya pasaron dos semanas y nada", "intencion": "incidencia_envio", "grupo": "incidencia_envio:a1"}
+{"texto": "mandame tu cataloog", "intencion": "stock_lista", "grupo": "stock_lista:a0"}
+{"texto": "nunca llego", "intencion": "incidencia_envio", "grupo": "incidencia_envio:a9"}
+{"texto": "quisiera odyssey limoni mi king", "intencion": "stock_consulta", "grupo": "stock_consulta:a17"}
+{"texto": "mmm bro", "intencion": "charla", "grupo": "charla:a5"}
+{"texto": "solo yape o tambien plin", "intencion": "pago_datos", "grupo": "pago_datos:a5"}
+{"texto": "tiees el mandarin vintageee en stock", "intencion": "stock_consulta", "grupo": "stock_consulta:a9"}
+{"texto": "yum yum tienes", "intencion": "stock_consulta", "grupo": "stock_consulta:a26"}
+{"texto": "me confirmas", "intencion": "orden_estado", "grupo": "orden_estado:a0"}
+{"texto": "llevo cuatro porfa amigo", "intencion": "cantidad", "grupo": "cantidad:a4"}
+{"texto": "en cuanto esta el tag her", "intencion": "precio_consulta", "grupo": "precio_consulta:a34"}
+{"texto": "precio del odyssey bahamas", "intencion": "precio_consulta", "grupo": "precio_consulta:a6"}
+{"texto": "a cuanto el toffee coffee", "intencion": "precio_consulta", "grupo": "precio_consulta:a0"}
+{"texto": "ya tienes go mango mi king", "intencion": "stock_consulta", "grupo": "stock_consulta:a10"}
+{"texto": "french kiss disponible", "intencion": "stock_consulta", "grupo": "stock_consulta:a27"}
+{"texto": "buen dia que tienes de armaf", "intencion": "stock_lista", "grupo": "stock_lista:a2"}
+{"texto": "hay alguien ahi? no quiero bot", "intencion": "asesor", "grupo": "asesor:a0"}
+{"texto": "CUANTAS UNIDADES DE OVERDOSE TIENES", "intencion": "stock_consulta", "grupo": "stock_consulta:a38"}
+{"texto": "8 o 12", "intencion": "cantidad", "grupo": "cantidad:a19"}
+{"texto": "cuanto sale 22 yum yum", "intencion": "precio_consulta", "grupo": "precio_consulta:a29"}
+{"texto": "mandame el precio del club nuit intense", "intencion": "precio_consulta", "grupo": "precio_consulta:a21"}
+{"texto": "busco odyssey limoni", "intencion": "stock_consulta", "grupo": "stock_consulta:a19"}
+{"texto": "esto es un robo", "intencion": "asesor", "grupo": "asesor:a11"}
+{"texto": "tienes odyssey homme black o club de nuit maleka", "intencion": "stock_consulta", "grupo": "stock_consulta:a24"}
+{"texto": "todavia hay club de nuit sillage", "intencion": "stock_consulta", "grupo": "stock_consulta:a12"}
+{"texto": "a nombre de quien deposito", "intencion": "pago_datos", "grupo": "pago_datos:a6"}
+{"texto": "esto es una estafa o que", "intencion": "asesor", "grupo": "asesor:a3"}
+{"texto": "precio de odyssey homme black", "intencion": "precio_consulta", "grupo": "precio_consulta:a5"}
+{"texto": "tienes mandarin sky elixir?", "intencion": "stock_consulta", "grupo": "stock_consulta:a3"}
+{"texto": "quedan club nuit intense", "intencion": "stock_consulta", "grupo": "stock_consulta:a6"}
+{"texto": "ponme 16 bro", "intencion": "cantidad", "grupo": "cantidad:a8"}
+{"texto": "necesito limni fresh mano", "intencion": "stock_consulta", "grupo": "stock_consulta:a18"}
+{"texto": "hay alguien ahi", "intencion": "asesor", "grupo": "asesor:a1"}
+{"texto": "necesito odissey mandarin", "intencion": "stock_consulta", "grupo": "stock_consulta:a18"}
+{"texto": "a cuanto yumyum y odysey blck", "intencion": "precio_consulta", "grupo": "precio_consulta:a24"}
+{"texto": "dame beach party", "intencion": "stock_consulta", "grupo": "stock_consulta:a20"}
+{"texto": "hola bro quedan marshmelo por favor", "intencion": "stock_consulta", "grupo": "stock_consulta:a6"}
+{"texto": "todavia hay sillage", "intencion": "stock_consulta", "grupo": "stock_consulta:a12"}
+{"texto": "doce unidades mi king", "intencion": "cantidad", "grupo": "cantidad:a3"}
+{"texto": "a cuanto tienes el club de nuit iconic", "intencion": "precio_consulta", "grupo": "precio_consulta:a33"}
+{"texto": "todo lo que tengas", "intencion": "cantidad", "grupo": "cantidad:a16"}
+{"texto": "cunto sale el cdn overdose", "intencion": "precio_consulta", "grupo": "precio_consulta:a3"}
+{"texto": "quiero 25 bro", "intencion": "cantidad", "grupo": "cantidad:a10"}
+{"texto": "20 entonces", "intencion": "cantidad", "grupo": "cantidad:a27"}
+{"texto": "tienen el toffee original", "intencion": "stock_consulta", "grupo": "stock_consulta:a30"}
+{"texto": "son unos estafadores", "intencion": "asesor", "grupo": "asesor:a7"}
+{"texto": "quiero yumyum", "intencion": "stock_consulta", "grupo": "stock_consulta:a16"}
+{"texto": "me confirmas porfa", "intencion": "orden_estado", "grupo": "orden_estado:a2"}
+{"texto": "tienes club de nuit intense man nuevo", "intencion": "stock_consulta", "grupo": "stock_consulta:a31"}
+{"texto": "jaja ok", "intencion": "charla", "grupo": "charla:a1"}
+{"texto": "me interesa el odisey candy", "intencion": "stock_consulta", "grupo": "stock_consulta:a32"}
+{"texto": "te queda odyssey marshmallow", "intencion": "stock_consulta", "grupo": "stock_consulta:a5"}
+{"texto": "pasame precio de artisto", "intencion": "precio_consulta", "grupo": "precio_consulta:a20"}
+{"texto": "cuanto me sale club nuit intense", "intencion": "precio_consulta", "grupo": "precio_consulta:a26"}
+{"texto": "hola! me llevo 9", "intencion": "cantidad", "grupo": "cantidad:a2"}
+{"texto": "unas 12 o 27", "intencion": "cantidad", "grupo": "cantidad:a18"}
+{"texto": "tienes plin?", "intencion": "pago_datos", "grupo": "pago_datos:a0"}
+{"texto": "pnme 7", "intencion": "cantidad", "grupo": "cantidad:a0"}
+{"texto": "jeje ya", "intencion": "charla", "grupo": "charla:a7"}
+{"texto": "cuanto cuestan los bich party", "intencion": "precio_consulta", "grupo": "precio_consulta:a17"}
+{"texto": "tenes odyssey mega", "intencion": "stock_consulta", "grupo": "stock_consulta:a3"}
+{"texto": "habra odissey mandarin", "intencion": "stock_consulta", "grupo": "stock_consulta:a34"}
+{"texto": "hay odyssey limoni", "intencion": "stock_consulta", "grupo": "stock_consulta:a2"}
+{"texto": "cuanto el marshmallow por unidad", "intencion": "precio_consulta", "grupo": "precio_consulta:a36"}
+{"texto": "a como el cdn intense", "intencion": "precio_consulta", "grupo": "precio_consulta:a9"}
+{"texto": "quiero hablar con alguien de verdad, no con una maquina", "intencion": "asesor", "grupo": "asesor:a8"}
+{"texto": "no me responden", "intencion": "incidencia_envio", "grupo": "incidencia_envio:a8"}
+{"texto": "sigo esperando y nada", "intencion": "incidencia_envio", "grupo": "incidencia_envio:a5"}
+{"texto": "confirmame el pago porfa", "intencion": "orden_estado", "grupo": "orden_estado:a11"}
+{"texto": "todavia hay candy por favor", "intencion": "stock_consulta", "grupo": "stock_consulta:a12"}
+{"texto": "hay stock de bahamas", "intencion": "stock_consulta", "grupo": "stock_consulta:a4"}
+{"texto": "venden marshmelo pe mano", "intencion": "stock_consulta", "grupo": "stock_consulta:a14"}
+{"texto": "me das odyssey french kiss", "intencion": "stock_consulta", "grupo": "stock_consulta:a21"}
+{"texto": "una consulta busco marshmeo", "intencion": "stock_consulta", "grupo": "stock_consulta:a19"}
+{"texto": "hola me llevo tres", "intencion": "cantidad", "grupo": "cantidad:a1"}
+{"texto": "y el overdose? cuanto", "intencion": "precio_consulta", "grupo": "precio_consulta:a39"}
+{"texto": "mi king cuanto me cuesta odyssey bahamas", "intencion": "precio_consulta", "grupo": "precio_consulta:a25"}
+{"texto": "bueno", "intencion": "charla", "grupo": "charla:a2"}
+{"texto": "17 noms", "intencion": "cantidad", "grupo": "cantidad:a20"}
+{"texto": "trabajas con zimax?", "intencion": "consolidado_info", "grupo": "consolidado_info:a1"}
+{"texto": "a cuanto salen 15 odyssey bahamas", "intencion": "precio_consulta", "grupo": "precio_consulta:a30"}
+{"texto": "seis nomas pe bro", "intencion": "cantidad", "grupo": "cantidad:a21"}
+{"texto": "confirmame", "intencion": "orden_estado", "grupo": "orden_estado:a1"}
+{"texto": "ya validaron mi yape causa", "intencion": "orden_estado", "grupo": "orden_estado:a10"}
+{"texto": "no quiero hablar con un robot", "intencion": "asesor", "grupo": "asesor:a10"}
+{"texto": "por cuanto sale untold", "intencion": "precio_consulta", "grupo": "precio_consulta:a11"}
+{"texto": "me queda odyssey mega? cuantos hay", "intencion": "stock_consulta", "grupo": "stock_consulta:a36"}
+{"texto": "hola voy a dennciar", "intencion": "asesor", "grupo": "asesor:a4"}
+{"texto": "paso una semana y mi paquete no aparece", "intencion": "incidencia_envio", "grupo": "incidencia_envio:a13"}
+{"texto": "aceptas plin", "intencion": "pago_datos", "grupo": "pago_datos:a4"}
+{"texto": "hola mano nunca llego mi king", "intencion": "incidencia_envio", "grupo": "incidencia_envio:a9"}
+{"texto": "hola! me llevo un", "intencion": "cantidad", "grupo": "cantidad:a2"}
+{"texto": "pon diez", "intencion": "cantidad", "grupo": "cantidad:a29"}
+{"texto": "ya van 16 dias y no llega", "intencion": "incidencia_envio", "grupo": "incidencia_envio:a12"}
+{"texto": "ya lo viste?", "intencion": "orden_estado", "grupo": "orden_estado:a4"}
+{"texto": "hace una semana y nada", "intencion": "incidencia_envio", "grupo": "incidencia_envio:a3"}
+{"texto": "cuanto sale 14 yumyum", "intencion": "precio_consulta", "grupo": "precio_consulta:a29"}
+{"texto": "todas las que tengas", "intencion": "cantidad", "grupo": "cantidad:a15"}
+{"texto": "tienes toffee coffeeee", "intencion": "stock_consulta", "grupo": "stock_consulta:a0"}
+{"texto": "CONSULTA TIENES OVERDOSE", "intencion": "stock_consulta", "grupo": "stock_consulta:a0"}
+{"texto": "precio del limoni fresh", "intencion": "precio_consulta", "grupo": "precio_consulta:a6"}
+{"texto": "avisame cuando haya", "intencion": "preventa_info", "grupo": "preventa_info:a0"}
+{"texto": "CUAL ES EL PRECIO DEEE CLUB DE NUIT WOMAN", "intencion": "precio_consulta", "grupo": "precio_consulta:a8"}
+{"texto": "dame 5 xfa", "intencion": "cantidad", "grupo": "cantidad:a7"}
+{"texto": "cuanto el mandarin sky y el club de nuit sillage", "intencion": "precio_consulta", "grupo": "precio_consulta:a23"}
+{"texto": "voy a denunciar", "intencion": "asesor", "grupo": "asesor:a4"}
+{"texto": "listo?", "intencion": "orden_estado", "grupo": "orden_estado:a5"}
+{"texto": "ESTOY BUSCANDO EL ICONIC", "intencion": "stock_consulta", "grupo": "stock_consulta:a33"}
+{"texto": "YA VALIDARN MI YAPE", "intencion": "orden_estado", "grupo": "orden_estado:a10"}
+{"texto": "el toffee cuanto cuesta", "intencion": "precio_consulta", "grupo": "precio_consulta:a18"}
+{"texto": "ya paso una semana y nada", "intencion": "incidencia_envio", "grupo": "incidencia_envio:a2"}
+{"texto": "venden baamas", "intencion": "stock_consulta", "grupo": "stock_consulta:a14"}
+{"texto": "me lelvo 17", "intencion": "cantidad", "grupo": "cantidad:a6"}
+{"texto": "no quiero hablar con un robot pe mano", "intencion": "asesor", "grupo": "asesor:a10"}
+{"texto": "responde una persona porfa", "intencion": "asesor", "grupo": "asesor:a9"}
+{"texto": "cuantos overdose te quedan", "intencion": "stock_consulta", "grupo": "stock_consulta:a37"}
+{"texto": "10 si te quedan", "intencion": "cantidad", "grupo": "cantidad:a25"}
+{"texto": "causa quisiera odyssey black", "intencion": "stock_consulta", "grupo": "stock_consulta:a17"}
+{"texto": "me separas odisey mega", "intencion": "stock_consulta", "grupo": "stock_consulta:a22"}
+{"texto": "quiero 11 pero si hay", "intencion": "cantidad", "grupo": "cantidad:a24"}
+{"texto": "ya validaron mi yape", "intencion": "orden_estado", "grupo": "orden_estado:a10"}
+{"texto": "que tienes ahorita", "intencion": "stock_lista", "grupo": "stock_lista:a4"}
+{"texto": "cuanto cuesta french kiss", "intencion": "precio_consulta", "grupo": "precio_consulta:a2"}
+{"texto": "a cuanto odyssey limon y tofe cofe", "intencion": "precio_consulta", "grupo": "precio_consulta:a24"}
+{"texto": "me quedo con diez", "intencion": "cantidad", "grupo": "cantidad:a26"}
+{"texto": "tienen odyssey homme black disponible", "intencion": "stock_consulta", "grupo": "stock_consulta:a7"}
+{"texto": "cuanto me sale untold", "intencion": "precio_consulta", "grupo": "precio_consulta:a26"}
+{"texto": "busco limoniii fresh", "intencion": "stock_consulta", "grupo": "stock_consulta:a19"}
+{"texto": "ps sigo esperando y nada ps", "intencion": "incidencia_envio", "grupo": "incidencia_envio:a5"}
+{"texto": "oe viste el partido", "intencion": "fuera_tema", "grupo": "fuera_tema:a3"}
+{"texto": "aja", "intencion": "charla", "grupo": "charla:a4"}
+{"texto": "benas hay stock de toffee", "intencion": "stock_consulta", "grupo": "stock_consulta:a4"}
+{"texto": "los voy a denunciar en indecopi", "intencion": "asesor", "grupo": "asesor:a5"}
+{"texto": "hay consolidado abierto", "intencion": "consolidado_info", "grupo": "consolidado_info:a2"}
+{"texto": "odissey mandarin precio", "intencion": "precio_consulta", "grupo": "precio_consulta:a15"}
+{"texto": "a cuanto esta el artisto", "intencion": "precio_consulta", "grupo": "precio_consulta:a1"}
+{"texto": "de donde eres", "intencion": "fuera_tema", "grupo": "fuera_tema:a1"}
+{"texto": "ya, entonces que tienes ahorita", "intencion": "stock_lista", "grupo": "stock_lista:a3"}
+{"texto": "hola bro tiens instagram? x favor", "intencion": "fuera_tema", "grupo": "fuera_tema:a4"}
+{"texto": "buen dia en cuanto me dejas el maleka", "intencion": "precio_consulta", "grupo": "precio_consulta:a35"}
+{"texto": "cuando abre el consolidado", "intencion": "consolidado_info", "grupo": "consolidado_info:a0"}
+{"texto": "16 entonces", "intencion": "cantidad", "grupo": "cantidad:a27"}
+{"texto": "club de nuit untold hay", "intencion": "stock_consulta", "grupo": "stock_consulta:a25"}
+{"texto": "disculpa ya, entonces que tienes ahorita", "intencion": "stock_lista", "grupo": "stock_lista:a3"}
+{"texto": "media docena nomas", "intencion": "cantidad", "grupo": "cantidad:a14"}
+{"texto": "ya lo cargaste?", "intencion": "orden_estado", "grupo": "orden_estado:a3"}
+{"texto": "acepts plin", "intencion": "pago_datos", "grupo": "pago_datos:a4"}
+{"texto": "a como esta yumyum", "intencion": "precio_consulta", "grupo": "precio_consulta:a10"}
+{"texto": "ya pues pe", "intencion": "charla", "grupo": "charla:a0"}
+{"texto": "QUE HAY AHORITA", "intencion": "stock_lista", "grupo": "stock_lista:a5"}
+{"texto": "que tienes de armaf", "intencion": "stock_lista", "grupo": "stock_lista:a2"}
+{"texto": "19 nomas pe bro", "intencion": "cantidad", "grupo": "cantidad:a21"}
+{"texto": "cuanto es el candy", "intencion": "precio_consulta", "grupo": "precio_consulta:a12"}
+{"texto": "precio unitario del bich party", "intencion": "precio_consulta", "grupo": "precio_consulta:a37"}
+{"texto": "hace unaaa semana y nada", "intencion": "incidencia_envio", "grupo": "incidencia_envio:a3"}

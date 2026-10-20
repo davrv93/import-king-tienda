@@ -448,6 +448,8 @@ class WhatsAppVentasController extends Controller
             'sesion'  => $sesion,
         ];
         if ($request->filled('preset')) $opciones['preset'] = mb_substr((string) $request->input('preset'), 0, 40);
+        // 20-10: el agente con herramientas lee los últimos mensajes del chat; en el simulador llegan en `historial` [{de: cliente|bot, texto, hora}].
+        if (is_array($request->input('historial'))) $opciones['historial'] = array_slice(array_values(array_filter($request->input('historial'), 'is_array')), -6);
 
         try {
             $r = Motor::responder($tid, '51900000000', $texto, $opciones);

@@ -62,6 +62,31 @@ final class Texto
         return null;
     }
 
+    /** Números escritos con letras que un cliente usa como cantidad («seis», «la docena», «un par»). */
+    public const NUMEROS = [
+        'un' => 1, 'uno' => 1, 'una' => 1, 'dos' => 2, 'tres' => 3, 'cuatro' => 4, 'cinco' => 5, 'seis' => 6, 'siete' => 7, 'ocho' => 8,
+        'nueve' => 9, 'diez' => 10, 'once' => 11, 'doce' => 12, 'quince' => 15, 'veinte' => 20, 'treinta' => 30, 'cincuenta' => 50, 'cien' => 100,
+        'docena' => 12, 'par' => 2,
+    ];
+
+    /**
+     * Cantidad escrita como sea: «pnme 10», «llevo 3 porfa», «quiero seis», «media docena», «un par», «la docena».
+     * Primero el entero (cantidad()), luego las palabras. Null si no hay nada que parezca una cantidad.
+     */
+    public static function cantidadTexto(string $t): ?int
+    {
+        $q = self::cantidad($t);
+        if ($q !== null) return $q;
+        $n = self::norm($t);
+        if (preg_match('/\bmedia docena\b/', $n)) return 6;
+        foreach (self::palabras($n) as $w) {
+            if (isset(self::NUMEROS[$w]) && ! in_array($w, ['un', 'una'], true)) return self::NUMEROS[$w];
+        }
+        // «un perfume», «una unidad»: el artículo solo cuenta si va pegado a la unidad.
+        if (preg_match('/\b(un|una)\s+(unidad|perfume|frasco|solo|solito|sola|nomas)\b/', $n)) return 1;
+        return null;
+    }
+
     /** ¿El texto contiene alguna de estas expresiones regulares (ya sobre texto normalizado)? */
     public static function tiene(string $normal, string $patron): bool
     {

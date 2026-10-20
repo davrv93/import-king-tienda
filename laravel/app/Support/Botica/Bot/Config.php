@@ -42,7 +42,8 @@ class Config
             'remate' => ['activo' => false, 'texto' => ''],
             // Pausa de viernes 18:00 a sábado 18:00 (hora de Lima): sin envíos ni atención.
             'pausa' => ['activa' => true, 'desde_dia' => 5, 'desde_hora' => '18:00', 'hasta_dia' => 6, 'hasta_hora' => '18:00', 'mensaje' => ''],
-            'ia' => ['activa' => true],
+            // `agente`: false (apagado), true (el agente con herramientas decide) o 'sombra' (corre y deja traza, responde el motor). Ver README «Agente con herramientas».
+            'ia' => ['activa' => true, 'agente' => false],
             'derivacion' => ['avisar' => true],
         ];
     }
@@ -122,6 +123,14 @@ class Config
         return $falta;
     }
 
+    /** Modo del agente con herramientas: 'on' | 'sombra' | 'off' (Bot\Agente, ficha resources/bot/agente.md). */
+    public static function agente(array $cfg): string
+    {
+        $v = $cfg['ia']['agente'] ?? false;
+        if ($v === 'sombra') return 'sombra';
+        return filter_var($v, FILTER_VALIDATE_BOOLEAN) ? 'on' : 'off';
+    }
+
     /** La cuenta que va en la plantilla de pago de una modalidad (la propia si la campaña usa una distinta). */
     public static function cuentaDe(array $config, string $modalidad = 'pagos'): array
     {
@@ -157,6 +166,7 @@ class Config
             if (! array_key_exists($k, $in)) continue;
             $x = $in[$k];
             if (is_array($v)) { $out[$k] = is_array($x) ? self::limpiar($x, $v) : $v; continue; }
+            if ($k === 'agente') { $out[$k] = $x === 'sombra' ? 'sombra' : filter_var($x, FILTER_VALIDATE_BOOLEAN); continue; }   // tres estados
             if (is_bool($v)) { $out[$k] = filter_var($x, FILTER_VALIDATE_BOOLEAN); continue; }
             if (is_int($v)) { $out[$k] = max(0, min(1000000, (int) $x)); continue; }
             $t = trim(preg_replace('/\s+/u', ' ', (string) $x));
