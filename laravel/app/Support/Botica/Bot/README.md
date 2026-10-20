@@ -81,3 +81,9 @@ asesor*, desconocido, pausa (y `silencio`/`adjunto` internas, sin respuesta). `*
 docker exec ik_tienda_backend php tests/manual/bot_king_evaluar.php [casos.json] [--ia] [-v]
 ```
 Corre en una transacción que se deshace: aparta el catálogo local, siembra perfumes y presets (`completa`, `sin_configurar`, `preventa_abierta`, `consolidado_abierto`, `pausa`), llama al motor con `simular=true` y compara el último turno de cada caso. Reglas globales: «mi king» en toda respuesta, ningún «pago confirmado», ningún `S/` que no venga del catálogo/Config/cliente. Sin `--ia` debe pasar ≥ 90 %.
+
+## Simular conversaciones completas
+```
+docker exec -i ik_tienda_backend php tests/manual/bot_king_conversaciones.php [--n=100] [--semilla=7] [--salida=/tmp/x] [--escenario=S10] [-v]
+```
+Genera N conversaciones de 6–12 turnos (19 escenarios: cliente nuevo, menú por números, mayorista, consolidado cerrado, charla, asesor, cliente que vuelve con memoria, molesto, voucher primero, varios perfumes, nombres fuera del catálogo, orden, envío, audio, cantidades raras, pausa) con los nombres del catálogo local real, faltas de ortografía y jerga; semilla fija = reproducible. Config de prueba completa sembrada en una transacción que se deshace; sin Gemini; el e5 en sombra. Deja `tests/manual/salidas/bot_king_conversaciones-<fecha>.json` y un `.md` con métricas, discrepancias e5/reglas, repeticiones, respuestas sin relación y las transcripciones «👤 / 🤖» con los problemas marcados por turno. No comprueba expectativas: sirve para VER cómo se comporta el bot.

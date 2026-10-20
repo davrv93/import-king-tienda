@@ -28,3 +28,6 @@ laravel/supervisord.pid
 # Motor Go de bot-embed: artefactos exportados (118+ MB, se regeneran con bot-embed/go/exportar.sh) y binarios de prueba
 bot-embed/go/artefactos/
 bot-embed/go/*.test
+
+# Salidas de las simulaciones del bot (tests/manual/bot_king_conversaciones.php)
+laravel/tests/manual/salidas/
