@@ -677,9 +677,10 @@ final class Motor
                 if (! $con) return self::noDisponible($S, $i, $it['nombre'], $it['linea'], [], false);
                 $con = array_slice($con, 0, 4);
                 $l = ['De ' . ucfirst((string) ($it['linea'] ?? 'esa línea')) . ' tengo estos mi king 👑'];
-                foreach ($con as $o) $l[] = '• ' . $o->name . ' — ' . Texto::soles($o->price) . ' (' . (int) $o->stock . ' und.)';
+                // Sin cantidades: el dueño no quiere mostrar el stock en el chat (20-10).
+                foreach ($con as $o) $l[] = '• ' . $o->name . ' — ' . Texto::soles($o->price);
                 $l[] = '¿Cuál te interesa?';
-                return self::r($S, [implode("\n", $l)], $i, '§10.2', ['plantilla' => null, 'vars' => ['PRODUCTO' => 'catalogo', 'PRECIO' => 'catalogo', 'UNIDADES' => 'catalogo']]);
+                return self::r($S, [implode("\n", $l)], $i, '§10.2', ['plantilla' => null, 'vars' => ['PRODUCTO' => 'catalogo', 'PRECIO' => 'catalogo']]);
             default:   // agotado | conocido (no está en el catálogo)
                 $S['ses']['ultima_consulta'] = ['nombre' => $it['nombre'], 'linea' => $it['linea'], 'tipo' => $it['tipo']];
                 return self::noDisponible($S, $i, $it['nombre'], $it['linea'], $it['row'] ? [(int) $it['row']->id] : [], $it['tipo'] === 'agotado');

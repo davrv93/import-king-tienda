@@ -156,15 +156,12 @@ final class Plantillas
         $url = trim((string) ($cfg['negocio']['tienda_url'] ?? ''));
         if ($url === '' || ! $filas) return null;
         $l = ['📦 CATÁLOGO DISPONIBLE 🔥', ''];
-        foreach ($filas as $f) {
-            $n = (int) $f->stock;
-            $l[] = '✨ ' . $f->name . ' — ' . Texto::soles($f->price);
-            // 1000 o más es el «sin límite» del catálogo (se carga 10000 para vender por mayor): no es un stock real.
-            if ($n < 1000) $l[] = '📦 ' . $n . ($n === 1 ? ' unidad disponible' : ' unidades disponibles');
-        }
+        // Solo nombre y precio: el dueño no quiere cantidades en el chat (20-10). El stock sigue
+        // mandando por dentro (agotado = no se ofrece; cantidad > stock = se avisa).
+        foreach ($filas as $f) $l[] = '✨ ' . $f->name . ' — ' . Texto::soles($f->price);
         $l[] = '';
         $l[] = "🛒 Pide en {$url} y mándame la cap del pago 👑";
-        return ['texto' => implode("\n", $l), 'plantilla' => '§7.8', 'vars' => ['PRODUCTO_n' => 'catalogo', 'PRECIO_n' => 'catalogo', 'UNIDADES_n' => 'catalogo', 'TIENDA_URL' => 'config:negocio.tienda_url']];
+        return ['texto' => implode("\n", $l), 'plantilla' => '§7.8', 'vars' => ['PRODUCTO_n' => 'catalogo', 'PRECIO_n' => 'catalogo', 'TIENDA_URL' => 'config:negocio.tienda_url']];
     }
 
     /** §7.9 Cómo pedir en el consolidado. */
