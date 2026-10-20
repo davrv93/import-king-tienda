@@ -23,8 +23,11 @@ use Illuminate\Support\Facades\Storage;
  * 2. procesarCaptura(): la foto o el PDF del pago se baja, se lee con la IA y
  *    se une a la orden. Orden de búsqueda: la de la conversación → la única
  *    abierta de ese celular → la que cuadra con el monto. Si el cliente no
- *    tiene ninguna y la IA ve un pago, se crea UNA orden nueva («WhatsApp ·
- *    falta cargar los productos») y la caja completa los productos al validar.
+ *    tiene ninguna y la IA ve un pago, se crea UNA orden nueva con lo que el
+ *    cliente ya le dijo al bot (perfume + cantidad, Motor::pedidoDelBot). Si el
+ *    bot no sabe nada, nace sin productos, el acuse le pide al cliente qué
+ *    quiere y el bot completa esa orden al contestar (completarOrdenVacia);
+ *    la caja también puede cargarlos a mano al validar.
  *
  * Los candados contra duplicados, del más barato al más fuerte:
  * - el id del mensaje de WhatsApp (los reintentos del webhook);
@@ -356,10 +359,13 @@ class PagoWhatsApp
                     Traza::anotar($cid, $n, 'pago', 'captura.sin_orden', 'Sin lectura de la IA y sin orden: se guarda suelta para la caja', ['pago_id' => $id], null, $waId);
                     return ['estado' => 'sin_orden', 'pago_id' => $id, 'lectura' => $l];
                 }
-                $pedido = self::crearOrden($cid, $n, $nombre, $monto, $l['medio'] ?? null);
+                $delBot = self::pedidoDelBot($cid, $n);
+                $pedido = self::crearOrden($cid, $n, $nombre, $monto, $l['medio'] ?? null, $delBot ? [$delBot] : []);
                 $creada = true;
-                Traza::anotar($cid, $n, 'orden', 'orden.creada', 'Llegó un pago sin orden: se crea ' . PedidoCodigo::de($pedido) . ' (faltan los productos)',
-                    ['monto' => $monto], (int) $pedido->id, $waId);
+                $conItems = $pedido->items !== '[]' && $pedido->items !== null;
+                Traza::anotar($cid, $n, 'orden', 'orden.creada', 'Llegó un pago sin orden: se crea ' . PedidoCodigo::de($pedido)
+                    . ($conItems ? ' con lo que pidió al bot (' . $delBot['qty'] . ' × producto ' . $delBot['product_id'] . ', de la ' . $delBot['de'] . ')' : ' (faltan los productos)'),
+                    ['monto' => $monto, 'productos' => $conItems ? 'del bot' : 'ninguno'], (int) $pedido->id, $waId);
             }
 
             $id = DB::table('wa_pedido_pagos')->insertGetId($fila + ['pedido_id' => $pedido->id]);
@@ -373,7 +379,8 @@ class PagoWhatsApp
             self::vincular($cid, $n, $pedido, 'mandó su voucher');
             self::avanzar($cid, $n, 'pago', 'mandó su voucher', (int) $pedido->id);
 
-            return ['estado' => $creada ? 'creada' : 'unida', 'pago_id' => $id, 'pedido' => $pedido, 'lectura' => $l];
+            return ['estado' => $creada ? 'creada' : 'unida', 'pago_id' => $id, 'pedido' => $pedido, 'lectura' => $l,
+                'sin_productos' => $creada && ($pedido->items === '[]' || $pedido->items === null)];
         });
     }
 
@@ -419,21 +426,94 @@ class PagoWhatsApp
         return [self::orden($p->id), 'entre ' . $abiertas->count() . ' abiertas ninguna cuadra: la más reciente, con nota para revisar'];
     }
 
-    /** Orden nueva para un pago que llegó sin orden: la caja carga los productos al validar. */
-    private static function crearOrden(int $cid, string $n, string $nombre, ?float $monto, ?string $medio): object
+    /** Aviso que lleva una orden creada por el voucher sin productos; se quita al cargarlos. */
+    public const NOTA_SIN_PRODUCTOS = 'WhatsApp · llegó el pago sin orden: carga los productos antes de confirmar';
+
+    /**
+     * Orden nueva para un pago que llegó sin orden. Con `$items` (lo que pidió al
+     * bot) nace completa, con el total del catálogo; si no, la caja o el bot los
+     * cargan después.
+     *
+     * @param array<int, array{product_id:int, qty:int}> $items
+     */
+    private static function crearOrden(int $cid, string $n, string $nombre, ?float $monto, ?string $medio, array $items = []): object
     {
+        $lineas = self::lineas($cid, $items);
+        $total = $lineas ? round(array_sum(array_column($lineas, 'subtotal')), 2) : ($monto ?? 0);
         $id = DB::table('wa_pedidos')->insertGetId([
             'company_id' => $cid, 'numero' => $n,
             'nombre' => $nombre !== '' ? mb_substr($nombre, 0, 120) : null,
             'estado' => 'web', 'origen' => 'whatsapp',
-            'items' => '[]', 'total' => $monto ?? 0,
+            'items' => json_encode($lineas, JSON_UNESCAPED_UNICODE), 'total' => $total,
             'modalidad' => 'recojo', 'comprobante_tipo' => 'nota',
             'pago_metodo' => in_array($medio, ['yape', 'plin', 'transferencia'], true) ? $medio : 'transferencia',
-            'nota' => 'WhatsApp · llegó el pago sin orden: carga los productos antes de confirmar',
+            'nota' => $lineas ? 'WhatsApp · llegó el pago por el chat · productos de lo que pidió al bot: verificar con la captura' : self::NOTA_SIN_PRODUCTOS,
             'created_at' => now(), 'updated_at' => now(),
         ]);
         PedidoCodigo::asignar($cid, $id);
         return self::orden($id);
+    }
+
+    /** Lo que el bot sabe que el cliente quiere, si el motor está desplegado. */
+    private static function pedidoDelBot(int $cid, string $n): ?array
+    {
+        try {
+            return class_exists(\App\Support\Botica\Bot\Motor::class) ? \App\Support\Botica\Bot\Motor::pedidoDelBot($cid, $n) : null;
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+
+    /**
+     * Completa la orden abierta SIN productos de este celular (la que creó su
+     * voucher) con lo que el cliente dijo después. Devuelve la orden, o null si
+     * no tiene ninguna vacía. Misma forma de líneas que la caja (WaPedidoController::items).
+     *
+     * @param array<int, array{product_id:int, qty:int}> $items
+     */
+    public static function completarOrdenVacia(int $cid, string $numero, array $items, string $por = 'bot'): ?object
+    {
+        $n = self::digitos($numero);
+        $lineas = self::lineas($cid, $items);
+        if (! $lineas) return null;
+        $p = DB::table('wa_pedidos')->where('company_id', $cid)
+            ->whereIn('numero', self::variantes($n))
+            ->whereIn('estado', ['web', 'por_validar'])->whereNull('sale_id')
+            ->where('created_at', '>', now()->subDays(self::DIAS_REABRIR))
+            ->when(Schema::hasColumn('wa_pedidos', 'archivado_at'), fn ($q) => $q->whereNull('archivado_at'))
+            ->orderByDesc('id')->get()
+            ->first(fn ($o) => ! json_decode((string) $o->items, true));
+        if (! $p) return null;
+        $total = round(array_sum(array_column($lineas, 'subtotal')), 2);
+        $nota = trim(str_replace(self::NOTA_SIN_PRODUCTOS, 'WhatsApp · llegó el pago por el chat · productos de lo que dijo después al bot: verificar con la captura', (string) $p->nota));
+        DB::table('wa_pedidos')->where('id', $p->id)->update([
+            'items' => json_encode($lineas, JSON_UNESCAPED_UNICODE), 'total' => $total, 'nota' => $nota ?: null, 'updated_at' => now(),
+        ]);
+        $resumen = implode(', ', array_map(fn ($l) => "{$l['qty']} × {$l['nombre']}", $lineas));
+        Traza::anotar($cid, $n, 'orden', 'productos.cargados', 'Productos de ' . PedidoCodigo::de($p) . " cargados por el {$por}: {$resumen} = S/ " . number_format($total, 2),
+            ['items' => count($lineas), 'por' => $por], (int) $p->id);
+        return self::orden($p->id);
+    }
+
+    /**
+     * Líneas de la orden desde el catálogo (precio de la ficha, nunca del chat).
+     *
+     * @param array<int, array{product_id:int, qty:int}> $items
+     */
+    private static function lineas(int $cid, array $items): array
+    {
+        $out = [];
+        foreach (array_slice($items, 0, 50) as $i) {
+            $pid = (int) ($i['product_id'] ?? 0);
+            $q = (int) ($i['qty'] ?? 0);
+            if (! $pid || $q < 1 || $q > 9999) continue;
+            $prod = DB::table('products')->where('company_id', $cid)->where('id', $pid)->first(['id', 'name', 'price', 'stock']);
+            if (! $prod || (float) $prod->price <= 0) continue;
+            $precio = round((float) $prod->price, 2);
+            $out[] = ['product_id' => (int) $prod->id, 'nombre' => (string) $prod->name, 'qty' => $q,
+                'precio' => $precio, 'subtotal' => round($q * $precio, 2), 'sin_stock' => (float) $prod->stock < $q];
+        }
+        return $out;
     }
 
     /** La captura pasa a ser el voucher de la orden si aún no tenía uno bueno. */
@@ -474,7 +554,7 @@ class PagoWhatsApp
             $codigo = $p ? PedidoCodigo::de($p) : null;
             $monto = $r['lectura']['monto'] ?? null;
 
-            if (self::acuseActivo($cid) && ($txt = self::textoCliente($r['estado'], $codigo, $monto)) !== null) {
+            if (self::acuseActivo($cid) && ($txt = self::textoCliente($r['estado'], $codigo, $monto, ! empty($r['sin_productos']))) !== null) {
                 Cola::encolar($cid, 'bot', self::digitos($numero), $txt, 'pago_wa:' . ($r['pago_id'] ?? md5($txt)), 1);
                 Traza::anotar($cid, $numero, 'bot', 'acuse.encolado', mb_substr($txt, 0, 180), ['estado' => $r['estado']], $p ? (int) $p->id : null);
                 Cola::drenar(5, 0, 0, $cid, 'bot');
@@ -484,7 +564,7 @@ class PagoWhatsApp
                 && ($destino = WhatsApp::destino($cid))) {
                 $cuadra = $monto !== null && $p->total !== null && abs((float) $monto - (float) $p->total) < 0.1;
                 Cola::encolar($cid, 'venta_wa', $destino,
-                    "💳 Llegó el pago de *{$codigo}*" . ($r['estado'] === 'creada' ? ' (orden nueva: faltan los productos)' : '') . "\n"
+                    "💳 Llegó el pago de *{$codigo}*" . ($r['estado'] === 'creada' ? (! empty($r['sin_productos']) ? ' (orden nueva: faltan los productos)' : ' (orden nueva con lo que pidió al bot: verificar)') : '') . "\n"
                     . 'Cliente: +' . $p->numero . ($p->nombre ? " ({$p->nombre})" : '') . "\n"
                     . ($monto !== null ? 'Captura: S/ ' . number_format((float) $monto, 2) . ($r['estado'] === 'creada' ? '' : ($cuadra ? ' ✅ cuadra' : ' ⚠️ no cuadra con S/ ' . number_format((float) $p->total, 2))) : 'Captura sin monto legible') . "\n"
                     . "Confírmalo en Órdenes de venta, o responde *ok {$codigo}*.",
@@ -497,10 +577,17 @@ class PagoWhatsApp
         }
     }
 
-    /** Lo que se le contesta al cliente. Nunca dice «pago confirmado»: eso lo hace una persona. */
-    public static function textoCliente(string $estado, ?string $codigo, $monto): ?string
+    /**
+     * Lo que se le contesta al cliente. Nunca dice «pago confirmado»: eso lo hace una persona.
+     * Con la orden recién creada y SIN productos, se le pide qué quiere: así la orden no
+     * se queda vacía esperando a la caja (el bot la completa con su respuesta).
+     */
+    public static function textoCliente(string $estado, ?string $codigo, $monto, bool $sinProductos = false): ?string
     {
         $soles = $monto !== null ? ' de *S/ ' . number_format((float) $monto, 2) . '*' : '';
+        if ($estado === 'creada' && $sinProductos) {
+            return "¡Gracias, mi king! 🙌 Recibí tu pago{$soles} y lo registré como la orden *{$codigo}*. Para completarla, dime qué perfume quieres y cuántas unidades; con eso un asesor lo valida y te confirma. 🕐";
+        }
         return match ($estado) {
             'unida', 'creada' => "¡Gracias, mi king! 🙌 Recibí tu pago{$soles} para la orden *{$codigo}*. Lo estamos validando y te aviso apenas se confirme. 🕐",
             'duplicada' => $codigo ? "Esa captura ya la tengo registrada en la orden *{$codigo}*, mi king. 👌 Te aviso apenas se confirme." : null,

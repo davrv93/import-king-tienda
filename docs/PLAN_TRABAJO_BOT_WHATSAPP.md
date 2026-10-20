@@ -14,6 +14,8 @@ Los cuatro pedidos del dueño, en orden de importancia:
 
 ## 0. Avance (domingo 18/10, solo en local; nada en producción)
 
+- **20/10 (local, sin desplegar):** el pago que llega sin orden ya no crea una orden vacía. La orden nace con el perfume y la cantidad que el cliente le dijo al bot (`Motor::pedidoDelBot`); si el bot no sabe nada, el acuse le pide qué quiere y el bot completa esa misma orden al contestar (`PagoWhatsApp::completarOrdenVacia`). Motivo: OV01-000060 llegó solo con la captura de S/ 340 y la caja tuvo que adivinar los productos. `pagos_whatsapp_casos.php` 60/60.
+
 | Fase | Estado |
 |---|---|
 | 1 · QR en el sistema | **Hecha en local.** evolution-go propio del sistema (`ik_tienda_evogo`), pantalla Tienda → WhatsApp → Conectar. El canal queda apagado: recibe y no envía. Para producción, `desplegar.sh whatsapp` (sin ejecutar). |

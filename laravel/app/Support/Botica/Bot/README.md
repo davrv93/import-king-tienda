@@ -41,6 +41,13 @@ asesor*, desconocido, pausa (y `silencio`/`adjunto` internas, sin respuesta). `*
 3. El motor corre en `app()->terminating(...)` (Evolution no espera). Audio: acuse, `Transcripcion::deWhatsApp`, y el texto va al motor. Imagen/PDF: si `PagoWhatsApp::activo` el motor NO contesta (lo hace PagoWhatsApp); si no, responde «¡Recibido mi king!…».
 4. Cada respuesta se encola (`Cola::encolar(..., 'bot', ...)`, huella por mensaje de WhatsApp: un reintento de Evolution no duplica) y se drena sin pausa. Al derivar: `Prospectos::tomar` (el bot se calla 2 h) y, si `derivacion.avisar` y `pago_wa.c{id}.avisar`, aviso `bot_deriva` al número destino (en piloto solo sale si ese número está en la lista).
 
+## El voucher que llega sin orden ya no crea una orden vacía
+- El motor corre ANTES que `PagoWhatsApp` en el mismo webhook. Al recibir la captura, `voucher()` cierra el pedido en curso pero lo deja en la sesión como `ultimo_pedido` (id, cantidad, hora).
+- `Motor::pedidoDelBot($cid, $numero)` devuelve lo que el cliente ya dijo (sesión: pedido en curso o `ultimo_pedido` < 24 h; si no, `Memoria.pedido_en_curso` < 48 h). `PagoWhatsApp::crearOrden` lo usa: la orden nace con ese producto, su cantidad y el total del catálogo, y la nota dice «productos de lo que pidió al bot: verificar con la captura».
+- Si el bot no sabe nada, la orden nace vacía y el acuse le pide al cliente qué perfume y cuántas unidades. Cuando responde (perfume → cantidad, §10.3), el motor llama a `PagoWhatsApp::completarOrdenVacia` y contesta «Ya lo registré en tu orden *OV01-…* junto con tu pago» en vez de mandarlo a la web. Traza `bot.orden` + `productos.cargados` (por el bot).
+- La caja sigue validando: el bot nunca confirma el pago, y «Cargar productos» en Órdenes sigue disponible para corregir.
+- Pruebas: `tests/manual/pagos_whatsapp_casos.php` §4b (sesión, `ultimo_pedido`, sin datos + acuse, y de punta a punta con el motor en vivo).
+
 ## Memoria y reconducción
 - `Memoria::cargar` al empezar el turno y `Memoria::registrar` al terminarlo (solo en vivo, jamás rompe la respuesta). En `simular` el motor lee `ctx['memoria']` y no escribe nada.
 - Cliente que vuelve (> 6 h sin escribir, sesión nueva) + «hola»: «¡Hola de nuevo, {nombre} mi king! 👑»; si dejó un pedido a medias (< 24 h, etapa cantidad o web): «Íbamos con el {perfume} ({n} u.)…», y el menú. Sin nombre de perfil no se inventa uno.

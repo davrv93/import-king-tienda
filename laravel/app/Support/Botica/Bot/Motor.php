@@ -453,7 +453,10 @@ final class Motor
     private static function voucher(array &$S): array
     {
         // Mandó la captura con el total ya dado: el pedido en curso terminó (la memoria lo marca cerrado).
+        // Lo pedido se conserva aparte: PagoWhatsApp corre DESPUÉS del bot y con eso
+        // carga los productos de la orden que crea el voucher (antes nacía vacía).
         if (! empty($S['ses']['pedido']['cantidad']) && empty($S['ses']['espera'])) {
+            $S['ses']['ultimo_pedido'] = ['id' => (int) $S['ses']['pedido']['id'], 'cantidad' => (int) $S['ses']['pedido']['cantidad'], 'at' => time()];
             $S['ses']['pedido'] = null;
             $S['pedido_cerrado'] = true;
         }
@@ -594,6 +597,19 @@ final class Motor
                 $S['ses']['espera'] = null;
                 $S['ses']['pedido']['cantidad'] = $q;
                 $S['etapa'] = ['cotizando', "pidió {$q} × {$p->name}"];
+                // Su pago llegó ANTES de decir qué quería (orden creada por el voucher, sin
+                // productos): se completa esa orden, no se le manda a la web a hacer otra.
+                $vacia = $S['sim'] ? null : self::completarOrdenVacia($S, (int) $p->id, $q);
+                if ($vacia) {
+                    $S['extra'][] = $vacia;                         // el código de la orden es un hecho del turno (verificador)
+                    $S['ses']['ultimo_pedido'] = ['id' => (int) $p->id, 'cantidad' => $q, 'at' => time()];
+                    $S['ses']['pedido'] = null;
+                    $S['pedido_cerrado'] = true;
+                    $S['etapa'] = ['pago', "completó {$vacia} con {$q} × {$p->name}"];
+                    return self::r($S, ["Perfecto mi king 👑 {$q} × {$p->name} = " . Texto::soles($total) . '.',
+                        "Ya lo registré en tu orden *{$vacia}* junto con tu pago: un asesor lo valida y te confirma por aquí 🙌"], $i, '§10.3',
+                        ['plantilla' => null, 'vars' => ['PRODUCTO' => 'catalogo', 'PRECIO' => 'catalogo', 'TOTAL' => 'calculado: cantidad × precio del catálogo', 'ORDEN' => 'orden creada por su voucher']]);
+                }
                 return self::r($S, ["Perfecto mi king 👑 {$q} × {$p->name} = " . Texto::soles($total) . '.',
                     "Hazlo desde la web así queda registrado: {$url} (elige {$q} del {$p->name}) 🙌", 'Cuando pagues, mándame la cap por aquí y un asesor te lo confirma.',
                     '¿Quieres agregar otro perfume? Dime el nombre y te paso su foto y precio.'], $i, '§10.3',
@@ -945,6 +961,52 @@ final class Motor
     }
 
     // ═════════════════════════ utilitarios ═════════════════════════
+
+    /**
+     * Lo que el cliente ya le dijo al bot que quiere (perfume + cantidad), para
+     * que el voucher que llega sin orden no cree una orden vacía. Primero la
+     * sesión (el pedido en curso, o el que se cerró con la captura hace menos de
+     * un día); si no, la memoria del cliente. Null si el bot no sabe nada.
+     *
+     * @return array{product_id:int, qty:int, de:string}|null
+     */
+    public static function pedidoDelBot(int $cid, string $numero): ?array
+    {
+        $n = preg_replace('/\D/', '', $numero);
+        try {
+            $ses = (array) Cache::get(self::claveSesion($cid, $n), []);
+            $id = (int) ($ses['pedido']['id'] ?? 0);
+            $q = (int) ($ses['pedido']['cantidad'] ?? 0);
+            if ($id && $q > 0) return ['product_id' => $id, 'qty' => $q, 'de' => 'sesión'];
+            $u = $ses['ultimo_pedido'] ?? null;
+            if (is_array($u) && (int) ($u['id'] ?? 0) && (int) ($u['cantidad'] ?? 0) > 0 && (int) ($u['at'] ?? 0) > time() - 86400) {
+                return ['product_id' => (int) $u['id'], 'qty' => (int) $u['cantidad'], 'de' => 'sesión'];
+            }
+        } catch (\Throwable $e) { /* sin sesión se mira la memoria */ }
+        try {
+            $m = Memoria::cargar($cid, $n)['pedido_en_curso'] ?? null;
+            if (is_array($m) && (int) ($m['id'] ?? 0) && (int) ($m['cantidad'] ?? 0) > 0
+                && strtotime((string) ($m['actualizado_at'] ?? '')) > time() - 2 * 86400) {
+                return ['product_id' => (int) $m['id'], 'qty' => (int) $m['cantidad'], 'de' => 'memoria'];
+            }
+        } catch (\Throwable $e) { /* sin memoria no hay pedido */ }
+        return null;
+    }
+
+    /** Si el cliente tiene una orden abierta SIN productos (la creó su voucher), la completa y devuelve su código. */
+    private static function completarOrdenVacia(array &$S, int $productId, int $qty): ?string
+    {
+        try {
+            $p = PagoWhatsApp::completarOrdenVacia($S['cid'], $S['numero'], [['product_id' => $productId, 'qty' => $qty]], 'bot');
+            if (! $p) return null;
+            $codigo = \App\Support\Botica\PedidoCodigo::de($p);
+            $S['pasos'][] = ['paso' => 'bot.orden', 'resumen' => "Completó {$codigo} (había llegado el pago sin productos)", 'detalle' => ['pedido_id' => (int) $p->id], 'ms' => null];
+            return $codigo;
+        } catch (\Throwable $e) {
+            Log::warning("Bot IK [{$S['cid']}] completar orden vacía: " . $e->getMessage());
+            return null;
+        }
+    }
 
     private static function claveSesion(int $cid, string $numero): string
     {

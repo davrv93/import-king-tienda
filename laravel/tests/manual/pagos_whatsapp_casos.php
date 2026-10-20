@@ -10,6 +10,7 @@
 
 use App\Support\Botica\PagoWhatsApp;
 use App\Support\Botica\PedidoCodigo;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
@@ -92,6 +93,63 @@ try {
     caso('su segunda captura (otro pago) se une a la MISMA orden', $r['estado'] === 'unida' && (int) $r['pedido']->id === (int) $c3->id, $r['estado']);
     caso('sigue habiendo una sola orden', DB::table('wa_pedidos')->where('company_id', $cid)->where('numero', '51900000003')->count() === 1);
 
+    // ── 4b. El voucher llega con lo que el cliente ya le dijo al bot ─────────
+    echo "Pago sin orden, pero el bot ya sabe qué quiere (la orden nace con productos)\n";
+    // Con stock de sobra: el bot no acepta una cantidad mayor que el stock.
+    $prod = DB::table('products')->where('company_id', $cid)->where('price', '>', 0)->where('stock', '>=', 5)->orderBy('id')->first(['id', 'name', 'price']);
+    caso('hay un producto de catálogo para probar', (bool) $prod);
+    $precio = round((float) ($prod->price ?? 0), 2);
+    $sesKey = fn (string $n) => "bot_ik:ses:{$cid}:{$n}";
+    // a) pedido en curso con cantidad en la sesión del bot
+    Cache::put($sesKey('51900000013'), ['visto' => true, 'pedido' => ['id' => (int) $prod->id, 'cantidad' => 3]], now()->addMinutes(5));
+    $r = PagoWhatsApp::registrarArchivo($cid, '51900000013', 'W13', foto('c13'), 'image/jpeg', 'Cliente Trece', pago(true, 3 * $precio, 'C013'));
+    $o = $r['pedido'] ?? null;
+    $it = $o ? json_decode((string) $o->items, true) : [];
+    caso('se crea la orden CON el producto y la cantidad del bot', $r['estado'] === 'creada' && count($it) === 1 && (int) $it[0]['product_id'] === (int) $prod->id && (int) $it[0]['qty'] === 3, json_encode($it));
+    caso('total = cantidad × precio del catálogo', $o && abs((float) $o->total - 3 * $precio) < 0.01, (string) ($o->total ?? ''));
+    caso('no queda marcada «sin productos»', empty($r['sin_productos']) && ! str_contains((string) $o->nota, 'carga los productos'), (string) ($o->nota ?? ''));
+    caso('el acuse es el normal (no pide el perfume)', ! str_contains((string) PagoWhatsApp::textoCliente('creada', $o->codigo, 3 * $precio, false), 'qué perfume'));
+    // b) el pedido se cerró con la captura (Motor::voucher lo guarda en ultimo_pedido)
+    Cache::put($sesKey('51900000014'), ['visto' => true, 'pedido' => null, 'ultimo_pedido' => ['id' => (int) $prod->id, 'cantidad' => 2, 'at' => time()]], now()->addMinutes(5));
+    $r = PagoWhatsApp::registrarArchivo($cid, '51900000014', 'W14', foto('c14'), 'image/jpeg', '', pago(true, 2 * $precio, 'C014'));
+    $it = ! empty($r['pedido']) ? json_decode((string) $r['pedido']->items, true) : [];
+    caso('también con el pedido recién cerrado por la captura', $r['estado'] === 'creada' && count($it) === 1 && (int) $it[0]['qty'] === 2, json_encode($it));
+    // c) el bot no sabe nada: nace vacía, el acuse pide el perfume y el bot la completa después
+    Cache::forget($sesKey('51900000015'));
+    $r = PagoWhatsApp::registrarArchivo($cid, '51900000015', 'W15', foto('c15'), 'image/jpeg', '', pago(true, 100, 'C015'));
+    $o = $r['pedido'] ?? null;
+    caso('sin nada en el bot: orden vacía y marcada «sin productos»', $r['estado'] === 'creada' && ! empty($r['sin_productos']) && $o && $o->items === '[]');
+    $txt = (string) PagoWhatsApp::textoCliente('creada', $o->codigo ?? '', 100, true);
+    caso('el acuse pide qué perfume y cuántas unidades', str_contains($txt, 'qué perfume') && str_contains($txt, 'cuántas unidades') && ! str_contains(mb_strtolower($txt), 'pago confirmado'), $txt);
+    $c = PagoWhatsApp::completarOrdenVacia($cid, '51900000015', [['product_id' => (int) $prod->id, 'qty' => 4]]);
+    $it = $c ? json_decode((string) $c->items, true) : [];
+    caso('completarOrdenVacia llena ESA orden (misma id, 4 unidades, total del catálogo)', $c && (int) $c->id === (int) $o->id && count($it) === 1 && (int) $it[0]['qty'] === 4 && abs((float) $c->total - 4 * $precio) < 0.01, json_encode($it));
+    caso('…y quita el aviso de «carga los productos»', $c && ! str_contains((string) $c->nota, 'carga los productos'), (string) ($c->nota ?? ''));
+    caso('sin orden vacía ya no completa nada', PagoWhatsApp::completarOrdenVacia($cid, '51900000015', [['product_id' => (int) $prod->id, 'qty' => 1]]) === null);
+    caso('sigue habiendo una sola orden del cliente', DB::table('wa_pedidos')->where('company_id', $cid)->where('numero', '51900000015')->count() === 1);
+    // d) de punta a punta con el motor: la captura llegó primero, luego eligió perfume y dijo la cantidad
+    Cache::forget($sesKey('51900000016'));
+    $r = PagoWhatsApp::registrarArchivo($cid, '51900000016', 'W16', foto('c16'), 'image/jpeg', 'Cliente Dieciséis', pago(true, 5 * $precio, 'C016'));
+    $o16 = $r['pedido'] ?? null;
+    Cache::put($sesKey('51900000016'), ['visto' => true, 'pedido' => ['id' => (int) $prod->id], 'espera' => 'cantidad'], now()->addMinutes(5));
+    // El motor en vivo respeta el interruptor del bot: se enciende solo dentro de esta transacción.
+    $botActivo = \App\Support\Botica\Bot\Config::activo($cid);
+    \App\Support\Botica\Bot\Config::encender($cid, true);
+    // …y necesita la URL de la tienda configurada (sin ella deriva al asesor antes de llegar a la cantidad).
+    $cfgAntes = \App\Support\Botica\Bot\Config::de($cid);
+    if ($cfgAntes['negocio']['tienda_url'] === '') \App\Support\Botica\Bot\Config::guardar($cid, ['negocio' => ['tienda_url' => 'https://import-king.org']]);
+    $bot = \App\Support\Botica\Bot\Motor::responder($cid, '51900000016', '5', ['pago_wa_activo' => true, 'ia' => false, 'ahora' => \Carbon\Carbon::parse('2026-10-21 11:00', 'America/Lima')]);
+    $o16b = $o16 ? DB::table('wa_pedidos')->find($o16->id) : null;
+    $it = $o16b ? json_decode((string) $o16b->items, true) : [];
+    caso('el bot completa la orden del voucher con 5 unidades', $o16b && count($it) === 1 && (int) $it[0]['qty'] === 5, json_encode($it));
+    $resp = implode(' | ', array_map(fn ($x) => is_array($x) ? (string) ($x['texto'] ?? '') : (string) $x, $bot['respuestas'] ?? []));
+    caso('…y se lo dice con el código de SU orden, sin mandarlo a la web', $o16b && str_contains($resp, (string) $o16b->codigo) && ! str_contains($resp, 'desde la web'), $resp);
+    caso('…y mantiene «mi king» y nunca «pago confirmado»', str_contains($resp, 'mi king') && ! str_contains(mb_strtolower($resp), 'pago confirmado'), $resp);
+    caso('el pedido queda cerrado en la sesión (ultimo_pedido)', (int) (Cache::get($sesKey('51900000016'))['ultimo_pedido']['cantidad'] ?? 0) === 5 && empty(Cache::get($sesKey('51900000016'))['pedido']));
+    \App\Support\Botica\Bot\Config::encender($cid, $botActivo);
+    \App\Support\Botica\Bot\Config::guardar($cid, ['negocio' => ['tienda_url' => $cfgAntes['negocio']['tienda_url']]]);
+    foreach (['51900000013', '51900000014', '51900000015', '51900000016'] as $n) Cache::forget($sesKey($n));
+
     echo "Fotos que no son pago y lectura caída\n";
     $r = PagoWhatsApp::registrarArchivo($cid, '51900000004', 'W7', foto('perfume'), 'image/jpeg', '', pago(false, null, null));
     caso('foto de un perfume sin orden: no crea nada', $r['estado'] === 'no_es_pago' && ! DB::table('wa_pedidos')->where('company_id', $cid)->where('numero', '51900000004')->exists());
@@ -158,7 +216,7 @@ try {
     DB::rollBack();
     foreach (array_filter($rutas) as $ruta) { try { Storage::disk('s3')->delete($ruta); Storage::disk('local')->delete($ruta); } catch (\Throwable $e) {} }
     // Las rutas de los demás casos también son fijas por huella: se limpian igual.
-    foreach (['a1-recortada', 'b-recomprimida', 'c1', 'c2', 'd', 'd-otra', 'e', 'sin-ia', 'perfume', 'a1'] as $s) {
+    foreach (['a1-recortada', 'b-recomprimida', 'c1', 'c2', 'c13', 'c14', 'c15', 'c16', 'd', 'd-otra', 'e', 'sin-ia', 'perfume', 'a1'] as $s) {
         $r = "vouchers/{$cid}/wa-" . substr(hash('sha256', foto($s)), 0, 24) . '.jpg';
         try { Storage::disk('s3')->delete($r); Storage::disk('local')->delete($r); } catch (\Throwable $e) {}
     }

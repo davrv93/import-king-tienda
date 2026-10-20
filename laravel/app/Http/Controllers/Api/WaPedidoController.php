@@ -205,7 +205,7 @@ class WaPedidoController extends Controller
         $total = round(array_sum(array_column($items, 'subtotal')), 2);
         $nota = (string) $p->nota;
         // La orden de WhatsApp ya no está «sin productos»: se quita ese aviso.
-        $nota = trim(str_replace('WhatsApp · llegó el pago sin orden: carga los productos antes de confirmar', 'WhatsApp · llegó el pago por el chat', $nota));
+        $nota = trim(str_replace(\App\Support\Botica\PagoWhatsApp::NOTA_SIN_PRODUCTOS, 'WhatsApp · llegó el pago por el chat', $nota));
         DB::table('wa_pedidos')->where('id', $p->id)->update([
             'items' => json_encode($items, JSON_UNESCAPED_UNICODE), 'total' => $total, 'nota' => $nota ?: null, 'updated_at' => now(),
         ]);
