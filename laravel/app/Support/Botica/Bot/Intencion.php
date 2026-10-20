@@ -166,6 +166,18 @@ final class Intencion
         $nucleo = array_intersect($pal, ['hola', 'holi', 'buenas', 'buenos', 'buen', 'hey', 'ey', 'hello', 'hi', 'wenas', 'saludos']);
         if ($pal && $nucleo && ! array_diff($pal, $saludoPal)) return $res('saludo', 'saludo');
 
+        // «ok», «ya», «a ver», «ahorita veo», «dame un toque»: asiente o pide un momento después de
+        // algo que el bot dijo. No hay nada que contestar: una respuesta aquí es ruido (20-10: «Aquí
+        // estoy… escribe menú» salió pegado a la lista de perfumes que acababa de pedir).
+        $asiente = ['ok', 'oka', 'okey', 'okay', 'ya', 'vale', 'dale', 'listo', 'bueno', 'entiendo', 'claro', 'perfecto', 'genial', 'bien',
+            'ah', 'aja', 'a', 'ver', 'ahi', 'voy', 'veo', 'miro', 'reviso', 'chequeo', 'espera', 'esperame', 'esperate', 'un', 'momento',
+            'rato', 'ratito', 'toque', 'ahorita', 'dejame', 'dame', 'pe', 'ps', 'mi', 'king', 'bro', 'gracias', 'grax', 'gracia'];
+        $nucleoAsiente = ['ok', 'oka', 'okey', 'okay', 'ya', 'vale', 'dale', 'listo', 'ver', 'voy', 'veo', 'reviso', 'chequeo', 'espera', 'esperame',
+            'esperate', 'momento', 'rato', 'ratito', 'toque', 'ahorita', 'dejame', 'perfecto', 'entiendo', 'claro'];
+        if ($pal && count($pal) <= 5 && array_intersect($pal, $nucleoAsiente) && ! array_diff($pal, $asiente)) {
+            return $res('desconocido', 'asentimiento', 0.7, ['asentimiento' => true]);
+        }
+
         $charla = array_filter($pal, fn ($w) => ! preg_match('/^(?:[jh][aeiou])+[jh]?$|^(xd+|ok|oka|okey|ya|pues|vale|dale|mmm+|mm|ah|aja|eh|bueno|entiendo|claro|listo|si|sii|no|tranqui|tranquilo|genial|bien|jeje|xq|nose|pe|ps)$/u', $w));
         if ($pal && ! $charla) return $res('desconocido', 'charla_ligera', 0.6, ['charla' => true]);
 

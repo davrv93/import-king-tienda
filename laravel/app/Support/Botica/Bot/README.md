@@ -41,6 +41,14 @@ asesor*, desconocido, pausa (y `silencio`/`adjunto` internas, sin respuesta). `*
 3. El motor corre en `app()->terminating(...)` (Evolution no espera). Audio: acuse, `Transcripcion::deWhatsApp`, y el texto va al motor. Imagen/PDF: si `PagoWhatsApp::activo` el motor NO contesta (lo hace PagoWhatsApp); si no, responde «¡Recibido mi king!…».
 4. Cada respuesta se encola (`Cola::encolar(..., 'bot', ...)`, huella por mensaje de WhatsApp: un reintento de Evolution no duplica) y se drena sin pausa. Al derivar: `Prospectos::tomar` (el bot se calla 2 h) y, si `derivacion.avisar` y `pago_wa.c{id}.avisar`, aviso `bot_deriva` al número destino (en piloto solo sale si ese número está en la lista).
 
+## El pase al asesor se ofrece, no se impone (20-10)
+- `derivacion()` ya no deriva de una: contesta la razón + «¿Te paso con un asesor? Responde *sí*…» y deja `ses['oferta_asesor']` (15 min). Traza `bot.oferta_asesor`.
+- Siguiente mensaje (`ofertaAsesor()`, antes de clasificar): «sí/dale/ok/claro» → derivación real (`derivar=true`, toma la conversación, aviso); «no/mejor no» → «Ok mi king, sigo contigo»; cualquier otra cosa («y el maleka?») → se olvida la oferta y se atiende normal.
+- Van DIRECTO (sin preguntar): intención `asesor`, `saldo_reclamo`, `incidencia_envio`, `devolucion` y los errores del motor (`DERIVA_DIRECTO`).
+- Motivo: tras derivar el bot se calla 2 h; un cliente que seguía preguntando se quedaba sin respuesta hasta que llegara una persona.
+- «ok», «ya», «a ver», «ahorita veo» (regla `asentimiento` de `Intencion`): el bot se calla (`silencio`, traza `bot.silencio`) salvo que sea su primer mensaje. Antes salía una reconducción pegada a la lista que acababa de mandar.
+- Las listas de perfumes van sin cantidades (el dueño no quiere mostrar stock en el chat).
+
 ## El voucher que llega sin orden ya no crea una orden vacía
 - El motor corre ANTES que `PagoWhatsApp` en el mismo webhook. Al recibir la captura, `voucher()` cierra el pedido en curso pero lo deja en la sesión como `ultimo_pedido` (id, cantidad, hora).
 - `Motor::pedidoDelBot($cid, $numero)` devuelve lo que el cliente ya dijo (sesión: pedido en curso o `ultimo_pedido` < 24 h; si no, `Memoria.pedido_en_curso` < 48 h). `PagoWhatsApp::crearOrden` lo usa: la orden nace con ese producto, su cantidad y el total del catálogo, y la nota dice «productos de lo que pidió al bot: verificar con la captura».

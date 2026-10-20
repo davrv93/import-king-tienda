@@ -115,6 +115,9 @@ final class Motor
             return self::r($S, [], 'adjunto', 'sin_respuesta', null, false, null, 1.0);
         }
 
+        // ── ¿Contesta a «¿te paso con un asesor?» del turno anterior? ──
+        if ($S['texto'] !== '' && ($of = self::ofertaAsesor($S)) !== null) return $of;
+
         // ── Intención ──────────────────────────────────────────────────
         $esPrimero = empty($S['ses']['visto']);
         $an = Catalogo::analizar($cid, $S['texto']);
@@ -157,6 +160,12 @@ final class Motor
     private static function desconocido(array &$S, array $cls, bool $esPrimero): array
     {
         $cfg = $S['cfg'];
+        // «ok», «ya», «a ver»: asiente o pide un momento. Se calla (contestar pisaba lo que acababa de mandar).
+        // Si es lo primero que escribe, sí se le atiende: no hay nada antes a lo que asentir.
+        if (! empty($cls['extra']['asentimiento']) && ! $esPrimero) {
+            $S['pasos'][] = ['paso' => 'bot.silencio', 'resumen' => 'asentimiento: no hay nada que contestar', 'detalle' => ['regla' => 'asentimiento'], 'ms' => null];
+            return self::r($S, [], 'silencio', null, null, false, null, 0.7);
+        }
         if (! empty($cls['extra']['charla'])) return self::reconducir($S, 'charla');
 
         // ¿El clasificador por embeddings (otro servicio, opcional) entiende lo que las reglas no?
@@ -263,7 +272,7 @@ final class Motor
         $n = (int) ($S['ses']['reconduce_n'] ?? 0);
         if ($n >= 2) {
             $S['pasos'][] = ['paso' => 'bot.reconduce', 'resumen' => 'tercer desvío seguido → asesor', 'detalle' => ['motivo' => $motivo, 'intento' => $n + 1], 'ms' => null];
-            return self::derivacion($S, 'desconocido', 'conversación fuera de tema', '§10.2', 'Mi king, para ayudarte mejor te paso con un asesor que te escribe por aquí 🙌');
+            return self::derivacion($S, 'desconocido', 'conversación fuera de tema', '§10.2', 'Mi king, creo que no te estoy entendiendo bien 🙏');
         }
         [$estado, $paso, $fuente, $hechos] = self::siguientePaso($S);
         $apertura = [
@@ -367,8 +376,8 @@ final class Motor
             case 'descuento_pedido':
                 $desde = (int) $cfg['negocio']['descuento_desde'];
                 return self::derivacion($S, $i, 'pide descuento', '§10.4', $desde > 0
-                    ? 'El descuento aplica en compras grandes (desde ' . Texto::soles($desde) . ') mi king. Déjame pasarle tu consulta al asesor y te aviso 🙌'
-                    : 'Eso lo ve el asesor mi king. Déjame pasarle tu consulta y te aviso 🙌');
+                    ? 'El descuento aplica en compras grandes (desde ' . Texto::soles($desde) . ') mi king; lo exacto lo ve el asesor.'
+                    : 'Los descuentos los ve el asesor mi king.');
             case 'saldo_reclamo':
                 return self::derivacion($S, $i, 'consulta o reclamo de un monto', '§10.4', 'Mi king, los saldos y montos los confirma el asesor para no equivocarme. Ya le paso tu consulta y te escribe por aquí 🙌');
             case 'incidencia_envio':
@@ -378,8 +387,8 @@ final class Motor
             case 'fuera_alcance':
                 $dis = $cls['regla'] === 'disenador_sin_consolidado';
                 return self::derivacion($S, $i, $dis ? 'perfume de diseñador sin consolidado configurado' : 'pide algo que no es perfume', '§10.4', $dis
-                    ? 'Los perfumes de diseñador solo los trabajo por consolidado mi king 👑 Déjame confirmarlo con el asesor y te aviso 🙌'
-                    : 'Mi king, yo solo manejo perfumes árabes 👑 Déjame pasarte con el asesor por si te puede ayudar 🙌');
+                    ? 'Los perfumes de diseñador solo los trabajo por consolidado mi king 👑'
+                    : 'Mi king, yo solo manejo perfumes árabes 👑');
 
             case 'voucher':
                 return self::r($S, ['Mándame la captura del pago por aquí mi king 🙌', 'Si tienes tu código de orden (OV01-…) escríbelo también y lo uno a tu orden 👑'], 'voucher', '§10.5');
@@ -401,7 +410,7 @@ final class Motor
 
             case 'confianza':
                 $link = trim((string) $cfg['negocio']['grupo_link']);
-                if ($link === '') return self::derivacion($S, $i, 'sin link del grupo para mostrar entregas', '§10.2', 'Claro mi king, déjame pasarte con el asesor para que te muestre fotos y videos de entregas reales 🙌');
+                if ($link === '') return self::derivacion($S, $i, 'sin link del grupo para mostrar entregas', '§10.2', 'Claro mi king 🙌 El asesor te puede mostrar fotos y videos de entregas reales.');
                 return self::r($S, ["Claro mi king 🙌 En el grupo ves fotos y videos de las entregas de cada semana: {$link}", 'Y si quieres, el asesor te comparte más entregas reales 👑'], $i, '§10.8', ['plantilla' => null, 'vars' => ['LINK_GRUPO' => 'config:negocio.grupo_link']]);
 
             case 'pago_datos':
@@ -504,7 +513,7 @@ final class Motor
         }
         if ($t('empresa|persona|titular|a nombre')) $l[] = 'El depósito es a persona natural.';
         if ($falta) {
-            $l[] = 'El mínimo exacto para mayorista déjame confirmarlo con el asesor y te aviso mi king 🙌';
+            $l[] = 'El mínimo exacto para mayorista lo confirma el asesor mi king.';
             return self::derivacion($S, 'mayorista_minimo', 'mínimo mayorista sin configurar', '§10.2', implode("\n", $l));
         }
         return self::r($S, [implode("\n", $l)], 'mayorista_minimo', '§10.2');
@@ -806,7 +815,7 @@ final class Motor
             return self::r($S, ["Perfecto mi king, con {$tiene} DNI cubres tus {$u} unidades 🙌 Mándamelos por aquí (foto por ambos lados)."], 'consolidado_dni', '§10.1');
         }
         return self::derivacion($S, 'consolidado_dni', "tiene {$tiene} DNI y necesita {$need}", '§10.4',
-            'Tranqui mi king, déjame ver con el asesor cómo completamos el DNI que falta y te aviso 🙌');
+            'Tranqui mi king, el asesor puede ver cómo completamos el DNI que falta.');
     }
 
     private static function envioInfo(array &$S): array
@@ -876,14 +885,60 @@ final class Motor
         return self::derivacion($S, $intencion, 'falta en la configuración: ' . $que, '§10.2');
     }
 
-    private static function derivacion(array &$S, string $intencion, string $motivo, ?string $regla, ?string $texto = null): array
+    /** Intenciones que van DIRECTO a una persona: lo pidió, o es un reclamo que el bot no debe manejar. */
+    private const DERIVA_DIRECTO = ['asesor', 'saldo_reclamo', 'incidencia_envio', 'devolucion'];
+
+    private const PREGUNTA_ASESOR = '¿Te paso con un asesor? Responde *sí* y te escribe por aquí; si no, sigo contigo 🙌';
+
+    /**
+     * Derivar. Desde el 20-10 el pase al asesor se OFRECE y solo se hace si el cliente acepta: antes el
+     * bot se callaba 2 h al derivar y el cliente que seguía preguntando («y el maleka?», «hola?») se
+     * quedaba sin respuesta. Va directo (como antes) cuando pidió una persona, cuando es un reclamo
+     * (saldo, envío, devolución), cuando el motor falló, o con `$directo` (el cliente ya aceptó).
+     */
+    private static function derivacion(array &$S, string $intencion, string $motivo, ?string $regla, ?string $texto = null, bool $directo = false): array
     {
+        $directo = $directo || in_array($intencion, self::DERIVA_DIRECTO, true) || str_starts_with($motivo, 'error');
+        if (! $directo) {
+            $texto ??= 'Eso lo ve mejor un asesor mi king 🙌';
+            $S['ses']['oferta_asesor'] = ['intencion' => $intencion, 'motivo' => $motivo, 'regla' => $regla, 'hasta' => time() + 900];
+            $S['pasos'][] = ['paso' => 'bot.oferta_asesor', 'resumen' => 'Ofrece el asesor: ' . $motivo, 'detalle' => ['intencion' => $intencion, 'motivo' => $motivo], 'ms' => null];
+            return self::r($S, [$texto . ' ' . self::PREGUNTA_ASESOR], $intencion, $regla, null, false, null, 0.9);
+        }
         $texto ??= 'Déjame confirmarlo con el asesor y te aviso mi king 🙌';
         $S['etapa'] = null;
         $S['ses']['espera'] = null;
         $R = self::r($S, [$texto], $intencion, $regla, null, true, $motivo, 0.9);
         $S['pasos'][] = ['paso' => 'bot.deriva', 'resumen' => $motivo, 'detalle' => ['intencion' => $intencion, 'motivo' => $motivo], 'ms' => null];
         return $R;
+    }
+
+    /**
+     * Qué contestó a «¿te paso con un asesor?» (15 min de vigencia). Sí → se deriva de verdad (toma la
+     * conversación y avisa). No → el bot sigue. Cualquier otra cosa → la oferta se olvida y se atiende normal.
+     */
+    private static function ofertaAsesor(array &$S): ?array
+    {
+        $of = $S['ses']['oferta_asesor'] ?? null;
+        if (! is_array($of)) return null;
+        unset($S['ses']['oferta_asesor']);
+        if ((int) ($of['hasta'] ?? 0) < time()) return null;
+        $n = Texto::norm($S['texto']);
+        $pal = preg_split('/\s+/', trim($n), -1, PREG_SPLIT_NO_EMPTY);
+        if (count($pal) > 6) return null;
+        $acepta = preg_match('/^(si+|sip|see|dale|ok|oka|okey|okay|claro|ya|bueno|va|porfa|por favor|pasame|pasa|pasalo|asesor|yes|obvio|normal|de una)(\s|$)/u', $n)
+            && ! preg_match('/\bno\b/u', $n);
+        $rechaza = preg_match('/^(no|nop|nel|nah|mejor no|no gracias|no hace falta|todavia no|aun no|asi nomas|tranqui|nada)(\s|$)/u', $n);
+        if ($acepta) {
+            $S['pasos'][] = ['paso' => 'bot.oferta_asesor', 'resumen' => 'Aceptó: se pasa con el asesor', 'detalle' => ['motivo' => $of['motivo'] ?? null], 'ms' => null];
+            return self::derivacion($S, (string) ($of['intencion'] ?? 'asesor'), ($of['motivo'] ?? 'asesor') . ' · el cliente aceptó', $of['regla'] ?? '§10.4',
+                'Listo mi king, te paso con el asesor: te escribe por aquí en un momento 🙌', true);
+        }
+        if ($rechaza) {
+            $S['pasos'][] = ['paso' => 'bot.oferta_asesor', 'resumen' => 'No quiso: sigue el bot', 'detalle' => ['motivo' => $of['motivo'] ?? null], 'ms' => null];
+            return self::r($S, ['Ok mi king, sigo contigo 🙌 Pregúntame lo que necesites'], 'asesor', '§10.4', null, false, null, 0.8);
+        }
+        return null;
     }
 
     /** Verificador + «mi king» en cada turno; si algo no pasa, se deriva con el texto de siempre. */
