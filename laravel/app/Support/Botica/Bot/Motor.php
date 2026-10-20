@@ -1132,12 +1132,14 @@ final class Motor
     private static function tienePago(array $S): bool
     {
         if (! empty($S['ses']['ultimo_pedido']) || ! empty($S['pedido_cerrado'])) return true;
+        // Un pedido en curso con su total dado y sin cap todavía: lo que falta es ESE pago, aunque haya pagos viejos.
+        if (! empty($S['ses']['pedido']['cantidad'])) return false;
         if ($S['sim']) return ! empty($S['ctx']['tiene_pago']);
         try {
             if (! \Illuminate\Support\Facades\Schema::hasTable('wa_pedidos')) return false;
             return \Illuminate\Support\Facades\DB::table('wa_pedidos')->where('company_id', $S['cid'])
                 ->whereIn('numero', Memoria::variantes($S['numero']))
-                ->where('created_at', '>', now()->subDays(30))
+                ->where('created_at', '>', now()->subDays(7))
                 ->where(fn ($q) => $q->whereNotNull('yape_ruta')->orWhereIn('estado', ['por_validar', 'pagado', 'por_recoger', 'en_camino', 'entregado']))
                 ->exists();
         } catch (\Throwable $e) {

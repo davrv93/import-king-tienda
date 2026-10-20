@@ -107,7 +107,7 @@ final class Intencion
         // (20-10, captura real: contestaba la plantilla de Shalom). Solo con un pedido o el pago como tema reciente.
         $ctxPedido = ! empty($ses['pedido']['id']) || ! empty($ses['ultimo_pedido']) || in_array($ses['ultima_intencion'] ?? '', ['pago_datos', 'stock_consulta', 'voucher', 'orden_estado'], true);
         if ($ctxPedido && count($pal) <= 8 && ! $t('datos|shalom|agencia|provincia|direccion|olva|cuando (llega|me llega)')
-            && $t('^(ok |ya |dale |listo |ahora |ahorita |enseguida |en un (rato|toque) |un (toque|ratito) y )*(te |se |les? )?(lo |la )?(envio|mando|paso|adjunto|comparto)( (la |el |mi )?(cap|captura|pago|voucher|comprobante|foto|constancia|yape|yapeo|transferencia|deposito))?( (ahora|ahorita|ya|en un (rato|toque)|altoque|al toque|enseguida|mi king|bro|pe|ps|porfa))*$')) {
+            && $t('^(ok |ya |dale |listo |ahora |ahorita |enseguida |en un (rato|toque) |un (toque|ratito) y )*(te |se |les? )?(lo |la )?(envio|mando|paso|adjunto|comparto)( (la |el |mi )?(cap|captura|pago|voucher|comprobante|foto|constancia|yape|yapeo|transferencia|deposito))?( (ahora|ahorita|ya|ya mismo|en un (rato|ratito|toque|momento|minuto|segundo)|en (unos|un par de) minutos|altoque|al toque|enseguida|luego|despues|mas tarde|mi king|bro|pe|ps|porfa))*$')) {
             return $res('pago_datos', 'va_a_pagar', 0.9, ['va_a_pagar' => true]);
         }
 
