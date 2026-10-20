@@ -226,6 +226,61 @@
 .bk-entrada input { flex: 1; min-width: 0; height: 44px; }
 .bk-entrada .btn { min-height: 44px; }
 
+/* ── Guiones del bot (BotGuiones) · prefijo gu- ───────────────────────────── */
+.gu-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.gu-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: var(--radius-sm); background: var(--panel-2); min-width: 0; }
+.gu-item-texto { display: grid; gap: 4px; min-width: 0; font-size: 13px; }
+.gu-item-texto small { font-size: 12px; }
+.gu-item-marcas { display: flex; flex-wrap: wrap; gap: 5px; }
+.gu-item-acciones { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.gu-item-acciones .btn { min-height: 44px; }
+.gu-ayuda { margin: 0; font-size: 12px; }
+
+.gu-editor { display: grid; gap: 12px; min-width: 0; }
+.gu-h { margin: 4px 0 0; font-size: 13.5px; font-weight: 800; display: flex; gap: 8px; align-items: baseline; }
+.gu-h small { font-weight: 600; font-size: 12px; }
+.gu-vacio { margin: 0; font-size: 12.5px; }
+.gu-pasos { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.gu-paso { display: grid; gap: 8px; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: var(--radius-sm); background: var(--panel); min-width: 0; }
+.gu-paso.medio { border-left: 3px solid var(--primary-border); }
+.gu-paso textarea { width: 100%; resize: vertical; font-size: 13px; }
+.gu-paso-cab { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12.5px; }
+.gu-paso-botones { display: flex; gap: 4px; }
+.gu-ico {
+  width: 36px; height: 36px; border: 1.5px solid var(--line); border-radius: var(--radius-xs); background: var(--panel);
+  color: var(--text-2); font: 700 14px/1 var(--font); cursor: pointer; display: inline-grid; place-items: center;
+}
+.gu-ico:hover:not(:disabled) { border-color: var(--primary-border); background: var(--primary-bg); }
+.gu-ico:disabled { opacity: .4; cursor: not-allowed; }
+.gu-ico:focus-visible { outline: none; box-shadow: var(--focus); }
+.gu-ico.peligro { color: var(--danger); }
+.gu-ico.peligro:hover:not(:disabled) { border-color: var(--danger-border); background: var(--danger-bg); }
+.gu-medio { display: grid; grid-template-columns: minmax(140px, 220px) minmax(0, 1fr); gap: 10px 12px; align-items: start; }
+.gu-medio-vista { display: grid; gap: 6px; min-width: 0; }
+.gu-img, .gu-video { display: block; width: 100%; max-height: 260px; object-fit: contain; border-radius: var(--radius-xs); background: var(--panel-2); border: 1px solid var(--line); }
+.gu-medio-fallo { font-size: 12px; color: var(--danger); padding: 8px; border: 1px dashed var(--danger-border); border-radius: var(--radius-xs); background: var(--danger-bg); }
+.gu-medio-cargando { font-size: 12px; padding: 8px; }
+.gu-subir, .gu-cambiar { position: relative; display: grid; place-items: center; cursor: pointer; font: 600 12.5px/1.3 var(--font); color: var(--text-2); text-align: center; }
+.gu-subir { min-height: 110px; padding: 12px; border: 1.5px dashed var(--line-strong); border-radius: var(--radius-sm); background: var(--panel-2); }
+.gu-cambiar { min-height: 36px; padding: 6px 10px; border: 1.5px solid var(--line); border-radius: var(--radius-xs); background: var(--panel); }
+.gu-subir:hover, .gu-cambiar:hover { border-color: var(--primary-border); background: var(--primary-bg); }
+.gu-subir.off, .gu-cambiar.off { opacity: .55; cursor: not-allowed; }
+.gu-subir input, .gu-cambiar input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.gu-subir:focus-within, .gu-cambiar:focus-within { box-shadow: var(--focus); }
+.gu-pie-campo { min-width: 0; }
+.gu-agregar { display: flex; flex-wrap: wrap; gap: 6px; }
+.gu-agregar .btn { min-height: 44px; }
+.gu-pie { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; width: 100%; font-size: 12.5px; }
+.gu-pie-botones { display: flex; gap: 6px; flex-wrap: wrap; }
+.gu-pie .btn { min-height: 44px; }
+.gu-prueba { display: grid; gap: 8px; padding: 12px; border: 1.5px solid var(--primary-border); border-radius: var(--radius); background: var(--panel); }
+.gu-prueba-cab { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; align-items: center; font-size: 13px; }
+.gu-prueba-cab small { grid-column: 1; font-size: 12px; }
+.gu-prueba-cab .btn { grid-column: 2; grid-row: 1 / span 2; }
+.gu-prueba-chat { height: auto; max-height: 420px; }
+.gu-prueba-chat .gu-img, .gu-prueba-chat .gu-video { max-width: 240px; max-height: 200px; }
+.bk-burbuja .gu-img, .bk-burbuja .gu-video { max-width: 240px; max-height: 200px; }
+
 @media (max-width: 1100px) {
   .bk-cuerpo { grid-template-columns: minmax(0, 1fr); }
   .bk-sim { position: static; }
@@ -236,4 +291,11 @@
   .bk-card-marcas { flex-basis: 100%; justify-content: flex-start; padding-left: 18px; }
   .bk-card-titulo small { white-space: normal; }
   .bk-burbuja, .bk-decision { max-width: 96%; }
+  .gu-item { grid-template-columns: minmax(0, 1fr); }
+  .gu-item-acciones { justify-content: flex-start; }
+  .gu-item-acciones .btn { flex: 1; }
+  .gu-medio { grid-template-columns: minmax(0, 1fr); }
+  .gu-pie-botones { width: 100%; }
+  .gu-pie-botones .btn { flex: 1; }
+  .gu-ico { width: 44px; height: 44px; }
 }

@@ -19,6 +19,10 @@
  *   y los campos canónicos tal cual (nombre, tipo_cliente, compras_pagadas, notas, mensajes, lineas_favoritas).
  * También `"nombre"` (perfil de WhatsApp; '' = sin nombre) y `"ahora"` ("2026-10-21 12:00", hora de Lima) por caso, y
  * en `esperado`: `"pasos"` / `"sin_pasos"` (pasos de traza que deben / no deben salir, p. ej. "bot.memoria").
+ *
+ * Guion «evidencia» (Bot\Guion, tabla wa_guiones): un caso con `"guion": "evidencia"` siembra, dentro de la transacción, un
+ * guion activo de 13 pasos (3 textos + 10 fotos con rutas de mentira: al simular no se lee ningún archivo) → la opción 6 del
+ * menú y la intención `evidencia`. Sin esa clave la tabla queda vacía para la empresa: `confianza` como siempre.
  */
 
 use App\Support\Botica\Bot\Config;
@@ -120,6 +124,7 @@ try {
         $R = null; $propias = [];
         $ahoraCaso = isset($c['ahora']) ? Carbon::parse((string) $c['ahora'], 'America/Lima') : ($p === 'pausa' ? $viernes : $miercoles);
         $memoria = isset($c['memoria']) ? sembrarMemoria((array) $c['memoria'], $ahoraCaso, $cid) : null;
+        sembrarGuion($cid, isset($c['guion']) ? (string) $c['guion'] : null);
         foreach ($c['mensajes'] as $msg) {
             $propias[] = (string) $msg['texto'];
             $R = Motor::responder($cid, $numero, (string) $msg['texto'], [
@@ -221,6 +226,21 @@ function sembrarMemoria(array $m, Carbon $ahora, int $cid): array
             : $p;
     }
     return $o;
+}
+/** Siembra (o quita) el guion «evidencia» de la empresa: 3 textos + 10 fotos, activo. Null = sin guion. */
+function sembrarGuion(int $cid, ?string $cual): void
+{
+    if (! \Illuminate\Support\Facades\Schema::hasTable('wa_guiones')) { if ($cual !== null) throw new RuntimeException('falta la tabla wa_guiones'); return; }
+    DB::table('wa_guiones')->where('company_id', $cid)->delete();
+    if ($cual === null) return;
+    $foto = fn (int $k) => ['tipo' => 'foto', 'pie' => "Entrega de prueba {$k} 📦", 'imagen' => ['ruta' => "guiones/{$cid}/evidencia-prueba{$k}.jpg", 'disco' => 'local', 'nombre' => "prueba{$k}", 'mime' => 'image/jpeg']];
+    $pasos = [['tipo' => 'texto', 'texto' => 'Aquí tienes evidencia real de cómo trabajamos mi king 👑']];
+    for ($k = 1; $k <= 5; $k++) $pasos[] = $foto($k);
+    $pasos[] = ['tipo' => 'texto', 'texto' => 'Cada pedido va embalado y rotulado antes de ir a la agencia 📦'];
+    for ($k = 6; $k <= 10; $k++) $pasos[] = $foto($k);
+    $pasos[] = ['tipo' => 'texto', 'texto' => 'Y cuando salga tu pedido te mando foto y video del paquete y la guía 🙌'];
+    DB::table('wa_guiones')->insert(['company_id' => $cid, 'clave' => 'evidencia', 'titulo' => 'Evidencia de entregas', 'etiqueta_menu' => 'Evidencia de entregas',
+        'posicion_menu' => 6, 'activo' => true, 'pasos' => json_encode($pasos, JSON_UNESCAPED_UNICODE), 'created_at' => now(), 'updated_at' => now()]);
 }
 function cifras(string $t): array
 {

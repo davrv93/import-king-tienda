@@ -7,7 +7,7 @@ use App\Support\Botica\PedidoCodigo;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Las 15 herramientas del agente de ventas (ficha: resources/bot/agente.md §3). Dos caras:
+ * Las 16 herramientas del agente de ventas (ficha: resources/bot/agente.md §3). Dos caras:
  *
  *   (a) declaraciones(): lo que se le manda a Gemini como `functionDeclarations` (nombre, descripción corta, parámetros);
  *   (b) ejecutar(): lo que hace cada una en PHP sobre Catalogo, Config, Plantillas, Memoria, PagoWhatsApp/wa_pedidos y la sesión.
@@ -23,7 +23,7 @@ final class Herramientas
 {
     public const NOMBRES = [
         'buscar_perfume', 'ficha_perfume', 'listar_linea', 'catalogo', 'cotizar', 'como_comprar', 'datos_pago', 'envio_info',
-        'estado_orden', 'campanas', 'mayorista', 'ofrecer_asesor', 'pasar_asesor', 'memoria', 'silencio',
+        'estado_orden', 'campanas', 'mayorista', 'ofrecer_asesor', 'pasar_asesor', 'memoria', 'silencio', 'evidencia',
     ];
 
     /** Intención del motor que mejor describe el turno según la herramienta principal usada (para la traza y la etapa). */
@@ -31,7 +31,7 @@ final class Herramientas
         'buscar_perfume' => 'stock_consulta', 'ficha_perfume' => 'stock_consulta', 'listar_linea' => 'stock_consulta', 'catalogo' => 'stock_lista',
         'cotizar' => 'stock_consulta', 'como_comprar' => 'como_funciona', 'datos_pago' => 'pago_datos', 'envio_info' => 'envio_info',
         'estado_orden' => 'orden_estado', 'campanas' => 'preventa_info', 'mayorista' => 'mayorista_minimo', 'ofrecer_asesor' => 'conversacion',
-        'pasar_asesor' => 'asesor', 'memoria' => 'saludo', 'silencio' => 'silencio',
+        'pasar_asesor' => 'asesor', 'memoria' => 'saludo', 'silencio' => 'silencio', 'evidencia' => 'evidencia',
     ];
 
     /** Declaraciones para el *function calling* de Gemini. */
@@ -69,6 +69,7 @@ final class Herramientas
                 'parameters' => $obj(['motivo' => $str('Por qué, en pocas palabras')], ['motivo'])],
             ['name' => 'memoria', 'description' => 'Lo que el bot recuerda del cliente: nombre, perfumes consultados, pedido a medias, compras pagadas, última orden.', 'parameters' => $obj([])],
             ['name' => 'silencio', 'description' => 'No contestar nada: «ok», «ya», «a ver», «gracias» tras un cierre.', 'parameters' => $obj([])],
+            ['name' => 'evidencia', 'description' => 'Fotos y videos de productos y de entregas reales con su descripción (guion que escribe el dueño): el motor los manda tal cual después de tu mensaje. Para «son confiables», «fotos de entregas», «evidencia», «testimonios», «tienes fotitos», menú 6. Si devuelve configurado=false, no hay guion: da el enlace del grupo si lo hay u ofrece el asesor.', 'parameters' => $obj([])],
         ];
     }
 
@@ -351,5 +352,32 @@ final class Herramientas
     private static function hSilencio(array $a, array &$S): array
     {
         return ['accion' => 'silencio', 'hechos' => ['accion' => 'silencio']];
+    }
+
+    // ═════════════════════════ A16: evidencia (guion del dueño) ═════════════════════════
+
+    /**
+     * El guion «evidencia» (Bot\Guion): sus pasos (textos, fotos y videos) van como adjuntos en orden, igual que los manda el
+     * motor, con la misma tanda de MEDIOS_POR_ENVIO y el «responde más». Con un reclamo en la sesión no se manda: se dice.
+     */
+    private static function hEvidencia(array $a, array &$S): array
+    {
+        $g = $S['guion'] ?? null;
+        $link = trim((string) ($S['cfg']['negocio']['grupo_link'] ?? ''));
+        if (! $g) {
+            return ['hechos' => ['configurado' => false, 'grupo_link' => $link !== '' ? $link : null,
+                'que_hacer' => $link !== '' ? 'manda el enlace del grupo: ahí se ven fotos y videos de entregas' : 'ofrece el asesor, que muestra entregas reales']];
+        }
+        if (! empty($S['ses']['reclamo'])) return ['accion' => 'pasar_asesor', 'motivo' => 'desconfianza tras un reclamo', 'hechos' => ['configurado' => true, 'reclamo_previo' => true, 'accion' => 'pasar_asesor']];
+        $m = Guion::envio($g, 0);
+        foreach ($m['respuestas'] as $r) $S['extra'][] = is_array($r) ? (string) ($r['texto'] ?? '') : (string) $r;
+        if ($m['siguiente'] !== null) { $S['ses']['espera'] = 'evidencia_mas'; $S['ses']['guion_desde'] = $m['siguiente']; }
+        $S['etapa'] = ['interesado', 'pidió evidencia de entregas'];
+        $S['pasos'][] = ['paso' => 'bot.guion', 'resumen' => "Guion «{$g['clave']}» (agente): pasos 1–{$m['hasta']} de {$m['total']} ({$m['medios']} fotos/videos)" . ($m['siguiente'] !== null ? ', quedan más' : ', completo'),
+            'detalle' => ['guion' => $g['clave'], 'hasta' => $m['hasta'], 'total' => $m['total'], 'medios' => $m['medios'], 'por' => 'agente'], 'ms' => null];
+        $r = Guion::resumen($g);
+        return ['hechos' => ['configurado' => true, 'pasos' => $r['pasos'], 'fotos' => $r['fotos'], 'videos' => $r['videos'],
+            'guion_enviado' => 'el motor manda el guion completo (textos, fotos y videos, con su apertura y su cierre) después de tu mensaje: tú solo una línea corta con «mi king», o ninguna; no describas las fotos ni repitas el cierre'],
+            'adjuntos' => $m['respuestas']];
     }
 }

@@ -10,11 +10,15 @@
 //     nadie, no encola y no deja trazas ni conversaciones (garantía del motor,
 //     que recibe simular=true); aquí solo se pinta lo que devuelve.
 //
-// API: GET/PUT /botica/whatsapp/bot · POST /botica/whatsapp/bot/simular
+//   · Los guiones (BotGuiones.jsx): conversaciones armadas por el dueño con
+//     texto, fotos y videos; «Evidencia» es la opción 6 del menú del bot.
+//
+// API: GET/PUT /botica/whatsapp/bot · POST /botica/whatsapp/bot/simular · /botica/whatsapp/bot/guiones…
 // ═══════════════════════════════════════════════════════════════════════════
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { apiFetch, asArray, Badge, Button, Field } from '../core/shared.jsx';
+import BotGuiones, { MedioVista } from './BotGuiones.jsx';
 
 /** Interruptor del sistema (mismo patrón que Ajustes de WhatsApp). */
 export function Interruptor({ on, onChange, titulo, children, disabled }) {
@@ -231,6 +235,7 @@ export default function BotKingTab({ aviso, dialog }) {
               onCambio={(k, v) => setBorrador((b) => ({ ...b, [s.id]: { ...b[s.id], [k]: v } }))}
               onGuardar={() => guardar(s)} />
           ))}
+          <BotGuiones aviso={aviso} dialog={dialog} Interruptor={Interruptor} abierta={!!abiertas.guiones} onToggle={() => setAbiertas((a) => ({ ...a, guiones: !a.guiones }))} />
         </div>
         <Simulador aviso={aviso} />
       </div>
@@ -404,6 +409,7 @@ function Simulador({ aviso }) {
         {mensajes.map((m) => (
           <div key={m.id} className={`bk-fila ${m.rol}`}>
             <div className={`bk-burbuja ${m.rol}${m.stub ? ' stub' : ''}`}>
+              {m.interactivo?.medio?.ruta && <MedioVista clave={m.interactivo.medio.guion || 'evidencia'} imagen={m.interactivo.medio} tipo={m.interactivo.medio.tipo} />}
               <span className="bk-texto">{m.texto}</span>
               {m.interactivo && <Filas interactivo={m.interactivo} onElige={enviar} deshabilitado={enviando} />}
             </div>

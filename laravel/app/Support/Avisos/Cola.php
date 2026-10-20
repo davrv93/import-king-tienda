@@ -232,6 +232,17 @@ class Cola
                     $nota = 'Foto no enviada, salió como texto: ' . $error;
                     [$ok, $error] = WhatsApp::enviar((int) $f->company_id, $f->numero, $f->texto);
                 }
+            } elseif (is_array($inter) && ! empty($inter['medio']['ruta'])) {
+                // Foto o video de un guion del bot (Bot\Guion), con su pie. Si el archivo no sale y hay pie, sale el pie
+                // como texto; sin pie, queda como fallo y se reintenta (el almacén pudo no responder).
+                $pie = trim((string) ($inter['medio']['pie'] ?? ''));
+                [$ok, $error] = \App\Support\Botica\Bot\Guion::enviarMedio((int) $f->company_id, $f->numero, $inter['medio'], $pie);
+                if (! $ok && $pie !== '') {
+                    $nota = 'Archivo del guion no enviado, salió el pie como texto: ' . $error;
+                    [$ok, $error] = WhatsApp::enviar((int) $f->company_id, $f->numero, $pie);
+                } elseif (! $ok) {
+                    $error = 'Archivo del guion no enviado: ' . $error;
+                }
             } elseif (is_array($inter)) {
                 // Botones primero; si el servidor los rechaza, el mismo menú
                 // sale numerado en texto — responder «2» funciona igual.

@@ -17,7 +17,7 @@ final class Intencion
         'saludo', 'menu', 'stock_lista', 'stock_consulta', 'precio_consulta', 'mayorista_minimo', 'como_funciona', 'confianza',
         'preventa_info', 'preventa_unirse', 'consolidado_info', 'consolidado_pedido', 'consolidado_dni', 'remate_info', 'envio_info',
         'envio_datos', 'orden_estado', 'consejo_revender', 'pago_datos', 'gracias', 'descuento_pedido', 'saldo_reclamo',
-        'incidencia_envio', 'devolucion', 'fuera_alcance', 'asesor', 'voucher', 'desconocido',
+        'incidencia_envio', 'devolucion', 'fuera_alcance', 'asesor', 'voucher', 'evidencia', 'desconocido',
     ];
 
     /** Siempre derivan a un asesor (modelo §10.4). */
@@ -35,9 +35,9 @@ final class Intencion
         'voucher' => 'voucher', 'orden' => 'orden_estado', 'envio' => 'envio_info', 'tips' => 'consejo_revender',
         'asesor' => 'asesor', 'menu' => 'menu',
     ];
-    // Mismo orden que Plantillas::OPCIONES_MENU. Preventa, consolidado, remates y «tips para revender» salieron del menú (siguen
+    // El número tecleado se lee de Plantillas::opcionesMenu($guion): las cinco fijas más el guion «evidencia» (opción 6 por
+    // defecto) cuando está activo. Preventa, consolidado, remates y «tips para revender» salieron del menú (siguen
     // entendiéndose si el cliente las escribe, y el id de una fila vieja de un chat anterior aún funciona).
-    private const MENU_NUMEROS = ['stock', 'voucher', 'orden', 'envio', 'asesor'];
 
     private const NO_PERFUME = 'celulares|iphone|samsung|laptop|computadora|zapatill|zapato|ropa|polos|polera|camisa|pantalon|reloj|televisor|television|maquillaje|labial|cremas|shampoo|jabon|comida|motocicleta|carro|autos|licor|cigarro|medicina|pastilla|medicamento|bolso|cartera|joyas|collar|anillo|lentes|gafas|tablet|consola|playstation|audifonos';
 
@@ -46,10 +46,13 @@ final class Intencion
     /**
      * @param array $ses  sesión de la conversación (modalidad, espera, ultimo_menu, unidades…)
      * @param array $an   Catalogo::analizar() del texto
+     * @param array $opc  `guion_evidencia`: el guion «evidencia» activo (Bot\Guion) o null. Con él, «6», `ik:evidencia`,
+     *                    las preguntas de confianza y el «más» tras una tanda son la intención `evidencia`; sin él, `confianza` como siempre.
      * @return array{intencion:string, confianza:float, como:string, regla:string, extra:array}
      */
-    public static function clasificar(string $texto, array $ses, array $cfg, array $an): array
+    public static function clasificar(string $texto, array $ses, array $cfg, array $an, array $opc = []): array
     {
+        $guion = is_array($opc['guion_evidencia'] ?? null) ? $opc['guion_evidencia'] : null;
         $n = preg_replace('/(.)\1{2,}/u', '$1', Texto::norm($texto));   // «holaaa» → «hola»
         $t = fn (string $re) => Texto::tiene($n, $re);
         $res = fn (string $i, string $regla, float $c = 0.95, array $extra = []) => ['intencion' => $i, 'confianza' => $c, 'como' => 'regla', 'regla' => $regla, 'extra' => $extra];
@@ -94,8 +97,23 @@ final class Intencion
                 return $res('stock_consulta', 'retomar_si', 0.9, ['retomar' => true]);
             }
         }
-        if (preg_match('/^ik:([a-z]+)$/', $n, $m) && isset(self::MENU[$m[1]])) return $res(self::MENU[$m[1]], 'menu_id', 1.0);
-        if (! empty($ses['ultimo_menu']) && ($espera === null || $espera === 'retomar') && ($ses['menu_hasta'] ?? PHP_INT_MAX) >= time() && preg_match('/^[1-9]$/', $n)) return $res(self::MENU[self::MENU_NUMEROS[(int) $n - 1]], 'menu_numero', 1.0);
+        // Guion «evidencia» (20-10): tras una tanda de fotos, «más» (o «sí», «dale», «otra») pide la siguiente.
+        if ($espera === 'evidencia_mas' && $guion && $t('^(mas|si|sii|sip|dale|ok|oka|okey|ya|claro|otra|otras|sigue|siguiente|continua|continuar|a ver mas|ver mas|quiero ver mas|mas fotos|mas fotitos|mas videos|muestrame mas|mandame mas|pasame mas|manda mas|pasa mas)( (mi king|porfa|por favor|pe|ps|bro|pues|fotos|fotitos|videos|nomas|si))*$')) {
+            return $res('evidencia', 'evidencia_mas', 1.0, ['mas' => true]);
+        }
+        if (preg_match('/^ik:([a-z]+)$/', $n, $m)) {
+            if ($m[1] === 'evidencia') return $res($guion ? 'evidencia' : 'confianza', 'menu_id', 1.0);
+            if (isset(self::MENU[$m[1]])) return $res(self::MENU[$m[1]], 'menu_id', 1.0);
+        }
+        if (! empty($ses['ultimo_menu']) && in_array($espera, [null, 'retomar', 'evidencia_mas'], true) && ($ses['menu_hasta'] ?? PHP_INT_MAX) >= time() && preg_match('/^[1-9]$/', $n)) {
+            $ops = Plantillas::opcionesMenu($guion);
+            $k = (int) $n - 1;
+            if (isset($ops[$k])) {
+                $id = substr((string) $ops[$k]['id'], 3);
+                if ($id === 'evidencia') return $res('evidencia', 'menu_numero', 1.0);
+                if (isset(self::MENU[$id])) return $res(self::MENU[$id], 'menu_numero', 1.0);
+            }
+        }
         if (preg_match('/^(0|menu|inicio|opciones|ayuda|volver|principal)$/', $n)) return $res('menu', 'menu_palabra', 1.0);
 
         // ── 2. respuestas a lo último que preguntó el bot ───────────────
@@ -191,7 +209,13 @@ final class Intencion
 
         // ── 8. el resto de la información ───────────────────────────────
         if ($t('cuanto (le )?(gano|ganar|puedo ganar|me recomiendas ganar|le gano)|margen|a cuanto (lo |los )?(vendo|vender|revendo)|a como (lo |los )?(vendo|vender)|revender|reventa|como vender|donde (los |lo )?(publico|vendo|ofrezco)|tiktok|\blives?\b|consejo|tips|me recomiendas|recien empiezo|emprend')) return $res('consejo_revender', 'consejo');
-        if ($t('evidencia|entregaste|pruebas? de|fotos? de (entregas|pedidos|clientes)|videos? de (entregas|pedidos)|confiable|desconfi|miedo|estafa|estafador|fraude|referencias|testimonio|es seguro|son originales|es original|originales\?|garantia|me da (miedo|desconfianza)')) return $res('confianza', 'confianza');
+        // Confianza: con el guion «evidencia» activo el bot manda sus fotos y videos (intención `evidencia`); sin él, el grupo o el asesor.
+        // 20-10 (pedido del dueño): «fotos de entregas», «evidencia», «son confiables», «tienes fotitos», «pruebas de envíos», «testimonios».
+        $fotitos = ! $hayItems && $t('\bfotitos?\b|(fotos?|videos?|evidencias?|pruebas?|testimonios?) de (las |los |tus |sus )?(entregas?|envios?|pedidos?|clientes?|despachos?)|son confiables|entregas reales')
+            && ! $t('caja|etiqueta|frasco|perfume|mi (pedido|orden|envio|paquete)|\bguia\b');
+        if ($fotitos || $t('evidencia|entregaste|pruebas? de|fotos? de (entregas|pedidos|clientes)|videos? de (entregas|pedidos)|confiable|desconfi|miedo|estafa|estafador|fraude|referencias|testimonio|es seguro|son originales|es original|originales\?|garantia|me da (miedo|desconfianza)')) {
+            return $res($guion ? 'evidencia' : 'confianza', 'confianza');
+        }
         if ($t('mayorista|por mayor|compra minima|minimo de compra|cantidad minima|a partir de cuant|desde cuantas|cuantas unidades (minimo|como minimo)|pedido minimo')) return $res('mayorista_minimo', 'mayorista');
         if ($t('yape|yapeo|plin\b|plineo|numero de cuenta|\bcuenta\b|cci|interbancaria|donde (deposito|pago|transfiero|te pago)|a que cuenta|datos de pago|como (pago|deposito)|a nombre de|\bdeposit|transferencia|banco|bcp')) return $res('pago_datos', 'pago');
         if ($t('envio|envios|enviar|enviarme|enviaran|shalom|olva|agencia|provincia|recojo|recoger|recojer|delivery|despacho|cuanto (demora|tarda)|cuando llega|a donde envian')) return $res('envio_info', 'envio');

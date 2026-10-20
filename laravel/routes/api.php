@@ -1822,6 +1822,16 @@ Route::middleware(['oauth', 'tenant'])->group(function () {
         Route::get('/bot',                                   'Api\WhatsAppVentasController@bot');
         Route::put('/bot',                                   'Api\WhatsAppVentasController@botGuardar');
         Route::post('/bot/simular',                          'Api\WhatsAppVentasController@botSimular');
+        // Guiones del bot (Bot\Guion): conversaciones armadas por el dueño con texto, fotos y videos. «evidencia» = opción 6 del menú.
+        // Nada envía: «probar» devuelve lo que saldría. Despliegue: el controlador WhatsAppGuionesController va en el mismo lote.
+        Route::get('/bot/guiones',                           'Api\WhatsAppGuionesController@lista');
+        Route::get('/bot/guiones/{clave}',                   'Api\WhatsAppGuionesController@ver')->where('clave', '[a-z][a-z0-9_]+');
+        Route::put('/bot/guiones/{clave}',                   'Api\WhatsAppGuionesController@guardar')->where('clave', '[a-z][a-z0-9_]+');
+        Route::put('/bot/guiones/{clave}/activo',            'Api\WhatsAppGuionesController@activar')->where('clave', '[a-z][a-z0-9_]+');
+        Route::post('/bot/guiones/{clave}/fotos',            'Api\WhatsAppGuionesController@subir')->where('clave', '[a-z][a-z0-9_]+');
+        Route::delete('/bot/guiones/{clave}/fotos',          'Api\WhatsAppGuionesController@borrar')->where('clave', '[a-z][a-z0-9_]+');
+        Route::get('/bot/guiones/{clave}/fotos/{archivo}',   'Api\WhatsAppGuionesController@archivo')->where('clave', '[a-z][a-z0-9_]+')->where('archivo', '[A-Za-z0-9_.\-]+');
+        Route::post('/bot/guiones/{clave}/probar',           'Api\WhatsAppGuionesController@probar')->where('clave', '[a-z][a-z0-9_]+');
     });
     Route::delete('/botica/wa-pedidos/{id}',        'Api\WaPedidoController@eliminar')->middleware('puede:wa:validar');
     Route::post('/botica/wa-pedidos/{id}/anular',   'Api\WaPedidoController@anular')->middleware('puede:wa:rechazar');

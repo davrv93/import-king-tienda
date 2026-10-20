@@ -51,6 +51,8 @@ final class Motor
         ];
         try {
             $S['cfg'] = Config::de($cid);
+            // Guion «evidencia» (Bot\Guion): si está activo y con pasos, aparece en el menú (opción 6) y atiende la confianza.
+            try { $S['guion'] = Guion::activo($cid, Guion::EVIDENCIA); } catch (\Throwable $e) { $S['guion'] = null; }
             $S['ses'] = $sim ? (array) ($ctx['sesion'] ?? []) : (array) Cache::get(self::claveSesion($cid, $numero), []);
             $S['pedido_antes'] = (int) ($S['ses']['pedido']['id'] ?? 0);
             $S['mem'] = Memoria::vacia();
@@ -124,7 +126,7 @@ final class Motor
         $esPrimero = empty($S['ses']['visto']);
         $an = Catalogo::analizar($cid, $S['texto']);
         $S['an'] = $an;
-        $cls = Intencion::clasificar($S['texto'], $S['ses'], $cfg, $an);
+        $cls = Intencion::clasificar($S['texto'], $S['ses'], $cfg, $an, ['guion_evidencia' => $S['guion'] ?? null]);
         $S['pide_datos_envio'] = $cls['regla'] === 'pide_datos_envio';
         $S['pasos'][] = ['paso' => 'bot.intencion', 'resumen' => $cls['intencion'] . ' (' . $cls['como'] . ', ' . number_format($cls['confianza'], 2) . ')',
             'detalle' => ['intencion' => $cls['intencion'], 'confianza' => $cls['confianza'], 'como' => $cls['como'], 'regla_interna' => $cls['regla'],
@@ -157,6 +159,8 @@ final class Motor
 
         // Los desvíos se cuentan «seguidos»: cualquier respuesta que no reconduce reinicia la cuenta.
         if (empty($S['reconducido'])) $S['ses']['reconduce_n'] = 0;
+        // La tanda de evidencia pendiente («responde más») se olvida en cuanto el cliente habla de otra cosa.
+        if ($R['intencion'] !== 'evidencia' && ($S['ses']['espera'] ?? null) === 'evidencia_mas') { $S['ses']['espera'] = null; unset($S['ses']['guion_desde']); }
         $S['ses']['visto'] = true;
         $S['ses']['ultima_intencion'] = $R['intencion'];
         // El menú sigue armado (menu_hasta) aunque se hayan dado otras respuestas: el cliente ve el menú
@@ -279,7 +283,7 @@ final class Motor
     private static function esEstructural(array $cls, array $S): bool
     {
         $regla = (string) ($cls['regla'] ?? '');
-        if (in_array($regla, ['menu_id', 'menu_numero', 'menu_palabra', 'espera_separar', 'datos_envio_recibidos', 'web_no_deja_subir', 'asentimiento', 'charla_ligera'], true)) return true;
+        if (in_array($regla, ['menu_id', 'menu_numero', 'menu_palabra', 'espera_separar', 'datos_envio_recibidos', 'web_no_deja_subir', 'asentimiento', 'charla_ligera', 'evidencia_mas'], true)) return true;
         if ($regla === 'orden_o_pago_declarado' && ! empty($cls['extra']['codigo'])) return true;
         $n = Texto::norm($S['texto']);
         if (in_array($regla, ['cantidad_pedido', 'eleccion_lista', 'retomar_si', 'retomar_no', 'retomar_cuantas'], true) && preg_match('/^\d{1,4}$/', $n)) return true;
@@ -365,7 +369,7 @@ final class Motor
             $S['ses']['espera'] = 'retomar';
         }
         self::usoMemoria($S, $ped ? 'Cliente que vuelve con un pedido a medias: lo retoma' : 'Cliente que vuelve: saludo por su nombre', $hechos);
-        $m = Plantillas::menu($S['cfg'], $S['nombre'] !== '' ? $S['nombre'] : (string) ($S['mem']['nombre'] ?? ''), true);
+        $m = Plantillas::menu($S['cfg'], $S['nombre'] !== '' ? $S['nombre'] : (string) ($S['mem']['nombre'] ?? ''), true, $S['guion'] ?? null);
         $S['ses']['ultimo_menu'] = true;
         $S['ses']['menu_hasta'] = time() + 1200;
         return self::r($S, [$texto, $m], 'saludo', '§10.8', ['plantilla' => 'menú', 'vars' => ['NOMBRE' => 'perfil de WhatsApp', 'PEDIDO_EN_CURSO' => 'memoria del cliente']]);
@@ -523,11 +527,15 @@ final class Motor
             case 'mayorista_minimo':
                 return self::mayorista($S);
 
+            case 'evidencia':
             case 'confianza':
                 // Con un reclamo previo en la sesión, «¿cómo sé que no es estafa?» no es curiosidad: va directo a una persona (20-10, hallazgo 15).
                 if (! empty($S['ses']['reclamo'])) {
-                    return self::derivacion($S, $i, 'desconfianza tras un reclamo', '§10.4', 'Entiendo mi king 🙏 Un asesor te escribe por aquí y te muestra entregas reales.', true);
+                    return self::derivacion($S, 'confianza', 'desconfianza tras un reclamo', '§10.4', 'Entiendo mi king 🙏 Un asesor te escribe por aquí y te muestra entregas reales.', true);
                 }
+                // Con el guion «evidencia» activo (lo escribe el dueño: fotos y videos de entregas), el bot lo manda tal cual.
+                if (! empty($S['guion'])) return self::evidencia($S, $x);
+                $i = 'confianza';
                 $link = trim((string) $cfg['negocio']['grupo_link']);
                 if ($link === '') return self::derivacion($S, $i, 'sin link del grupo para mostrar entregas', '§10.2', 'Claro mi king 🙌 El asesor te puede mostrar fotos y videos de entregas reales.');
                 return self::r($S, ["Claro mi king 🙌 En el grupo ves fotos y videos de las entregas de cada semana: {$link}", 'Y si quieres, el asesor te comparte más entregas reales 👑'], $i, '§10.8', ['plantilla' => null, 'vars' => ['LINK_GRUPO' => 'config:negocio.grupo_link']]);
@@ -579,9 +587,34 @@ final class Motor
         return self::derivacion($S, 'desconocido', 'intención sin respuesta: ' . $i, '§10.2');
     }
 
+    /**
+     * Guion «evidencia» (Bot\Guion, 20-10): los pasos que armó el dueño, en orden; los textos como mensajes y las fotos y
+     * videos por la cola (`interactivo.medio`). Hasta MEDIOS_POR_ENVIO fotos/videos por tanda: con más, «¿Quieres ver más?
+     * Responde *más*» y `espera = evidencia_mas` manda la siguiente. Lo que escribió el dueño es un hecho del turno
+     * ($S['extra']): sus cifras pasan el Verificador. Cierra volviendo a la venta.
+     */
+    private static function evidencia(array &$S, array $x): array
+    {
+        $g = $S['guion'];
+        $desde = ! empty($x['mas']) ? (int) ($S['ses']['guion_desde'] ?? 0) : 0;
+        $m = Guion::envio($g, $desde);
+        foreach ($m['respuestas'] as $r) $S['extra'][] = is_array($r) ? (string) ($r['texto'] ?? '') : (string) $r;
+        if ($m['siguiente'] !== null) {
+            $S['ses']['espera'] = 'evidencia_mas';
+            $S['ses']['guion_desde'] = $m['siguiente'];
+        } else {
+            if (($S['ses']['espera'] ?? null) === 'evidencia_mas') $S['ses']['espera'] = null;
+            unset($S['ses']['guion_desde']);
+        }
+        $S['etapa'] = ['interesado', 'pidió evidencia de entregas'];
+        $S['pasos'][] = ['paso' => 'bot.guion', 'resumen' => "Guion «{$g['clave']}»: pasos " . ($desde + 1) . "–{$m['hasta']} de {$m['total']} ({$m['medios']} fotos/videos)" . ($m['siguiente'] !== null ? ', quedan más (responde «más»)' : ', completo'),
+            'detalle' => ['guion' => $g['clave'], 'desde' => $desde + 1, 'hasta' => $m['hasta'], 'total' => $m['total'], 'medios' => $m['medios'], 'siguiente' => $m['siguiente'] !== null ? $m['siguiente'] + 1 : null, 'mas' => ! empty($x['mas'])], 'ms' => null];
+        return self::r($S, $m['respuestas'], 'evidencia', 'guion', ['plantilla' => 'guion:' . $g['clave'], 'vars' => ['PASOS' => 'guion escrito por el dueño (wa_guiones)']]);
+    }
+
     private static function menuR(array &$S): array
     {
-        $m = Plantillas::menu($S['cfg'], $S['nombre']);
+        $m = Plantillas::menu($S['cfg'], $S['nombre'], false, $S['guion'] ?? null);
         $S['ses']['ultimo_menu'] = true;
         $S['ses']['menu_hasta'] = time() + 1200;
         return self::r($S, [$m], 'menu', '§10.8', ['plantilla' => 'menú', 'vars' => ['NOMBRE' => 'perfil de WhatsApp']]);

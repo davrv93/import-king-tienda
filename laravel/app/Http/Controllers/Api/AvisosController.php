@@ -1212,7 +1212,8 @@ class AvisosController extends Controller
                                 Cola::encolar($companyId, 'bot', $numero, $texto,
                                     'bot:' . $numero . ':' . $bot['sello'] . ':' . $i, 1, $inter);
                             }
-                            Cola::drenar(10, 0, 0, $companyId, 'bot');
+                            // 20: un guion de evidencia puede traer hasta 15 pasos más apertura y cierre en un solo turno.
+                            Cola::drenar(20, 0, 0, $companyId, 'bot');
                         }
 
                         // Con el acuse ya entregado, se valida el pedido: venta,
@@ -1383,7 +1384,7 @@ class AvisosController extends Controller
                 if (is_array($m)) { $inter = $m['interactivo'] ?? null; $m = (string) ($m['texto'] ?? ''); }
                 Cola::encolar($companyId, 'bot', $numero, $m, 'bot:' . $numero . ':' . $sello . ':' . $i, 1, $inter);
             }
-            if ($r['respuestas']) Cola::drenar(10, 0, 0, $companyId, 'bot');
+            if ($r['respuestas']) Cola::drenar(20, 0, 0, $companyId, 'bot');   // 20: un guion con fotos y videos puede pasar de 10 mensajes
             // Aviso al asesor cuando el bot deriva (lo encola el motor si la derivación avisa).
             Cola::drenar(5, 0, 0, $companyId, 'bot_deriva');
         } catch (\Throwable $e) {

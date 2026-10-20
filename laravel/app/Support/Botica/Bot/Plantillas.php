@@ -22,9 +22,25 @@ final class Plantillas
         ['id' => 'ik:asesor',      'titulo' => 'Hablar con un asesor'],
     ];
 
-    /** Menú de bienvenida: lista interactiva con respaldo numerado en texto. */
-    public static function menu(array $cfg, string $nombre = '', bool $vuelve = false): array
+    /**
+     * Las opciones del menú tal como se muestran: las fijas más el guion «evidencia» (Bot\Guion) en su posición, solo si
+     * está activo y tiene pasos. Intencion usa esta misma lista para entender el número tecleado: una sola fuente.
+     */
+    public static function opcionesMenu(?array $guion = null): array
     {
+        $ops = self::OPCIONES_MENU;
+        if ($guion && ! empty($guion['activo']) && ! empty($guion['pasos'])) {
+            $pos = max(1, min(count($ops) + 1, (int) ($guion['posicion_menu'] ?: count($ops) + 1)));
+            $titulo = trim((string) ($guion['etiqueta_menu'] ?? '')) ?: (string) ($guion['titulo'] ?? 'Evidencia');
+            array_splice($ops, $pos - 1, 0, [['id' => 'ik:' . $guion['clave'], 'titulo' => mb_substr($titulo, 0, 24)]]);
+        }
+        return $ops;
+    }
+
+    /** Menú de bienvenida: lista interactiva con respaldo numerado en texto. `$guion` = el guion «evidencia» activo, si hay. */
+    public static function menu(array $cfg, string $nombre = '', bool $vuelve = false, ?array $guion = null): array
+    {
+        $opciones = self::opcionesMenu($guion);
         $negocio = trim((string) ($cfg['negocio']['nombre'] ?? '')) ?: 'Imports King';
         $nombre = trim(preg_replace('/[^\p{L}\s]/u', '', $nombre));
         $nombre = $nombre !== '' ? ' ' . mb_convert_case(mb_strtolower(explode(' ', $nombre)[0]), MB_CASE_TITLE) : '';
@@ -32,7 +48,7 @@ final class Plantillas
             ? "Este es el menú de {$negocio}, fragancias que hablan por ti. ¿Qué necesitas?"      // el saludo «de nuevo» ya lo dio el bot
             : "¡Hola{$nombre}, mi king! 👑 Bienvenido a {$negocio}, fragancias que hablan por ti. ¿Qué necesitas?";
         $l = [$cuerpo, ''];
-        foreach (self::OPCIONES_MENU as $i => $o) $l[] = '*' . ($i + 1) . '.* ' . $o['titulo'];
+        foreach ($opciones as $i => $o) $l[] = '*' . ($i + 1) . '.* ' . $o['titulo'];
         $l[] = '';
         $l[] = '_Responde con el número de la opción._';
         return [
@@ -42,7 +58,7 @@ final class Plantillas
                 'cuerpo' => $cuerpo,
                 'pie' => 'Toca una opción',
                 'boton' => 'Ver opciones',
-                'opciones' => self::OPCIONES_MENU,
+                'opciones' => $opciones,
             ],
         ];
     }

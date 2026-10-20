@@ -46,10 +46,13 @@ al asesor; no entretiene.
 | A13 | Pasar al asesor DIRECTO | `pasar_asesor(motivo)` | lo pide, reclamo, enojo, «no quiero bot» |
 | A14 | Recordar al cliente (nombre, perfumes vistos, pedido a medias) | `memoria()` | cliente que vuelve, «¿cuántas te dije?» |
 | A15 | Callarse | `silencio()` | «ok», «ya», «a ver», «gracias» tras cierre |
+| A16 | Mostrar evidencia: fotos y videos de productos y de entregas reales, con su descripción (guion que escribe el dueño, `Bot\Guion`) | `evidencia()` | «son confiables», «fotos de entregas», «evidencia», «testimonios», «tienes fotitos», menú 6. Sin guion configurado devuelve `configurado=false`: grupo o asesor |
 
 Las herramientas devuelven **hechos** (datos del catálogo, de la configuración y de la
 base), nunca texto inventado por el modelo. A7, A8 y A10 devuelven la **plantilla
-completa** del sistema y el agente la manda **tal cual**, sin reescribirla.
+completa** del sistema y el agente la manda **tal cual**, sin reescribirla. A16 manda
+el guion entero (textos, fotos y videos, con su apertura y su cierre) como adjuntos:
+el agente solo pone una línea corta, sin describir las fotos.
 
 ## 4. Reglas de la casa (no se negocian)
 

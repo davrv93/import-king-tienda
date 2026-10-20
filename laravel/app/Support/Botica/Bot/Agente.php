@@ -197,7 +197,7 @@ final class Agente
         $l[] = '## Estado de la conversación';
         $productos = collect(Catalogo::productos($S['cid']));
         $ped = ! empty($ses['pedido']['id']) ? $productos->firstWhere('id', (int) $ses['pedido']['id']) : null;
-        $l[] = '- Espera del bot: ' . ($ses['espera'] ?? 'ninguna') . ' (cantidad = le pediste cuántas; eleccion = le diste una lista; retomar = le preguntaste si sigue con su pedido; lista = le mandaste el catálogo).';
+        $l[] = '- Espera del bot: ' . ($ses['espera'] ?? 'ninguna') . ' (cantidad = le pediste cuántas; eleccion = le diste una lista; retomar = le preguntaste si sigue con su pedido; lista = le mandaste el catálogo; evidencia_mas = le mandaste una tanda de fotos de entregas y quedan más: un «más» las pide, el motor lo resuelve).';
         $l[] = '- Pedido en curso: ' . ($ped ? $ped->name . ' (id ' . (int) $ped->id . ')' . (! empty($ses['pedido']['cantidad']) ? ' × ' . (int) $ses['pedido']['cantidad'] . ' unidades, total ya dado' : ', sin cantidad todavía') : 'ninguno');
         if (! empty($ses['ultimo_pedido']['id']) && ($up = $productos->firstWhere('id', (int) $ses['ultimo_pedido']['id']))) $l[] = '- Ya mandó una captura de pago por ' . (int) $ses['ultimo_pedido']['cantidad'] . ' × ' . $up->name . ' (lo valida un asesor; no lo confirmes).';
         if (! empty($ses['ultima_consulta']['nombre'])) $l[] = '- Última consulta: ' . $ses['ultima_consulta']['nombre'] . ' (' . ($ses['ultima_consulta']['tipo'] ?? '') . ')';
