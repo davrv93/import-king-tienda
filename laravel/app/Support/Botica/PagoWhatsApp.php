@@ -449,7 +449,7 @@ class PagoWhatsApp
             'pago_metodo' => in_array($medio, ['yape', 'plin', 'transferencia'], true) ? $medio : 'transferencia',
             'nota' => $lineas ? 'WhatsApp · llegó el pago por el chat · productos de lo que pidió al bot: verificar con la captura' : self::NOTA_SIN_PRODUCTOS,
             'created_at' => now(), 'updated_at' => now(),
-        ]);
+        ] + Campanas::alCrear($cid));   // campaña de marca vigente, si la app está instalada
         PedidoCodigo::asignar($cid, $id);
         return self::orden($id);
     }
@@ -489,6 +489,9 @@ class PagoWhatsApp
         DB::table('wa_pedidos')->where('id', $p->id)->update([
             'items' => json_encode($lineas, JSON_UNESCAPED_UNICODE), 'total' => $total, 'nota' => $nota ?: null, 'updated_at' => now(),
         ]);
+        // La orden vacía nació con el voucher; si entonces no había campaña (o la app
+        // se instaló después), toma la vigente ahora.
+        Campanas::completar($cid, (int) $p->id);
         $resumen = implode(', ', array_map(fn ($l) => "{$l['qty']} × {$l['nombre']}", $lineas));
         Traza::anotar($cid, $n, 'orden', 'productos.cargados', 'Productos de ' . PedidoCodigo::de($p) . " cargados por el {$por}: {$resumen} = S/ " . number_format($total, 2),
             ['items' => count($lineas), 'por' => $por], (int) $p->id);

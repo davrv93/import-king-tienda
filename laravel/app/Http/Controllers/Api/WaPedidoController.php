@@ -58,6 +58,16 @@ class WaPedidoController extends Controller
             $q->where('estado', $estado);
         }
 
+        // Campañas (app del Hub): filtrar por una campaña o por «sin campaña», y
+        // ordenar por campaña para que la lista se pueda agrupar con cabeceras.
+        $conCampana = \App\Support\Botica\Campanas::disponible();
+        $agruparCampana = false;
+        if ($conCampana) {
+            if ($request->query('sin_campana') === '1') $q->whereNull('campana_id');
+            elseif (($cid = (int) $request->query('campana_id', 0)) > 0) $q->where('campana_id', $cid);
+            $agruparCampana = $request->query('agrupar') === 'campana';
+        }
+
         // Buscador: número de orden (OV01-38, 38, 000038), cliente, teléfono,
         // DNI/RUC o número de comprobante emitido.
         $busca = trim((string) $request->query('q', ''));
@@ -91,6 +101,8 @@ class WaPedidoController extends Controller
             }
         }
 
+        // Agrupar: las de una misma campaña van juntas (las sin campaña al final), y dentro las más nuevas primero.
+        if ($agruparCampana) $q->orderByRaw('campana_id DESC NULLS LAST');
         $pagina = $q->orderByDesc('id')->paginate(min(100, max(1, (int) $request->query('per_page', 25))));
 
         return response()->json([
@@ -810,9 +822,21 @@ HTML;
         };
     }
 
+    /** Campañas de la empresa (id → {id, nombre, color}), cargadas una vez por petición. */
+    private ?array $campanas = null;
+
+    private function campanaDe(object $p): ?array
+    {
+        if (empty($p->campana_id)) return null;
+        $this->campanas ??= \App\Support\Botica\Campanas::mapa((int) $p->company_id);
+        return $this->campanas[(int) $p->campana_id] ?? null;
+    }
+
     private function fila(object $p): array
     {
         return [
+            // Campaña de marca a la que pertenece la orden (app «campanas»); null si no tiene.
+            'campana' => $this->campanaDe($p),
             'origen' => $p->origen ?? null,
             'pago_metodo' => $p->pago_metodo ?? null,
             'email' => $p->email ?? null,

@@ -30,6 +30,8 @@ const ALL_NAV_ITEMS = [
   { id: 'cash',       icon: '💰', label: 'Caja',                  group: 'Ventas'       },
   { id: 'wa_pedidos', icon: '🛵', label: 'Pedidos WhatsApp',      group: 'Ventas', microapp: 'venta-whatsapp' },
   { id: 'wa_repartidores', icon: '🧑‍🦱', label: 'Repartidores',       group: 'Ventas', microapp: 'venta-whatsapp' },
+  // Campañas de marca sobre las órdenes: solo con la app «campanas» instalada.
+  { id: 'campanas',   icon: '📣', label: 'Campañas',              group: 'Ventas', microapp: 'campanas' },
   { id: 'agenda_servicios', icon: '📅', label: 'Agenda de servicios', group: 'Ventas', microapp: 'agenda-servicios' },
   { id: 'vitrina_web',     icon: '🏪', label: 'Vitrina Web',         group: 'Ventas', microapp: 'vitrina-web' },
   { id: 'encarte_digital', icon: '🖼️', label: 'Encarte Digital',     group: 'Ventas', microapp: 'encarte-digital' },

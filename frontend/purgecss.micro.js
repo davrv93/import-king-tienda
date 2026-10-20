@@ -61,6 +61,10 @@ const FAMILIES = [
   // «__», así que /^react-flow__/ no la salvaba; sin ella las flechas quedan
   // con trazo vacío y no se ven. Por eso (__|$).
   /^wfl-/, /^react-flow(__|$)/,
+  // (f) campañas de marca (`styles/vistas/campanas.css`): el color de la
+  // etiqueta se arma con plantilla, `cmp-color-${color}`, a partir del token
+  // guardado en la campaña. El sufijo nunca aparece literal en src/**.
+  /^cmp-/,
 ];
 
 /** Estados que se pegan como segundo token de un className. */

@@ -391,7 +391,7 @@ class TiendaController extends Controller
             'email' => $email ?: null, 'pago_metodo' => $pago,
             'nota' => $nota !== '' ? 'Tienda web · ' . $nota : 'Tienda web',
             'created_at' => now(), 'updated_at' => now(),
-        ]);
+        ] + \App\Support\Botica\Campanas::alCrear($tid));   // campaña de marca vigente, si la app está instalada
         $codigo = PedidoCodigo::asignar($tid, $id);
 
         // El voucher va al almacén (Garage) con respaldo en disco local. Se

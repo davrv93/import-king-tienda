@@ -1844,6 +1844,20 @@ Route::middleware(['oauth', 'tenant'])->group(function () {
     Route::get('/botica/repartidores',              'Api\WaPedidoController@repartidores');
     Route::post('/botica/repartidores',             'Api\WaPedidoController@repartidorGuardar')->middleware('puede:wa:repartidores');
     Route::post('/botica/repartidores/{id}/baja',   'Api\WaPedidoController@repartidorBaja')->middleware('puede:wa:repartidores');
+    // Campañas de marca (app «campanas» del Hub): cada orden pertenece a una
+    // campaña; aquí se crean, se cierran, se resumen y se asignan en masa.
+    // Las escrituras llevan el mismo permiso que validar una orden.
+    Route::get('/botica/campanas',                   'Api\CampanaController@index');
+    Route::get('/botica/campanas/resumen',           'Api\CampanaController@resumen');
+    Route::post('/botica/campanas/asignar',          'Api\CampanaController@asignar')->middleware('puede:wa:validar');
+    Route::post('/botica/campanas',                  'Api\CampanaController@store')->middleware('puede:wa:validar');
+    Route::get('/botica/campanas/{id}/resumen',      'Api\CampanaController@resumenDe')->where('id', '[0-9]+');
+    Route::put('/botica/campanas/{id}',              'Api\CampanaController@update')->where('id', '[0-9]+')->middleware('puede:wa:validar');
+    Route::post('/botica/campanas/{id}/cerrar',      'Api\CampanaController@cerrar')->where('id', '[0-9]+')->middleware('puede:wa:validar');
+    Route::post('/botica/campanas/{id}/reabrir',     'Api\CampanaController@reabrir')->where('id', '[0-9]+')->middleware('puede:wa:validar');
+    Route::post('/botica/campanas/{id}/actual',      'Api\CampanaController@actual')->where('id', '[0-9]+')->middleware('puede:wa:validar');
+    Route::delete('/botica/campanas/{id}',           'Api\CampanaController@destroy')->where('id', '[0-9]+')->middleware('puede:wa:validar');
+    Route::post('/botica/wa-pedidos/{id}/campana',   'Api\CampanaController@deOrden')->where('id', '[0-9]+')->middleware('puede:wa:validar');
 
     // Agenda de servicios (citas con recordatorio por WhatsApp).
     Route::get('/botica/agenda',                    'Api\AgendaCitaController@index');

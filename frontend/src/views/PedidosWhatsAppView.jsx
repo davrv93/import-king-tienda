@@ -8,8 +8,12 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import '../styles/vistas/ordenes.css';
+import '../styles/vistas/campanas.css';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { apiFetch, asArray, Button, Field, intFmt, Modal, SearchableSelect, useDialog, useToast } from '../core/shared.jsx';
+import { apiFetch, asArray, Button, Field, intFmt, Modal, SearchableSelect, useActiveMicroApps, useDialog, useToast } from '../core/shared.jsx';
+import { agruparPorCampana, etiquetaOpcion } from '../core/campanas.js';
+import CampanaPill from '../components/campanas/CampanaPill.jsx';
+import CampanaSelector from '../components/campanas/CampanaSelector.jsx';
 import { usePermission } from '../core/permissions.js';
 import { getActiveVertical } from '../verticals/index.js';
 import { buildOrdenTicketHTML, openPrintWindow } from '../core/impresion.js';
@@ -137,12 +141,32 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
   const [guardandoItems, setGuardandoItems] = useState(false);
   const [confGuardando, setConfGuardando] = useState(false);
 
+  // Campañas de marca (app «campanas» del Hub). Sin la app instalada nada de
+  // esto se monta y la pantalla queda exactamente como antes.
+  const conCampanas = useActiveMicroApps(!!currentUser).includes('campanas');
+  const [campanas, setCampanas] = useState([]);
+  const [sinCampanaN, setSinCampanaN] = useState(null);
+  const [campanaFiltro, setCampanaFiltro] = useState('');   // '' todas · 'sin' · id
+  const [agrupar, setAgrupar] = useState(() => { try { return localStorage.getItem('ordenes:agrupar') === '1'; } catch { return false; } });
+  const cambiarAgrupar = (v) => { setAgrupar(v); try { localStorage.setItem('ordenes:agrupar', v ? '1' : '0'); } catch { /* sin almacenamiento */ } };
+  const cargarCampanas = useCallback(async () => {
+    try { const r = await apiFetch('/botica/campanas'); setCampanas(asArray(r?.items)); setSinCampanaN(r?.sin_campana ?? null); }
+    catch { setCampanas([]); }
+  }, []);
+  useEffect(() => { if (conCampanas) cargarCampanas(); }, [conCampanas, cargarCampanas]);
+  const grupos = useMemo(() => (conCampanas && agrupar ? agruparPorCampana(items) : null), [conCampanas, agrupar, items]);
+
   const cargar = useCallback(async (pagina = 1) => {
     setLoading(true);
     try {
       const qs = new URLSearchParams({ page: String(pagina), per_page: '25' });
       if (filtro && !buscaQ) qs.set('estado', filtro);
       if (buscaQ) qs.set('q', buscaQ);
+      if (conCampanas) {
+        if (campanaFiltro === 'sin') qs.set('sin_campana', '1');
+        else if (campanaFiltro) qs.set('campana_id', campanaFiltro);
+        if (agrupar) qs.set('agrupar', 'campana');
+      }
       const r = await apiFetch(`/botica/wa-pedidos?${qs}`);
       setItems(asArray(r?.items)); setTotal(r?.total || 0);
       setPage(r?.page || 1); setLastPage(r?.last_page || 1);
@@ -152,7 +176,7 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
       setSinTabla(!!r?.sin_tabla);
     } catch (e) { aviso(e.message || 'No se pudo cargar los pedidos.', 'danger'); }
     finally { setLoading(false); }
-  }, [filtro, buscaQ, aviso]);
+  }, [filtro, buscaQ, aviso, conCampanas, campanaFiltro, agrupar]);
 
   useEffect(() => { cargar(1); }, [cargar]);
 
@@ -379,6 +403,17 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
     return () => { vivo = false; clearInterval(t); };
   }, [trackId]);
 
+  // Cambiar la campaña de UNA orden desde el detalle (la masiva vive en Campañas).
+  const cambiarCampana = async (valor) => {
+    if (! waCan('wa:validar')) { aviso('Tu rol no puede cambiar la campaña (wa:validar).', 'warning'); return; }
+    try {
+      const r = await apiFetch(`/botica/wa-pedidos/${detalle.id}/campana`, { method: 'POST', body: { campana_id: valor === '' ? null : Number(valor) } });
+      setDetalle((d) => ({ ...d, campana: r?.campana || null }));
+      aviso(r?.campana ? `Orden ${detalle.codigo} pasada a «${r.campana.nombre}».` : `Orden ${detalle.codigo} sin campaña.`, 'success');
+      cargar(page); cargarCampanas();
+    } catch (e) { aviso(e.message || 'No se pudo cambiar la campaña.', 'danger'); }
+  };
+
   const guardarConfig = async (cambios) => {
     setConfGuardando(true);
     try {
@@ -511,6 +546,10 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
           <span className="ord-cuenta">{intFmt(total)}{buscaQ ? ' · todos los estados' : ''}</span>
         </div>
       </div>
+      {conCampanas && (
+        <CampanaSelector campanas={campanas} value={campanaFiltro} onChange={setCampanaFiltro}
+          agrupar={agrupar} onAgrupar={cambiarAgrupar} sinCampana={sinCampanaN} />
+      )}
 
       {/* ── Lista ── */}
       {loading ? (
@@ -536,11 +575,25 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
               </tr>
             </thead>
             <tbody>
-              {items.map((x) => (
+              {(grupos || [{ items }]).map((g, gi) => (
+                <React.Fragment key={g.clave || gi}>
+              {grupos && (
+                <tr className="cmp-grupo">
+                  <td colSpan={esTienda ? 9 : 8}>
+                    <div className="cmp-grupo-cab">
+                      {g.campana ? <CampanaPill campana={g.campana} grande /> : <strong>Sin campaña</strong>}
+                      <span className="muted">{intFmt(g.n)} {g.n === 1 ? 'orden' : 'órdenes'} en esta página</span>
+                      <span className="cmp-sub">{soles(g.total)}</span>
+                    </div>
+                  </td>
+                </tr>
+              )}
+              {g.items.map((x) => (
                 <tr key={x.id} style={x.estado === 'por_validar' || (esTienda && x.estado === 'web') ? { background: 'var(--warning-bg)' } : undefined}>
                   <td>
                     <strong style={{ fontFamily: 'ui-monospace, Menlo, monospace', fontSize: 12.5, display: 'inline-flex', alignItems: 'center', gap: 8 }}>{esTienda && punto(x)}{x.codigo}</strong>
                     <div className="muted" style={{ fontSize: 11 }}>{(x.creado_at || '').slice(0, 16).replace('T', ' ')}{x.origen === 'whatsapp' && <span className="ord-origen-wa" title="Llegó por WhatsApp">WhatsApp</span>}</div>
+                    {conCampanas && !grupos && x.campana && <div style={{ marginTop: 3 }}><CampanaPill campana={x.campana} /></div>}
                   </td>
                   <td>
                     {x.nombre || <span className="muted">Sin nombre</span>}
@@ -555,13 +608,26 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
                   <td><div className="ord-icos">{accionesIcono(x)}</div></td>
                 </tr>
               ))}
+                </React.Fragment>
+              ))}
             </tbody>
           </table>
         </div>
 
         {/* Teléfono: cada orden es una tarjeta. */}
         <ul className="ord-cards">
-          {items.map((x) => (
+          {(grupos || [{ items }]).map((g, gi) => (
+            <React.Fragment key={g.clave || gi}>
+          {grupos && (
+            <li className="cmp-grupo-card">
+              <div className="cmp-grupo-cab">
+                {g.campana ? <CampanaPill campana={g.campana} grande /> : <strong>Sin campaña</strong>}
+                <span className="muted">{intFmt(g.n)} {g.n === 1 ? 'orden' : 'órdenes'}</span>
+                <span className="cmp-sub">{soles(g.total)}</span>
+              </div>
+            </li>
+          )}
+          {g.items.map((x) => (
             <li key={x.id} className={`ord-card${esPendiente(x) ? ' pendiente' : ''}`}>
               <div className="ord-card-top">
                 <div>
@@ -582,9 +648,12 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
                 <span>{x.modalidad === 'delivery' ? 'Delivery' : 'Recojo'}</span>
                 {esTienda && x.pago_metodo && <span>{PAGO[x.pago_metodo]}</span>}
                 <span>{comprobanteDe(x)}</span>
+                {conCampanas && !grupos && x.campana && <span><CampanaPill campana={x.campana} /></span>}
               </div>
               <div className="ord-acciones">{acciones(x)}</div>
             </li>
+          ))}
+            </React.Fragment>
           ))}
         </ul>
         </>
@@ -679,6 +748,18 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
                 </div>
                 <div><strong>Comprobante:</strong> {etiquetaComprobante(p.comprobante_tipo)}{p.doc_cliente ? ` · ${p.comprobante_tipo === 'factura' ? 'RUC' : 'DNI'} ${p.doc_cliente}` : ''}</div>
                 {p.sale_id && <div><strong>Comprobante:</strong> {p.comprobante_numero || `venta #${p.sale_id}`} (emitido)</div>}
+                {conCampanas && (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                    <strong>Campaña:</strong>
+                    {p.campana ? <CampanaPill campana={p.campana} /> : <span className="muted">sin campaña</span>}
+                    {waCan('wa:validar') && (
+                      <select aria-label="Cambiar la campaña de la orden" value={p.campana?.id ? String(p.campana.id) : ''} onChange={(e) => cambiarCampana(e.target.value)} style={{ width: 'auto', maxWidth: 260, height: 30, fontSize: 12 }}>
+                        <option value="">Sin campaña</option>
+                        {campanas.map((c) => <option key={c.id} value={String(c.id)}>{etiquetaOpcion(c)}</option>)}
+                      </select>
+                    )}
+                  </div>
+                )}
                 {p.nota && <div className="muted" style={{ fontSize: 12 }}>{p.nota}</div>}
                 {p.rechazo_motivo && <div style={{ color: 'var(--danger)' }}><strong>Rechazo:</strong> {p.rechazo_motivo}</div>}
                 {/* «Convertir en» solo cuando hay algo que elegir o datos que pedir: con nota de venta

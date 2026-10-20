@@ -1,0 +1,93 @@
+/* ── Campañas de marca (app del Hub) · prefijo cmp- ───────────────────────────
+   Colores SOLO por token: cada clase cmp-color-* fija tres variables locales
+   (tinta, fondo, borde) y el resto de reglas las usa. Las clases se arman con
+   plantilla (`cmp-color-${color}`), por eso /^cmp-/ está en purgecss.micro.js. */
+.cmp-color-primary { --cmp: var(--primary); --cmp-bg: var(--primary-bg); --cmp-border: var(--primary-border); }
+.cmp-color-info    { --cmp: var(--info);    --cmp-bg: color-mix(in srgb, var(--info) 9%, transparent);    --cmp-border: color-mix(in srgb, var(--info) 24%, transparent); }
+.cmp-color-success { --cmp: var(--success); --cmp-bg: var(--success-bg); --cmp-border: var(--success-border); }
+.cmp-color-warning { --cmp: var(--warning); --cmp-bg: var(--warning-bg); --cmp-border: var(--warning-border); }
+.cmp-color-danger  { --cmp: var(--danger);  --cmp-bg: var(--danger-bg);  --cmp-border: var(--danger-border); }
+.cmp-color-yape    { --cmp: var(--yape);    --cmp-bg: color-mix(in srgb, var(--yape) 9%, transparent);    --cmp-border: color-mix(in srgb, var(--yape) 24%, transparent); }
+.cmp-color-plin    { --cmp: var(--plin);    --cmp-bg: color-mix(in srgb, var(--plin) 9%, transparent);    --cmp-border: color-mix(in srgb, var(--plin) 24%, transparent); }
+.cmp-color-muted   { --cmp: var(--muted);   --cmp-bg: var(--panel-2);    --cmp-border: var(--line); }
+
+/* Etiqueta de campaña (en la fila de la orden, en el detalle y en la lista) */
+.cmp-pill {
+  display: inline-flex; align-items: center; gap: 5px; max-width: 100%; padding: 1px 8px; border-radius: 999px;
+  border: 1px solid var(--cmp-border); background: var(--cmp-bg); color: var(--cmp);
+  font: 700 10.5px/1.6 var(--font); letter-spacing: .01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: 1px;
+}
+.cmp-pill .cmp-punto { width: 6px; height: 6px; border-radius: 50%; background: var(--cmp); flex: none; }
+.cmp-pill.grande { font-size: 12px; padding: 3px 11px; }
+
+/* Selector de campaña + «Agrupar por campaña» (Órdenes, bajo los chips de estado) */
+.cmp-filtro { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: -4px 0 12px; }
+.cmp-filtro-sel { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 600; color: var(--text-2); }
+.cmp-filtro-sel select { width: auto; max-width: min(100%, 360px); height: 34px; padding: 0 30px 0 10px; font-size: 12.5px; }
+.cmp-agrupar { display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 600; color: var(--text-2); cursor: pointer; }
+.cmp-agrupar input { width: 16px; height: 16px; margin: 0; accent-color: var(--primary); }
+.cmp-filtro-ayuda { font-size: 12px; color: var(--muted); }
+@media (max-width: 760px) {
+  .cmp-filtro-sel { width: 100%; }
+  .cmp-filtro-sel select { flex: 1; max-width: none; }
+}
+
+/* Cabecera de grupo en la tabla y en las tarjetas */
+.cmp-grupo > td { padding: 9px 10px 7px; background: var(--panel-2); border-top: 2px solid var(--line-strong); }
+.cmp-grupo-cab { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font-size: 12.5px; }
+.cmp-grupo-cab .cmp-sub { margin-left: auto; font-weight: 800; font-variant-numeric: tabular-nums; }
+.cmp-grupo-cab .muted { font-size: 12px; }
+.cmp-grupo-card { list-style: none; margin: 4px 0 -2px; padding: 8px 4px 4px; border-top: 2px solid var(--line-strong); }
+
+/* ── Pantalla Campañas ─────────────────────────────────────────────────── */
+.cmp-cab { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 12px; }
+.cmp-cab h2 { margin: 0; font-size: 18px; border-left: 4px solid var(--primary); padding-left: 9px; }
+.cmp-cab p { margin: 3px 0 0 13px; font-size: 12.5px; }
+.cmp-acciones { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+
+.cmp-lista { display: grid; gap: 10px; }
+.cmp-card { border: 1.5px solid var(--line); border-radius: var(--radius); background: var(--panel); padding: 12px 14px; display: grid; gap: 10px; border-left-width: 5px; border-left-color: var(--cmp, var(--line)); }
+.cmp-card.actual { box-shadow: var(--shadow-sm); }
+.cmp-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.cmp-card-titulo { display: grid; gap: 2px; min-width: 0; }
+.cmp-card-titulo b { font-size: 14.5px; display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.cmp-card-titulo span { font-size: 12px; color: var(--muted); }
+.cmp-card-acc { display: flex; gap: 6px; flex-wrap: wrap; }
+.cmp-cifras { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 8px; }
+.cmp-cifra { border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--panel-2); padding: 7px 10px; display: grid; gap: 1px; min-width: 0; }
+.cmp-cifra span { font-size: 10.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cmp-cifra b { font-size: 15px; font-variant-numeric: tabular-nums; letter-spacing: -.01em; white-space: nowrap; }
+.cmp-cifra small { font-size: 11px; color: var(--muted); }
+.cmp-notas { font-size: 12px; color: var(--text-2); margin: 0; }
+
+.cmp-vacio { border: 1px dashed var(--line); border-radius: var(--radius); padding: 26px 20px; text-align: center; display: grid; gap: 8px; justify-items: center; }
+.cmp-vacio strong { font-size: 14px; }
+.cmp-vacio p { margin: 0; font-size: 12.5px; max-width: 520px; }
+.cmp-vacio ol { margin: 4px 0 0; padding-left: 18px; text-align: left; font-size: 12.5px; color: var(--text-2); display: grid; gap: 3px; }
+
+/* Comparar por rango */
+.cmp-rango { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 10px; margin: 16px 0 8px; }
+.cmp-rango .field { margin: 0; min-width: 150px; }
+.cmp-tabla th:not(:first-child), .cmp-tabla td:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cmp-tabla tfoot td { font-weight: 800; border-top: 2px solid var(--line-strong); }
+
+/* Formularios (alta/edición y asignación masiva) */
+.cmp-form { display: grid; gap: 10px; }
+.cmp-form-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.cmp-form .field { margin: 0; }
+.cmp-paleta { display: flex; gap: 6px; flex-wrap: wrap; }
+.cmp-muestra {
+  width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--cmp-border); background: var(--cmp-bg); cursor: pointer; padding: 0;
+  display: grid; place-items: center; color: var(--cmp); transition: transform .15s;
+}
+.cmp-muestra::after { content: ''; width: 12px; height: 12px; border-radius: 50%; background: var(--cmp); }
+.cmp-muestra.on { border-color: var(--cmp); transform: scale(1.1); box-shadow: var(--focus); }
+.cmp-muestra:focus-visible { outline: none; box-shadow: var(--focus); }
+.cmp-check { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; cursor: pointer; }
+.cmp-check input { width: 16px; height: 16px; margin: 0; accent-color: var(--primary); }
+.cmp-previa { border: 1.5px solid var(--primary-border); background: var(--primary-bg); border-radius: var(--radius-sm); padding: 9px 12px; font-size: 12.5px; display: grid; gap: 2px; }
+.cmp-pie { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; width: 100%; }
+@media (max-width: 640px) {
+  .cmp-form-2 { grid-template-columns: 1fr; }
+  .cmp-card-acc > * { flex: 1 1 auto; }
+}

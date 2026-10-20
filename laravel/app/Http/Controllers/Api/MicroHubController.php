@@ -283,6 +283,9 @@ class MicroHubController extends Controller
      */
     private function alCambiarApp(string $slug, int $companyId, string $estado): void
     {
+        // Campañas: el gate se cachea 30 s; al instalar o apagar la app, la
+        // próxima orden ya debe (o ya no debe) recibir campaña.
+        if ($slug === \App\Support\Botica\Campanas::SLUG) \App\Support\Botica\Campanas::olvidar($companyId);
         if ($slug !== \App\Support\Avisos\V2::SLUG) return;
         try {
             \App\Support\Avisos\V2Ciclo::alCambiarEstado($companyId, $estado);

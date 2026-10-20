@@ -497,7 +497,7 @@ class VentaBot
             'company_id' => $companyId, 'numero' => $numero,
             'nombre' => $nombre !== '' ? mb_substr($nombre, 0, 120) : null,
             'estado' => 'armando', 'created_at' => now(), 'updated_at' => now(),
-        ]);
+        ] + Campanas::alCrear($companyId));   // campaña de marca vigente, si la app está instalada
     }
 
     private static function textoMenu(int $companyId, string $nombre): string

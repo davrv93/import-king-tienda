@@ -356,7 +356,7 @@ class VitrinaController extends Controller
             'company_id' => $tid, 'numero' => '', 'estado' => 'web',
             'items' => json_encode($items, JSON_UNESCAPED_UNICODE), 'total' => round($total, 2),
             'created_at' => now(), 'updated_at' => now(),
-        ]);
+        ] + \App\Support\Botica\Campanas::alCrear($tid));   // campaña de marca vigente, si la app está instalada
 
         // El mensaje viaja COMPLETO: código reclamable + detalle + total + pago.
         // Así el chat guarda el pedido legible aunque el bot esté apagado.

@@ -148,6 +148,8 @@ const AvisosWhatsAppView = lazyNamed(
 );
 // Pedidos WhatsApp: venta por chat con pago Yape y validación en caja.
 const PedidosWhatsAppView = lazy(() => import("./views/PedidosWhatsAppView.jsx"));
+// Campañas de marca sobre las órdenes (app «campanas» del Hub).
+const CampanasView = lazy(() => import("./views/CampanasView.jsx"));
 const WhatsAppVentasView = lazy(() => import("./views/WhatsAppVentasView.jsx"));
 const RepartidoresView = lazy(() => import("./views/RepartidoresView.jsx"));
 const AgendaServiciosView = lazy(() => import("./views/AgendaServiciosView.jsx"));
@@ -1835,6 +1837,8 @@ function App() {
       <MicroReclamacionesView {...sharedProps} />
     ) : logicalView === "wa_pedidos" ? (
           <PedidosWhatsAppView {...sharedProps} />
+        ) : logicalView === "campanas" ? (
+          <CampanasView {...sharedProps} />
         ) : logicalView === "wa_ventas" ? (
           <WhatsAppVentasView {...sharedProps} />
         ) : logicalView === "wa_repartidores" ? (
