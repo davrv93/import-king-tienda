@@ -120,7 +120,14 @@ services:
   # ik_postgres (crearlas antes del primer arranque, ver desplegar.sh whatsapp).
   # WEBHOOK_FILES=false: el backend baja la foto cuando la necesita.
   ik_evogo:
+    # ── EVOGO LIGERO (21-10-2026) — PREPARADO, NO APLICADO ─────────────────────
+    # Para activarlo (pasos y riesgos en docs/EVOGO_LIGERO.md; nunca en horario de
+    # ventas ni de viernes 18:00 a sábado 18:00):
+    #   1. cambiar la línea `image:` de abajo por  importking/evogo:ligero
+    #   2. descomentar las variables marcadas «LIGERO» en `environment:`
+    # Volver atrás = dejar `importking/evogo:latest` y recrear solo ik_evogo.
     image: importking/evogo:latest
+    # image: importking/evogo:ligero          # LIGERO
     container_name: ik_tienda_evogo
     restart: unless-stopped
     depends_on: [ik_postgres]
@@ -135,6 +142,17 @@ services:
       EVOLUTION_OPERATOR_EMAIL: ${EVOLUTION_OPERATOR_EMAIL:-}
       CLIENT_NAME: ImportKingSistema
       LOGTYPE: console
+      # ── LIGERO (solo con la imagen importking/evogo:ligero) ─────────────────
+      # Los valores de fábrica de la imagen ya son estos; se listan para poder
+      # ajustarlos aquí sin recompilar. «→» = cómo volver al comportamiento anterior.
+      # HISTORY_SYNC_LIGHT: "true"             # historial anunciado mínimo al VINCULAR (→ false)
+      # QR_COOLDOWN_SECONDS: "600"             # pausa tras agotar el QR; no regenera en bucle (→ 0)
+      # QR_COOLDOWN_MAX_SECONDS: "3600"        # tope al que crece la pausa
+      # RECONNECT_BACKOFF_MIN_SECONDS: "5"     # retroceso tras Disconnected: 5 s … (→ 0)
+      # RECONNECT_BACKOFF_MAX_SECONDS: "300"   # … hasta 5 min
+      # EVENTS_PREFILTER: "true"               # no despachar eventos sin suscriptor (→ false)
+      # EVENT_IGNORE_GROUP: "true"             # Laravel descarta los grupos; evita GetGroupInfo por mensaje
+      # APP_STATE_SYNC: "full"                 # SIN probar con teléfono: critical|none solo en una vinculación vigilada
     volumes:
       - evogo_data:/app/dbdata
     mem_limit: 128m
