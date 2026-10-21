@@ -269,13 +269,16 @@ class PagoWhatsApp
         // a las otras capturas del mismo cliente más de lo necesario.
         $t0 = microtime(true);
         $l = $lectura ?? (LectorVoucher::disponible() ? LectorVoucher::leer($bin, $mime) : null);
+        // Ninguna IA contestó: plan B local (GD). Solo orienta el aviso al cliente; no crea ni une órdenes.
+        $local = $l === null && $lectura === null && $mime !== 'application/pdf' ? LectorVoucher::leerLocal($bin) : null;
         $esPago = $l['es_pago'] ?? null;
         $operacion = self::operacion($l['operacion'] ?? null);
         $monto = isset($l['monto']) && is_numeric($l['monto']) ? round((float) $l['monto'], 2) : null;
         Traza::anotar($cid, $n, 'pago', 'captura.leida',
-            $l === null ? 'Captura recibida; la IA no la pudo leer' : ($esPago === false ? 'La IA no ve un pago en la foto' : 'La IA leyó ' . ($monto !== null ? 'S/ ' . number_format($monto, 2) : 'un pago sin monto legible')),
+            $l === null ? 'Captura recibida; la IA no la pudo leer' . ($local && $local['tipo'] === 'pago_probable' ? ' (parece un pago: ' . $local['motivo'] . ')' : '') : ($esPago === false ? 'La IA no ve un pago en la foto' : 'La IA leyó ' . ($monto !== null ? 'S/ ' . number_format($monto, 2) : 'un pago sin monto legible')),
             ['es_pago' => $esPago, 'medio' => $l['medio'] ?? null, 'monto' => $monto, 'operacion' => $operacion !== null ? '…' . substr($operacion, -4) : null,
-             'motivo' => $l['motivo'] ?? null, 'lectura' => $lectura !== null ? 'dada' : ($l === null ? 'sin IA' : 'IA')],
+             'motivo' => $l['motivo'] ?? ($local['motivo'] ?? null), 'tipo' => $l['tipo'] ?? ($local['tipo'] ?? null),
+             'lectura' => $lectura !== null ? 'dada' : ($l === null ? 'sin IA' . ($local ? ' · local' : '') : ($l['fuente'] ?? 'IA'))],
             null, $waId, (int) round((microtime(true) - $t0) * 1000));
 
         // Ruta fija por huella: si dos procesos la guardan a la vez, escriben el mismo archivo.
@@ -290,7 +293,7 @@ class PagoWhatsApp
         }
         if ($disco === null) return ['estado' => 'error'];
 
-        return DB::transaction(function () use ($cid, $n, $waId, $huella, $ruta, $disco, $mime, $l, $esPago, $operacion, $monto, $nombre) {
+        return DB::transaction(function () use ($cid, $n, $waId, $huella, $ruta, $disco, $mime, $l, $local, $esPago, $operacion, $monto, $nombre) {
             // Un cliente a la vez: sus capturas simultáneas se atienden en fila.
             if (DB::getDriverName() === 'pgsql') {
                 DB::select('select pg_advisory_xact_lock(?, ?)', [$cid, crc32('pago_wa:' . $n) & 0x7fffffff]);
@@ -357,7 +360,7 @@ class PagoWhatsApp
                     // saber si es un pago. Se guarda suelto; la caja lo ve en la conversación.
                     $id = DB::table('wa_pedido_pagos')->insertGetId($fila + ['pedido_id' => null]);
                     Traza::anotar($cid, $n, 'pago', 'captura.sin_orden', 'Sin lectura de la IA y sin orden: se guarda suelta para la caja', ['pago_id' => $id], null, $waId);
-                    return ['estado' => 'sin_orden', 'pago_id' => $id, 'lectura' => $l];
+                    return ['estado' => 'sin_orden', 'pago_id' => $id, 'lectura' => $l ?? $local];
                 }
                 $delBot = self::pedidoDelBot($cid, $n);
                 $pedido = self::crearOrden($cid, $n, $nombre, $monto, $l['medio'] ?? null, $delBot ? [$delBot] : []);
@@ -557,7 +560,10 @@ class PagoWhatsApp
             $codigo = $p ? PedidoCodigo::de($p) : null;
             $monto = $r['lectura']['monto'] ?? null;
 
-            if (self::acuseActivo($cid) && ($txt = self::textoCliente($r['estado'], $codigo, $monto, ! empty($r['sin_productos']))) !== null) {
+            $url = '';
+            try { $url = trim((string) (\App\Support\Botica\Bot\Config::de($cid)['negocio']['tienda_url'] ?? '')); } catch (\Throwable $e) { /* sin URL se omite */ }
+            // Una foto que no es pago y no tiene orden normalmente no merece respuesta; el resumen de un pedido sí (abajo).
+            if (self::acuseActivo($cid) && ($txt = self::textoCliente($r['estado'], $codigo, $monto, ! empty($r['sin_productos']), $r['lectura'] ?? null, $url, $p !== null)) !== null) {
                 Cola::encolar($cid, 'bot', self::digitos($numero), $txt, 'pago_wa:' . ($r['pago_id'] ?? md5($txt)), 1);
                 Traza::anotar($cid, $numero, 'bot', 'acuse.encolado', mb_substr($txt, 0, 180), ['estado' => $r['estado']], $p ? (int) $p->id : null);
                 Cola::drenar(5, 0, 0, $cid, 'bot');
@@ -584,17 +590,35 @@ class PagoWhatsApp
      * Lo que se le contesta al cliente. Nunca dice «pago confirmado»: eso lo hace una persona.
      * Con la orden recién creada y SIN productos, se le pide qué quiere: así la orden no
      * se queda vacía esperando a la caja (el bot la completa con su respuesta).
+     *
+     * Imagen que no se pudo leer y sin orden (21-10): antes pedía «escríbeme el número de tu orden (empieza con OV)», que
+     * al cliente no le dice nada. Ahora solo confirma que la recibió y que un asesor la revisa; si es el resumen de un
+     * pedido, lo reconoce y lo manda a la web; si no es un pago, calla.
+     *
+     * @param array|null $lectura lo que dijo la IA o el plan B local (tipo: pago | resumen_pedido | pago_probable | desconocida | otro)
      */
-    public static function textoCliente(string $estado, ?string $codigo, $monto, bool $sinProductos = false): ?string
+    public static function textoCliente(string $estado, ?string $codigo, $monto, bool $sinProductos = false, ?array $lectura = null, string $url = '', bool $tieneOrden = false): ?string
     {
         $soles = $monto !== null ? ' de *S/ ' . number_format((float) $monto, 2) . '*' : '';
         if ($estado === 'creada' && $sinProductos) {
             return "¡Gracias, mi king! 🙌 Recibí tu pago{$soles} y lo registré como la orden *{$codigo}*. Para completarla, dime qué perfume quieres y cuántas unidades; con eso un asesor lo valida y te confirma. 🕐";
         }
+        $tipo = (string) ($lectura['tipo'] ?? '');
+        if ($estado === 'no_es_pago') {
+            // Resumen de una compra de la tienda enviado por el chat, sin orden unida: se le indica el camino, sin cifras.
+            if ($tipo === 'resumen_pedido' && ! $tieneOrden) {
+                return 'Vi tu resumen mi king 👑 Para registrar tu pedido hazlo en la web' . ($url !== '' ? " {$url}" : '') . ' y mándame por aquí la cap del pago 🙌';
+            }
+            return null;
+        }
+        if ($estado === 'sin_orden') {
+            return $tipo === 'pago_probable'
+                ? 'Recibí tu captura mi king 🙌 Un asesor la revisa y te escribe por aquí 👑'
+                : '¡Recibido mi king! 🙌 Un asesor revisa tu imagen y te escribe por aquí.';
+        }
         return match ($estado) {
             'unida', 'creada' => "¡Gracias, mi king! 🙌 Recibí tu pago{$soles} para la orden *{$codigo}*. Lo estamos validando y te aviso apenas se confirme. 🕐",
             'duplicada' => $codigo ? "Esa captura ya la tengo registrada en la orden *{$codigo}*, mi king. 👌 Te aviso apenas se confirme." : null,
-            'sin_orden' => 'Recibí tu imagen, mi king. 🙌 Si es el pago de tu pedido, escríbeme el número de tu orden (empieza con *OV*) para unirlo.',
             default => null,
         };
     }

@@ -150,6 +150,47 @@ try {
     \App\Support\Botica\Bot\Config::guardar($cid, ['negocio' => ['tienda_url' => $cfgAntes['negocio']['tienda_url']]]);
     foreach (['51900000013', '51900000014', '51900000015', '51900000016'] as $n) Cache::forget($sesKey($n));
 
+    // ── 4c. Lectura con la IA caída y mensajes al cliente (21-10) ────────────
+    echo "Imagen que la IA no pudo leer: plan B local y un mensaje claro\n";
+    $tx = fn (string $e, array $l = null, bool $orden = false) => (string) PagoWhatsApp::textoCliente($e, null, null, false, $l, 'https://import-king.org', $orden);
+    $sin = $tx('sin_orden', ['tipo' => 'desconocida']);
+    caso('sin lectura y sin orden: confirma y dice que un asesor la revisa', str_contains($sin, 'mi king') && str_contains($sin, 'asesor'), $sin);
+    caso('…sin pedir «el número de tu orden (empieza con OV)»', ! preg_match('/\bOV\b|n[uú]mero de tu orden|si es el pago/iu', $sin), $sin);
+    caso('si parece una captura de pago, lo llama captura', str_contains($tx('sin_orden', ['tipo' => 'pago_probable']), 'captura'));
+    $res = $tx('no_es_pago', ['tipo' => 'resumen_pedido']);
+    caso('el resumen de un pedido: lo reconoce y manda a la web, sin cifras', str_contains($res, 'resumen') && str_contains($res, 'https://import-king.org') && ! preg_match('/\d/', $res), $res);
+    caso('el resumen NO se contesta si ya tiene orden unida', PagoWhatsApp::textoCliente('no_es_pago', null, null, false, ['tipo' => 'resumen_pedido'], 'https://import-king.org', true) === null);
+    caso('una selfie o un producto (no es pago, no resumen) sigue en silencio', $tx('no_es_pago', ['tipo' => 'otro']) === '');
+    caso('ningún texto dice «pago confirmado»', ! preg_match('/pago\s+confirmad/iu', $sin . $res . $tx('sin_orden', ['tipo' => 'pago_probable'])));
+
+    // plan B local con GD: pantalla vertical morada (Yape) vs una foto cualquiera
+    $mk = function (int $w, int $h, array $rgb): string { $im = imagecreatetruecolor($w, $h); imagefill($im, 0, 0, imagecolorallocate($im, ...$rgb)); ob_start(); imagejpeg($im, null, 85); return (string) ob_get_clean(); };
+    caso('GD: captura vertical morada = pago probable', \App\Support\Botica\LectorVoucher::leerLocal($mk(540, 1000, [116, 34, 132]))['tipo'] === 'pago_probable');
+    caso('GD: foto horizontal beige = desconocida', \App\Support\Botica\LectorVoucher::leerLocal($mk(1000, 600, [220, 205, 180]))['tipo'] === 'desconocida');
+    caso('GD: el plan B nunca dice que es un pago (es_pago null)', \App\Support\Botica\LectorVoucher::leerLocal($mk(540, 1000, [116, 34, 132]))['es_pago'] === null);
+
+    // cadena de modelos: el 1.º se cae (503 dos veces), el 2.º contesta
+    $llamadas = [];
+    \Illuminate\Support\Facades\Http::fake(function ($req) use (&$llamadas) {
+        preg_match('#models/([^:]+):#', $req->url(), $m); $llamadas[] = $m[1] ?? '?';
+        return str_contains($req->url(), 'gemini-3.5-flash-lite')
+            ? \Illuminate\Support\Facades\Http::response(['error' => ['message' => 'alta demanda']], 503)
+            : \Illuminate\Support\Facades\Http::response(['candidates' => [['content' => ['parts' => [['text' => '{"es_pago": true, "tipo": "pago", "medio": "yape", "monto": 50, "operacion": "123456"}']]]]]], 200);
+    });
+    putenv('GEMINI_API_KEY=clave-de-prueba'); $_ENV['GEMINI_API_KEY'] = 'clave-de-prueba';
+    $lec = \App\Support\Botica\LectorVoucher::leer($mk(540, 1000, [116, 34, 132]), 'image/jpeg');
+    caso('IA: tras un 503 reintenta una vez y pasa al siguiente modelo', $lec && $lec['es_pago'] === true && str_starts_with((string) $lec['fuente'], 'ia:') && ! str_contains((string) $lec['fuente'], '3.5-flash-lite'), json_encode($lec));
+    caso('IA: el 1.er modelo se llamó 2 veces (reintento) antes de pasar', ($llamadas[0] ?? '') === 'gemini-3.5-flash-lite' && ($llamadas[1] ?? '') === 'gemini-3.5-flash-lite' && count($llamadas) === 3, implode(',', $llamadas));
+    // todos caídos: registrarArchivo guarda suelta, deja traza «local» y el acuse es el claro
+    \Illuminate\Support\Facades\Http::swap(new \Illuminate\Http\Client\Factory());   // el primer fake manda: se parte de cero
+    \Illuminate\Support\Facades\Http::fake(fn () => \Illuminate\Support\Facades\Http::response([], 503));
+    $r = PagoWhatsApp::registrarArchivo($cid, '51900000017', 'W17', $mk(540, 1001, [116, 34, 132]), 'image/jpeg', 'Cliente 17');
+    $rutas[] = DB::table('wa_pedido_pagos')->where('id', $r['pago_id'] ?? 0)->value('ruta');
+    caso('todas las IA caídas: se guarda suelta y no crea orden', $r['estado'] === 'sin_orden' && ! DB::table('wa_pedidos')->where('company_id', $cid)->where('numero', '51900000017')->exists(), $r['estado']);
+    caso('…y el plan B local anota que parece un pago', ($r['lectura']['tipo'] ?? '') === 'pago_probable', json_encode($r['lectura'] ?? null));
+    caso('…con traza «sin IA · local»', DB::table('wa_trazas')->where('company_id', $cid)->where('numero', '51900000017')->where('paso', 'captura.leida')->where('detalle', 'like', '%sin IA%local%')->exists());
+    \Illuminate\Support\Facades\Http::swap(new \Illuminate\Http\Client\Factory());
+
     echo "Fotos que no son pago y lectura caída\n";
     $r = PagoWhatsApp::registrarArchivo($cid, '51900000004', 'W7', foto('perfume'), 'image/jpeg', '', pago(false, null, null));
     caso('foto de un perfume sin orden: no crea nada', $r['estado'] === 'no_es_pago' && ! DB::table('wa_pedidos')->where('company_id', $cid)->where('numero', '51900000004')->exists());
@@ -216,7 +257,7 @@ try {
     DB::rollBack();
     foreach (array_filter($rutas) as $ruta) { try { Storage::disk('s3')->delete($ruta); Storage::disk('local')->delete($ruta); } catch (\Throwable $e) {} }
     // Las rutas de los demás casos también son fijas por huella: se limpian igual.
-    foreach (['a1-recortada', 'b-recomprimida', 'c1', 'c2', 'c13', 'c14', 'c15', 'c16', 'd', 'd-otra', 'e', 'sin-ia', 'perfume', 'a1'] as $s) {
+    foreach (['a1-recortada', 'b-recomprimida', 'c1', 'c2', 'c13', 'c14', 'c15', 'c16', 'c17', 'd', 'd-otra', 'e', 'sin-ia', 'perfume', 'a1'] as $s) {
         $r = "vouchers/{$cid}/wa-" . substr(hash('sha256', foto($s)), 0, 24) . '.jpg';
         try { Storage::disk('s3')->delete($r); Storage::disk('local')->delete($r); } catch (\Throwable $e) {}
     }

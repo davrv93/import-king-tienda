@@ -79,7 +79,7 @@ final class Llm
     /** Modelos a probar, en orden: el principal y, si está configurado, el de respaldo. */
     private static function modelos(): array
     {
-        return array_values(array_unique(array_filter([(string) env('GEMINI_MODEL', 'gemini-3.1-flash-lite'), (string) env('GEMINI_FALLBACK_MODEL', '')])));
+        return array_values(array_unique(array_filter([(string) env('GEMINI_MODEL', 'gemini-3.1-flash-lite'), (string) env('GEMINI_FALLBACK_MODEL', 'gemini-3.5-flash-lite')])));
     }
 
     /**
