@@ -37,20 +37,23 @@ final class Plantillas
         return $ops;
     }
 
-    /** Menú de bienvenida: lista interactiva con respaldo numerado en texto. `$guion` = el guion «evidencia» activo, si hay. */
-    public static function menu(array $cfg, string $nombre = '', bool $vuelve = false, ?array $guion = null): array
+    /**
+     * Menú de bienvenida: lista interactiva con respaldo numerado en texto. `$guion` = el guion «evidencia» activo, si hay.
+     * `$S` (estado del turno del motor) elige la redacción de la intro y del pie (Variantes); sin él sale la original.
+     */
+    public static function menu(array $cfg, string $nombre = '', bool $vuelve = false, ?array $guion = null, ?array &$S = null): array
     {
         $opciones = self::opcionesMenu($guion);
         $negocio = trim((string) ($cfg['negocio']['nombre'] ?? '')) ?: 'Imports King';
         $nombre = trim(preg_replace('/[^\p{L}\s]/u', '', $nombre));
         $nombre = $nombre !== '' ? ' ' . mb_convert_case(mb_strtolower(explode(' ', $nombre)[0]), MB_CASE_TITLE) : '';
         $cuerpo = $vuelve
-            ? "Este es el menú de {$negocio}, fragancias que hablan por ti. ¿Qué necesitas?"      // el saludo «de nuevo» ya lo dio el bot
-            : "¡Hola{$nombre}, mi king! 👑 Bienvenido a {$negocio}, fragancias que hablan por ti. ¿Qué necesitas?";
+            ? Variantes::texto($S, 'menu.vuelve', ['negocio' => $negocio])      // el saludo «de nuevo» ya lo dio el bot
+            : Variantes::texto($S, 'menu.hola', ['cliente' => $nombre, 'negocio' => $negocio]);
         $l = [$cuerpo, ''];
         foreach ($opciones as $i => $o) $l[] = '*' . ($i + 1) . '.* ' . $o['titulo'];
         $l[] = '';
-        $l[] = '_Responde con el número de la opción._';
+        $l[] = Variantes::texto($S, 'menu.pie');
         return [
             'texto' => implode("\n", $l),
             'interactivo' => [
@@ -203,14 +206,14 @@ final class Plantillas
         ]];
     }
 
-    /** §7.10 Cómo funciona (cliente nuevo). */
-    public static function comoFunciona(array $cfg): ?array
+    /** §7.10 Cómo funciona (cliente nuevo). Solo varía la línea de apertura; los pasos y la URL van tal cual. */
+    public static function comoFunciona(array $cfg, ?array &$S = null): ?array
     {
         $url = trim((string) ($cfg['negocio']['tienda_url'] ?? ''));
         if ($url === '') return null;
         $dir = trim((string) ($cfg['negocio']['direccion_recojo'] ?? ''));
         $l = [
-            '¡Bienvenido mi king! 👑 Así funciona:',
+            Variantes::texto($S, 'comofunciona.intro'),
             "🛒 Pides en la web: {$url} (desde 1 unidad).",
             '💳 Pagas a la cuenta que te aparece y me mandas la cap por aquí.',
             '📦 Te lo enviamos por Shalom a tu ciudad' . ($dir !== '' ? " o lo recoges en {$dir}." : '.'),

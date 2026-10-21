@@ -247,7 +247,7 @@ final class Herramientas
 
     private static function hComoComprar(array $a, array &$S): array
     {
-        $p = Plantillas::comoFunciona($S['cfg']);
+        $p = Plantillas::comoFunciona($S['cfg'], $S);
         if (! $p) return ['ok' => false, 'error' => 'sin_tienda_url', 'hechos' => ['configurado' => false]];
         $S['etapa'] = ['interesado', 'preguntó cómo funciona'];
         return ['hechos' => ['configurado' => true, 'tienda_url' => self::url($S), 'desde_1_unidad' => true, 'deposito_a_persona_natural' => true], 'plantillas' => [$p['texto']]];
@@ -369,8 +369,9 @@ final class Herramientas
                 'que_hacer' => $link !== '' ? 'manda el enlace del grupo: ahí se ven fotos y videos de entregas' : 'ofrece el asesor, que muestra entregas reales']];
         }
         if (! empty($S['ses']['reclamo'])) return ['accion' => 'pasar_asesor', 'motivo' => 'desconfianza tras un reclamo', 'hechos' => ['configurado' => true, 'reclamo_previo' => true, 'accion' => 'pasar_asesor']];
-        $m = Guion::envio($g, 0);
+        $m = Guion::envio($g, 0, $S);
         foreach ($m['respuestas'] as $r) $S['extra'][] = is_array($r) ? (string) ($r['texto'] ?? '') : (string) $r;
+        foreach (Guion::textosDe($g, 0, $m['hasta']) as $t) $S['extra'][] = $t;   // todas las redacciones de los pasos: el Verificador las admite
         if ($m['siguiente'] !== null) { $S['ses']['espera'] = 'evidencia_mas'; $S['ses']['guion_desde'] = $m['siguiente']; }
         $S['etapa'] = ['interesado', 'pidió evidencia de entregas'];
         $S['pasos'][] = ['paso' => 'bot.guion', 'resumen' => "Guion «{$g['clave']}» (agente): pasos 1–{$m['hasta']} de {$m['total']} ({$m['medios']} fotos/videos)" . ($m['siguiente'] !== null ? ', quedan más' : ', completo'),

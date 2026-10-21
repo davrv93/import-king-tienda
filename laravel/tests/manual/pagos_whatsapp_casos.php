@@ -18,6 +18,9 @@ require __DIR__ . '/../../vendor/autoload.php';
 $app = require __DIR__ . '/../../bootstrap/app.php';
 $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
 
+// 21-10: en vivo el bot elige al azar entre 4 redacciones de cada texto (Bot\Variantes). Esta suite mira textos exactos: se fija la original.
+\App\Support\Botica\Bot\Variantes::fijar(0);
+
 $cid = (int) ($argv[1] ?? 2);
 $ok = 0; $mal = 0; $rutas = [];
 function caso(string $nombre, bool $cumple, string $detalle = ''): void

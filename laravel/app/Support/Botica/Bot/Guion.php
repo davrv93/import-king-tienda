@@ -40,6 +40,10 @@ final class Guion
     public const MEDIOS = ['foto', 'video'];
     public const MIMES = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp', 'video/mp4' => 'mp4'];
 
+    /** Redacciones alternativas por paso (además de la principal): el cliente recibe una distinta cada vez (Variantes). */
+    public const MAX_VARIANTES = 3;
+
+    /** La redacción original de la línea de cierre y de «¿quieres ver más?» (Variantes: guion.cierre, guion.pide_mas). */
     public const CIERRE = '¿Te paso el catálogo o buscas un perfume en especial? 🙌';
     public const PIDE_MAS = '¿Quieres ver más? Responde *más* 🙌';
 
@@ -248,9 +252,12 @@ final class Guion
      * como {texto: pie, interactivo: {medio}}. Máximo MEDIOS_POR_ENVIO fotos y videos por tanda: si quedan pasos,
      * `siguiente` es el índice del próximo (el motor pide «más»). Sin apertura ni cierre: eso lo pone envio().
      *
+     * Cada paso de texto y cada pie puede tener `variantes` (hasta MAX_VARIANTES redacciones además de la principal):
+     * con `$S` (estado del turno) se elige una distinta a la última que recibió ese cliente; sin `$S` sale la principal.
+     *
      * @return array{respuestas:array, siguiente:?int, medios:int, total:int, hasta:int}
      */
-    public static function mensajes(array $g, int $desde = 0): array
+    public static function mensajes(array $g, int $desde = 0, ?array &$S = null): array
     {
         $pasos = array_values($g['pasos'] ?? []);
         $n = count($pasos);
@@ -262,36 +269,60 @@ final class Guion
                 if ($medios >= self::MEDIOS_POR_ENVIO) break;
                 $medios++;
                 $pie = trim((string) ($p['pie'] ?? ''));
+                if ($pie !== '') $pie = Variantes::elegir($S, "guion.{$g['clave']}." . ($i + 1) . '.pie', self::redacciones($pie, $p));
                 $etq = $p['tipo'] === 'video' ? '🎥 Video' : '📷 Foto';
                 $resp[] = ['texto' => $pie !== '' ? $pie : "{$etq} " . ($i + 1) . ' del guion',
                     'interactivo' => ['medio' => $p['imagen'] + ['tipo' => $p['tipo'], 'pie' => $pie, 'guion' => $g['clave'], 'paso' => $i + 1]]];
             } else {
-                $resp[] = (string) $p['texto'];
+                $resp[] = Variantes::elegir($S, "guion.{$g['clave']}." . ($i + 1), self::redacciones((string) $p['texto'], $p));
             }
         }
         return ['respuestas' => $resp, 'siguiente' => $i < $n ? $i : null, 'medios' => $medios, 'total' => $n, 'hasta' => $i];
     }
 
+    /** La redacción principal y sus variantes, en ese orden (la principal siempre es la 0). @return string[] */
+    private static function redacciones(string $principal, array $paso): array
+    {
+        return array_merge([$principal], array_values(array_filter(array_map('strval', (array) ($paso['variantes'] ?? [])), fn ($v) => trim($v) !== '')));
+    }
+
+    /**
+     * Todos los textos de los pasos `$desde`..`$hasta` (índices 0, hasta excluido) con sus variantes: lo que el dueño
+     * escribió, para que el Verificador admita las cifras de cualquiera de las redacciones. @return string[]
+     */
+    public static function textosDe(array $g, int $desde = 0, ?int $hasta = null): array
+    {
+        $pasos = array_values($g['pasos'] ?? []);
+        $hasta ??= count($pasos);
+        $out = [];
+        foreach (array_slice($pasos, max(0, $desde), max(0, $hasta - $desde)) as $p) {
+            foreach (array_merge([(string) ($p['texto'] ?? ''), (string) ($p['pie'] ?? '')], array_map('strval', (array) ($p['variantes'] ?? []))) as $t) {
+                if (trim($t) !== '') $out[] = $t;
+            }
+        }
+        return $out;
+    }
+
     /**
      * La tanda completa tal como sale por el chat: apertura con «mi king» si el primer paso no lo trae, los pasos, y al
      * final «¿Quieres ver más?» (si quedan) o la línea que vuelve a la venta (salvo que el último paso ya la traiga).
-     * El motor y el botón «Probar» usan esto mismo.
+     * El motor y el botón «Probar» usan esto mismo. Con `$S` cada texto sale en una de sus redacciones (Variantes).
      */
-    public static function envio(array $g, int $desde = 0): array
+    public static function envio(array $g, int $desde = 0, ?array &$S = null): array
     {
-        $m = self::mensajes($g, $desde);
+        $m = self::mensajes($g, $desde, $S);
         $primero = $m['respuestas'][0] ?? '';
         $txt = is_array($primero) ? (string) ($primero['texto'] ?? '') : (string) $primero;
         $l = [];
-        if (! Verificador::tieneMiKing($txt)) $l[] = $desde > 0 ? 'Van más mi king 👇' : 'Claro mi king 👑 Mira lo que entregamos 👇';
+        if (! Verificador::tieneMiKing($txt)) $l[] = Variantes::texto($S, $desde > 0 ? 'guion.mas_apertura' : 'guion.apertura');
         foreach ($m['respuestas'] as $r) $l[] = $r;
         if ($m['siguiente'] !== null) {
-            $l[] = self::PIDE_MAS;
+            $l[] = Variantes::texto($S, 'guion.pide_mas');
         } else {
             $ultimo = end($m['respuestas']);
             $ut = Texto::norm(is_array($ultimo) ? (string) ($ultimo['texto'] ?? '') : (string) $ultimo);
             // Si el dueño ya cerró volviendo a la venta («¿te paso el catálogo…?»), no se repite.
-            if (! Texto::tiene($ut, 'catalogo|perfume en especial|que perfume buscas')) $l[] = self::CIERRE;
+            if (! Texto::tiene($ut, 'catalogo|perfume en especial|que perfume buscas')) $l[] = Variantes::texto($S, 'guion.cierre');
         }
         $m['respuestas'] = $l;
         return $m;
@@ -360,9 +391,10 @@ final class Guion
                 $v = Verificador::verificar($t, Verificador::permitido($cid, [], $t));
                 if ($v) throw new \InvalidArgumentException("El paso {$n} rompe una regla de la casa: " . implode('; ', $v) . '.');
             }
+            $variantes = self::limpiarVariantes($cid, $n, $tipo === 'texto' ? $texto : $pie, $p['variantes'] ?? []);
             if ($tipo === 'texto') {
                 if ($texto === '') throw new \InvalidArgumentException("El paso {$n} es de texto y está vacío.");
-                $out[] = ['tipo' => 'texto', 'texto' => $texto];
+                $out[] = ['tipo' => 'texto', 'texto' => $texto] + ($variantes ? ['variantes' => $variantes] : []);
                 continue;
             }
             $img = is_array($p['imagen'] ?? null) ? $p['imagen'] : [];
@@ -375,7 +407,37 @@ final class Guion
                 'ruta' => $ruta, 'disco' => in_array($img['disco'] ?? '', ['s3', 'local'], true) ? $img['disco'] : 's3',
                 'nombre' => mb_substr(trim((string) ($img['nombre'] ?? basename($ruta))), 0, 80), 'mime' => isset(self::MIMES[$mime]) ? $mime : 'image/jpeg',
                 'ancho' => (int) ($img['ancho'] ?? 0) ?: null, 'alto' => (int) ($img['alto'] ?? 0) ?: null, 'bytes' => (int) ($img['bytes'] ?? 0) ?: null,
-            ]];
+            ]] + ($variantes ? ['variantes' => $variantes] : []);
+        }
+        return $out;
+    }
+
+    /**
+     * Las variaciones de un paso (hasta MAX_VARIANTES, además de la principal), con las mismas reglas que el texto
+     * principal: no vacías, de hasta MAX_TEXTO caracteres, sin «pago confirmado» ni voseo y distintas entre sí.
+     *
+     * @return string[]
+     */
+    public static function limpiarVariantes(int $cid, int $n, string $principal, $entrada): array
+    {
+        if ($entrada === null || $entrada === []) return [];
+        if (! is_array($entrada)) throw new \InvalidArgumentException("Las variaciones del paso {$n} no son válidas.");
+        $entrada = array_values($entrada);
+        if (count($entrada) > self::MAX_VARIANTES) throw new \InvalidArgumentException("El paso {$n} tiene más de " . self::MAX_VARIANTES . ' variaciones (el máximo es ' . self::MAX_VARIANTES . ').');
+        if (trim($principal) === '') throw new \InvalidArgumentException("Escribe primero el texto del paso {$n}: las variaciones son redacciones alternativas de ese texto.");
+        $clave = fn (string $t) => mb_strtolower(trim(preg_replace('/\s+/u', ' ', $t)));
+        $vistas = [$clave($principal)];
+        $out = [];
+        foreach ($entrada as $j => $v) {
+            $k = $j + 1;
+            $v = trim((string) (is_array($v) ? ($v['texto'] ?? '') : $v));
+            if ($v === '') throw new \InvalidArgumentException("La variación {$k} del paso {$n} está vacía.");
+            if (mb_strlen($v) > self::MAX_TEXTO) throw new \InvalidArgumentException("La variación {$k} del paso {$n} pasa de " . self::MAX_TEXTO . ' caracteres.');
+            $viol = Verificador::verificar($v, Verificador::permitido($cid, [], $v));
+            if ($viol) throw new \InvalidArgumentException("La variación {$k} del paso {$n} rompe una regla de la casa: " . implode('; ', $viol) . '.');
+            if (in_array($clave($v), $vistas, true)) throw new \InvalidArgumentException("La variación {$k} del paso {$n} repite otra redacción del mismo paso.");
+            $vistas[] = $clave($v);
+            $out[] = $v;
         }
         return $out;
     }

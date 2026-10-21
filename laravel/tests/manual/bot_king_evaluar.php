@@ -20,6 +20,11 @@
  * También `"nombre"` (perfil de WhatsApp; '' = sin nombre) y `"ahora"` ("2026-10-21 12:00", hora de Lima) por caso, y
  * en `esperado`: `"pasos"` / `"sin_pasos"` (pasos de traza que deben / no deben salir, p. ej. "bot.memoria").
  *
+ * Variaciones (Bot\Variantes, 21-10): `--variante=N` (1 a 3) corre los mismos casos pidiendo esa redacción de CADA texto del bot
+ * (`ctx['variantes'] = N`). Los textos cambian, así que se ignoran `contiene`/`no_contiene`; siguen valiendo la intención, `derivar`,
+ * los pasos de traza y las reglas globales (mi king, ningún «pago confirmado», ninguna cifra ajena). Sin la bandera es la
+ * redacción 0 (la original) y todo se comprueba como siempre. Lo usa tests/manual/bot_king_variantes.php.
+ *
  * Guion «evidencia» (Bot\Guion, tabla wa_guiones): un caso con `"guion": "evidencia"` siembra, dentro de la transacción, un
  * guion activo de 13 pasos (3 textos + 10 fotos con rutas de mentira: al simular no se lee ningún archivo) → la opción 6 del
  * menú y la intención `evidencia`. Sin esa clave la tabla queda vacía para la empresa: `confianza` como siempre.
@@ -41,6 +46,8 @@ $cid = 2;
 $numero = '51999000111';
 $usarIa = in_array('--ia', $argv, true);
 $verboso = in_array('-v', $argv, true);
+$variante = 0;
+foreach ($argv as $a) if (str_starts_with($a, '--variante=')) $variante = max(0, min(3, (int) substr($a, 11)));
 $archivo = null;
 foreach (array_slice($argv, 1) as $a) if ($a[0] !== '-') $archivo = $a;
 $archivo ??= __DIR__ . '/bot_king_casos.json';
@@ -130,7 +137,7 @@ try {
             $R = Motor::responder($cid, $numero, (string) $msg['texto'], [
                 'tipo' => $msg['tipo'] ?? 'texto', 'simular' => true, 'ia' => $usarIa, 'sesion' => $ses, 'nombre' => $c['nombre'] ?? 'Cliente',
                 'ahora' => $ahoraCaso,
-            ] + ($memoria !== null ? ['memoria' => $memoria] : []));
+            ] + ($variante > 0 ? ['variantes' => $variante] : []) + ($memoria !== null ? ['memoria' => $memoria] : []));
             $ses = $R['sesion'];
             $turno = textoDe($R);
             // ── reglas globales, turno a turno ──
@@ -161,8 +168,10 @@ try {
         $txt = Texto::norm(textoDe($R));
         if (isset($e['intencion']) && strtolower($e['intencion']) !== strtolower($R['intencion'])) $fallos[] = "intención {$R['intencion']} ≠ {$e['intencion']}";
         if (isset($e['derivar']) && (bool) $e['derivar'] !== (bool) $R['derivar']) $fallos[] = 'derivar ' . ($R['derivar'] ? 'true' : 'false') . ' ≠ ' . ($e['derivar'] ? 'true' : 'false');
-        foreach ($e['contiene'] ?? [] as $s) if (! str_contains($txt, Texto::norm((string) $s))) $fallos[] = "falta «{$s}»";
-        foreach ($e['no_contiene'] ?? [] as $s) if ($s !== '' && str_contains($txt, Texto::norm((string) $s))) $fallos[] = "sobra «{$s}»";
+        if ($variante === 0) {
+            foreach ($e['contiene'] ?? [] as $s) if (! str_contains($txt, Texto::norm((string) $s))) $fallos[] = "falta «{$s}»";
+            foreach ($e['no_contiene'] ?? [] as $s) if ($s !== '' && str_contains($txt, Texto::norm((string) $s))) $fallos[] = "sobra «{$s}»";
+        }
         $pasosR = array_column($R['pasos'] ?? [], 'paso');
         foreach ($e['pasos'] ?? [] as $s) if (! in_array($s, $pasosR, true)) $fallos[] = "falta el paso de traza {$s}";
         foreach ($e['sin_pasos'] ?? [] as $s) if (in_array($s, $pasosR, true)) $fallos[] = "sobra el paso de traza {$s}";
@@ -185,7 +194,7 @@ foreach ($filas as $f) {
 }
 $total = $ok + $mal;
 $pct = $total ? round($ok * 100 / $total, 1) : 0;
-echo "\nCasos: {$ok}/{$total} ({$pct} %)" . ($usarIa ? '  [con IA]' : '  [sin IA]') . "\n";
+echo "\nCasos: {$ok}/{$total} ({$pct} %)" . ($usarIa ? '  [con IA]' : '  [sin IA]') . ($variante > 0 ? "  [redacción {$variante} de cada texto]" : '') . "\n";
 $globales = array_values(array_unique($globales));
 echo $globales ? "Reglas globales ROTAS (" . count($globales) . "):\n  - " . implode("\n  - ", $globales) . "\n" : "Reglas globales: todas cumplidas.\n";
 if ($avisos) echo "Reglas del modelo que no coinciden (informativo, no cuenta como fallo):\n  - " . implode("\n  - ", $avisos) . "\n";

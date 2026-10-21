@@ -3,6 +3,7 @@
 namespace App\Support\Botica;
 
 use App\Support\Avisos\Cola;
+use App\Support\Botica\Bot\Variantes;
 use App\Support\GlobalSetting;
 use App\Support\WhatsApp;
 use Illuminate\Support\Facades\DB;
@@ -563,7 +564,7 @@ class PagoWhatsApp
             $url = '';
             try { $url = trim((string) (\App\Support\Botica\Bot\Config::de($cid)['negocio']['tienda_url'] ?? '')); } catch (\Throwable $e) { /* sin URL se omite */ }
             // Una foto que no es pago y no tiene orden normalmente no merece respuesta; el resumen de un pedido sí (abajo).
-            if (self::acuseActivo($cid) && ($txt = self::textoCliente($r['estado'], $codigo, $monto, ! empty($r['sin_productos']), $r['lectura'] ?? null, $url, $p !== null)) !== null) {
+            if (self::acuseActivo($cid) && ($txt = self::textoCliente($r['estado'], $codigo, $monto, ! empty($r['sin_productos']), $r['lectura'] ?? null, $url, $p !== null, $cid, $numero)) !== null) {
                 Cola::encolar($cid, 'bot', self::digitos($numero), $txt, 'pago_wa:' . ($r['pago_id'] ?? md5($txt)), 1);
                 Traza::anotar($cid, $numero, 'bot', 'acuse.encolado', mb_substr($txt, 0, 180), ['estado' => $r['estado']], $p ? (int) $p->id : null);
                 Cola::drenarBot(5, $cid);
@@ -595,30 +596,32 @@ class PagoWhatsApp
      * al cliente no le dice nada. Ahora solo confirma que la recibió y que un asesor la revisa; si es el resumen de un
      * pedido, lo reconoce y lo manda a la web; si no es un pago, calla.
      *
+     * Variaciones (21-10): con `$cid` y `$numero` la redacción cambia de un cliente a otro y nunca se repite igual dos
+     * veces seguidas al mismo (Bot\Variantes); sin ellos sale siempre la original.
+     *
      * @param array|null $lectura lo que dijo la IA o el plan B local (tipo: pago | resumen_pedido | pago_probable | desconocida | otro)
      */
-    public static function textoCliente(string $estado, ?string $codigo, $monto, bool $sinProductos = false, ?array $lectura = null, string $url = '', bool $tieneOrden = false): ?string
+    public static function textoCliente(string $estado, ?string $codigo, $monto, bool $sinProductos = false, ?array $lectura = null, string $url = '', bool $tieneOrden = false, ?int $cid = null, ?string $numero = null): ?string
     {
         $soles = $monto !== null ? ' de *S/ ' . number_format((float) $monto, 2) . '*' : '';
+        $dec = fn (string $clave, array $vars = []) => Variantes::paraCliente($cid, $numero, $clave, $vars);
         if ($estado === 'creada' && $sinProductos) {
-            return "¡Gracias, mi king! 🙌 Recibí tu pago{$soles} y lo registré como la orden *{$codigo}*. Para completarla, dime qué perfume quieres y cuántas unidades; con eso un asesor lo valida y te confirma. 🕐";
+            return $dec('pagowa.creada_sin_productos', ['soles' => $soles, 'cod' => $codigo]);
         }
         $tipo = (string) ($lectura['tipo'] ?? '');
         if ($estado === 'no_es_pago') {
             // Resumen de una compra de la tienda enviado por el chat, sin orden unida: se le indica el camino, sin cifras.
             if ($tipo === 'resumen_pedido' && ! $tieneOrden) {
-                return 'Vi tu resumen mi king 👑 Para registrar tu pedido hazlo en la web' . ($url !== '' ? " {$url}" : '') . ' y mándame por aquí la cap del pago 🙌';
+                return $dec('pagowa.resumen', ['url' => $url !== '' ? " {$url}" : '']);
             }
             return null;
         }
         if ($estado === 'sin_orden') {
-            return $tipo === 'pago_probable'
-                ? 'Recibí tu captura mi king 🙌 Un asesor la revisa y te escribe por aquí 👑'
-                : '¡Recibido mi king! 🙌 Un asesor revisa tu imagen y te escribe por aquí.';
+            return $dec($tipo === 'pago_probable' ? 'pagowa.sin_orden_probable' : 'pagowa.sin_orden');
         }
         return match ($estado) {
-            'unida', 'creada' => "¡Gracias, mi king! 🙌 Recibí tu pago{$soles} para la orden *{$codigo}*. Lo estamos validando y te aviso apenas se confirme. 🕐",
-            'duplicada' => $codigo ? "Esa captura ya la tengo registrada en la orden *{$codigo}*, mi king. 👌 Te aviso apenas se confirme." : null,
+            'unida', 'creada' => $dec('pagowa.unida', ['soles' => $soles, 'cod' => $codigo]),
+            'duplicada' => $codigo ? $dec('pagowa.duplicada', ['cod' => $codigo]) : null,
             default => null,
         };
     }

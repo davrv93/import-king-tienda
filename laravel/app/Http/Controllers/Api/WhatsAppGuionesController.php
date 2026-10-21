@@ -23,7 +23,9 @@ use Illuminate\Support\Facades\Log;
  *   POST   /bot/guiones/{clave}/fotos            multipart `archivo` (foto JPEG/PNG/WebP ≤ 5 MB o video mp4 ≤ 16 MB)
  *   DELETE /bot/guiones/{clave}/fotos            {ruta}  (solo si ningún paso guardado la usa)
  *   GET    /bot/guiones/{clave}/fotos/{archivo}  el archivo (vista previa autenticada)
- *   POST   /bot/guiones/{clave}/probar           {desde?} → los mensajes que mandaría, sin enviar
+ *   POST   /bot/guiones/{clave}/probar           {pasos?, desde?, variante?} → los mensajes que mandaría, sin enviar
+ *                                                `variante` 0 = la principal de cada paso (por defecto), 1–3 = esa variación (un paso que no la
+ *                                                tiene sale con su principal)
  */
 class WhatsAppGuionesController extends Controller
 {
@@ -157,15 +159,20 @@ class WhatsAppGuionesController extends Controller
             foreach (array_values($pasos) as $p) {
                 if (! is_array($p)) continue;
                 $tipo = in_array($p['tipo'] ?? '', Guion::TIPOS, true) ? $p['tipo'] : 'texto';
-                $prueba['pasos'][] = $tipo === 'texto'
+                $variantes = array_values(array_filter(array_map('strval', array_slice((array) ($p['variantes'] ?? []), 0, Guion::MAX_VARIANTES)), fn ($v) => trim($v) !== ''));
+                $prueba['pasos'][] = ($tipo === 'texto'
                     ? ['tipo' => 'texto', 'texto' => (string) ($p['texto'] ?? '')]
-                    : ['tipo' => $tipo, 'pie' => (string) ($p['pie'] ?? ''), 'imagen' => is_array($p['imagen'] ?? null) ? $p['imagen'] : []];
+                    : ['tipo' => $tipo, 'pie' => (string) ($p['pie'] ?? ''), 'imagen' => is_array($p['imagen'] ?? null) ? $p['imagen'] : []])
+                    + ($variantes ? ['variantes' => $variantes] : []);
             }
             $g = $prueba;
         }
         if (! $g['pasos']) return response()->json(['message' => 'El guion no tiene pasos todavía.'], 422);
         $desde = max(0, (int) $request->input('desde', 0));
-        $m = Guion::envio($g, $desde);
+        // Variante a mostrar: 0 = la principal; 1–3 = esa variación. Es la misma elección determinista del simulador del bot.
+        $variante = max(0, min(Guion::MAX_VARIANTES, (int) $request->input('variante', 0)));
+        $S = ['sim' => true, 'ctx' => ['variantes' => $variante], 'ses' => []];
+        $m = Guion::envio($g, $desde, $S);
         $mensajes = [];
         foreach ($m['respuestas'] as $r) {
             if (is_array($r)) {
@@ -182,7 +189,8 @@ class WhatsAppGuionesController extends Controller
             'mensajes' => $mensajes, 'desde' => $desde + 1, 'hasta' => $m['hasta'], 'total' => $m['total'], 'medios' => $m['medios'],
             'siguiente' => $m['siguiente'] !== null ? $m['siguiente'] : null,
             'aviso' => $m['siguiente'] !== null ? 'Pasa de ' . Guion::MEDIOS_POR_ENVIO . ' fotos/videos: el bot manda esta tanda y pide «más» para seguir.' : null,
-            'activo' => (bool) $g['activo'],
+            'activo' => (bool) $g['activo'], 'variante' => $variante,
+            'variantes' => max(0, ...array_map(fn ($p) => count((array) ($p['variantes'] ?? [])), $g['pasos'])),
         ]);
     }
 

@@ -1352,7 +1352,7 @@ class AvisosController extends Controller
             // Nota de voz: en pausa semanal no se transcribe (el motor solo avisa del horario).
             if ($ik['audio'] && ! \App\Support\Botica\Bot\Motor::enPausa($companyId)) {
                 if (class_exists(Transcripcion::class) && Transcripcion::disponible()) {
-                    Cola::encolar($companyId, 'bot', $numero, 'Te escucho mi king 🎧 dame un segundo…', 'bot:audio-acuse:' . $numero . ':' . $ik['wa_id'], 1);
+                    Cola::encolar($companyId, 'bot', $numero, \App\Support\Botica\Bot\Variantes::paraCliente($companyId, $numero, 'audio.acuse'), 'bot:audio-acuse:' . $numero . ':' . $ik['wa_id'], 1);
                     Cola::drenarBot(5, $companyId);
                     $texto = (string) Transcripcion::deWhatsApp((string) $ik['instancia'], (string) $ik['wa_id']);
                     if (trim($texto) !== '') {
@@ -1363,12 +1363,12 @@ class AvisosController extends Controller
                             }
                         } catch (\Throwable $e) { /* el buzón es de consulta */ }
                     } else {
-                        Cola::encolar($companyId, 'bot', $numero, 'No logré entender tu nota de voz mi king 🙏 ¿Me lo escribes por aquí, por favor?', 'bot:audio-fallo:' . $numero . ':' . $ik['wa_id'], 1);
+                        Cola::encolar($companyId, 'bot', $numero, \App\Support\Botica\Bot\Variantes::paraCliente($companyId, $numero, 'audio.fallo'), 'bot:audio-fallo:' . $numero . ':' . $ik['wa_id'], 1);
                         Cola::drenarBot(5, $companyId);
                         return;
                     }
                 } else {
-                    Cola::encolar($companyId, 'bot', $numero, 'Mi king, por ahora no puedo escuchar audios 🙏 ¿Me lo escribes por aquí, por favor?', 'bot:audio-nodisp:' . $numero . ':' . $ik['wa_id'], 1);
+                    Cola::encolar($companyId, 'bot', $numero, \App\Support\Botica\Bot\Variantes::paraCliente($companyId, $numero, 'audio.no_disponible'), 'bot:audio-nodisp:' . $numero . ':' . $ik['wa_id'], 1);
                     Cola::drenarBot(5, $companyId);
                     return;
                 }

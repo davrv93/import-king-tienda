@@ -25,6 +25,7 @@ use Illuminate\Support\Facades\Log;
  *        etapas, ni sesión guardada, ni memoria), ahora (Carbon), sesion (entra y sale en simular), ia (false apaga Gemini),
  *        wa_id, pago_wa_activo (fuerza el valor), filtros (true = respeta apagado/piloto/persona también al simular),
  *        memoria (array de Bot\Memoria: en simular sustituye a la tabla wa_memoria para sembrar casos).
+ *        variantes (qué redacción de cada texto: índice 0–3, ['clave' => n] o 'azar'; ver Bot\Variantes: en simular es la 0).
  *
  * Flujo (20-10: la comprensión es semántica; las reglas quedan como estructura y guardarraíles):
  *   filtros de silencio → pausa semanal → adjuntos → ¿contesta a la oferta del asesor? → reglas ESTRUCTURALES (menú por
@@ -104,7 +105,7 @@ final class Motor
             $toca = $S['sim'] ? (($S['ses']['pausa_dia'] ?? null) !== $dia) : Pausa::tocaAvisar($cid, $S['numero'], $S['ahora']);
             $S['ses']['pausa_dia'] = $dia;
             $S['pasos'][] = ['paso' => 'bot.pausa', 'resumen' => $toca ? 'Pausa semanal: se avisa al cliente (1 vez al día)' : 'Pausa semanal: ya se le avisó hoy, en silencio', 'detalle' => ['hasta' => Pausa::ventana($cfg, $S['ahora'])[1]->toIso8601String()], 'ms' => null];
-            return self::r($S, $toca ? [Pausa::mensaje($cfg)] : [], 'pausa', '§10.8', null, false, null, 1.0);
+            return self::r($S, $toca ? [Pausa::mensaje($cfg, $S)] : [], 'pausa', '§10.8', null, false, null, 1.0);
         }
 
         // ── Adjuntos ───────────────────────────────────────────────────
@@ -114,7 +115,7 @@ final class Motor
                 && Texto::tiene(Texto::norm($S['texto']), '(llevo|son|total|seleccion|escogi)\D{0,12}\d|\d{1,3}\s+(perfumes|unidades|frascos)');
             if (! $comoTexto) return self::voucher($S);
         } elseif (in_array($tipo, ['audio'], true) && $S['texto'] === '') {
-            return self::r($S, ['No te pude escuchar mi king 🙏 ¿Me lo escribes por aquí, por favor?'], 'desconocido', '§10.8', null, false, null, 0.5);
+            return self::r($S, [Variantes::texto($S, 'audio.no_escuche')], 'desconocido', '§10.8', null, false, null, 0.5);
         } elseif (! in_array($tipo, ['texto', 'audio', 'imagen', 'documento'], true) && $S['texto'] === '') {
             return self::r($S, [], 'adjunto', 'sin_respuesta', null, false, null, 1.0);
         }
@@ -181,7 +182,7 @@ final class Motor
         if (! empty($cls['extra']['charla'])) return self::reconducir($S, 'charla');
         // «¿Eres un bot?»: lo dice y OFRECE el asesor (ficha §1); antes el e5 lo mandaba derecho a una persona (20-10, hallazgo 8).
         if (! empty($cls['extra']['es_bot'])) {
-            return self::derivacion($S, 'como_funciona', 'preguntó si es un bot', '§10.8', 'Soy el asistente de Imports King mi king 👑 Te ayudo con precios, pedidos y pagos.');
+            return self::derivacion($S, 'como_funciona', 'preguntó si es un bot', '§10.8', Variantes::texto($S, 'asesor.es_bot'));
         }
 
         // (El clasificador e5 ya tuvo su turno en decidir(): aquí llega lo que ni él entendió.)
@@ -320,7 +321,7 @@ final class Motor
         $S['modelo'] = $A['modelo'];
         $linea = $A['respuestas'] && is_string($A['respuestas'][0]) ? $A['respuestas'][0] : null;
         if ($A['accion'] === 'pasar_asesor') {
-            return self::derivacion($S, 'asesor', 'agente: ' . ($A['motivo'] ?? 'pidió un asesor'), 'agente', $linea ?? 'Claro mi king, ya aviso a un asesor para que te escriba por aquí 🙌', true);
+            return self::derivacion($S, 'asesor', 'agente: ' . ($A['motivo'] ?? 'pidió un asesor'), 'agente', $linea ?? Variantes::texto($S, 'asesor.directo'), true);
         }
         // La oferta del asesor lleva la intención del turno (lo que hizo con herramientas, o «conversacion»), no «desconocido»: el agente sí entendió.
         if ($A['accion'] === 'ofrecer_asesor') {
@@ -358,18 +359,18 @@ final class Motor
         }
         $S['ses']['saludo_vuelta'] = true;
         $nom = Memoria::primerNombre($S['nombre'] !== '' ? $S['nombre'] : (string) ($S['mem']['nombre'] ?? ''));
-        $texto = '¡Hola de nuevo,' . ($nom !== '' ? ' ' . $nom : '') . ' mi king! 👑';
+        $texto = Variantes::texto($S, 'saludo.vuelve', ['cliente' => $nom !== '' ? ' ' . $nom : '']);
         $hechos = ['horas_sin_escribir' => $h, 'nombre_usado' => $nom !== ''];
         $ped = Memoria::pedidoVigente($S['mem'], $S['ahora']);
         if ($ped) {
-            $texto .= "\nÍbamos con el {$ped['nombre']}" . (! empty($ped['cantidad']) ? ' (' . (int) $ped['cantidad'] . ' u.)' : '') . ': ¿seguimos con ese pedido o buscas otro perfume?';
+            $texto .= "\n" . Variantes::texto($S, 'saludo.pedido', ['perfume' => $ped['nombre'], 'cant' => ! empty($ped['cantidad']) ? ' (' . (int) $ped['cantidad'] . ' u.)' : '']);
             $hechos['pedido_en_curso'] = ['nombre' => $ped['nombre'], 'cantidad' => $ped['cantidad'] ?? null, 'etapa' => $ped['etapa']];
             // El «sí / ese mismo / ¿cuántas te dije?» siguiente retoma ese pedido (20-10, hallazgo 11).
             $S['ses']['pedido'] = ['id' => (int) $ped['id']] + (! empty($ped['cantidad']) ? ['cantidad' => (int) $ped['cantidad']] : []);
             $S['ses']['espera'] = 'retomar';
         }
         self::usoMemoria($S, $ped ? 'Cliente que vuelve con un pedido a medias: lo retoma' : 'Cliente que vuelve: saludo por su nombre', $hechos);
-        $m = Plantillas::menu($S['cfg'], $S['nombre'] !== '' ? $S['nombre'] : (string) ($S['mem']['nombre'] ?? ''), true, $S['guion'] ?? null);
+        $m = Plantillas::menu($S['cfg'], $S['nombre'] !== '' ? $S['nombre'] : (string) ($S['mem']['nombre'] ?? ''), true, $S['guion'] ?? null, $S);
         $S['ses']['ultimo_menu'] = true;
         $S['ses']['menu_hasta'] = time() + 1200;
         return self::r($S, [$texto, $m], 'saludo', '§10.8', ['plantilla' => 'menú', 'vars' => ['NOMBRE' => 'perfil de WhatsApp', 'PEDIDO_EN_CURSO' => 'memoria del cliente']]);
@@ -386,15 +387,11 @@ final class Motor
         $n = (int) ($S['ses']['reconduce_n'] ?? 0);
         if ($n >= 2) {
             $S['pasos'][] = ['paso' => 'bot.reconduce', 'resumen' => 'tercer desvío seguido → asesor', 'detalle' => ['motivo' => $motivo, 'intento' => $n + 1], 'ms' => null];
-            return self::derivacion($S, 'desconocido', 'conversación fuera de tema', '§10.2', 'Mi king, creo que no te estoy entendiendo bien 🙏');
+            return self::derivacion($S, 'desconocido', 'conversación fuera de tema', '§10.2', Variantes::texto($S, 'reconduce.tercero'));
         }
         [$estado, $paso, $fuente, $hechos] = self::siguientePaso($S);
-        $apertura = [
-            'charla' => ['Jaja aquí estoy mi king 😄', 'Aquí sigo mi king 🙌'],
-            'fuera_tema' => ['De eso no te puedo ayudar por aquí mi king 😅', 'Mi king, yo solo veo perfumes y pedidos 😅'],
-            'desconocido' => ['No te entendí bien mi king 🤔', 'Perdona mi king, aún no te entiendo 🙏'],
-        ];
-        $linea = ($apertura[$motivo] ?? $apertura['desconocido'])[min($n, 1)] . ' ' . $paso;
+        $tipo = in_array($motivo, ['charla', 'fuera_tema'], true) ? $motivo : 'desconocido';
+        $linea = Variantes::texto($S, "reconduce.{$tipo}." . (min($n, 1) + 1)) . ' ' . $paso;
         $S['ses']['reconduce_n'] = $n + 1;
         $S['pasos'][] = ['paso' => 'bot.reconduce', 'resumen' => "{$estado} → " . mb_substr($paso, 0, 90),
             'detalle' => ['motivo' => $motivo, 'estado' => $estado, 'intento' => $n + 1, 'fuente' => $fuente], 'ms' => null];
@@ -434,12 +431,12 @@ final class Motor
         if ($ped && $etapa === 'cantidad' && (float) $ped->stock > 0) {
             $S['ses']['pedido'] = ['id' => (int) $ped->id];
             $S['ses']['espera'] = 'cantidad';
-            return ['espera cantidad', "¿Cuántas unidades del {$ped->name} quieres? Dime solo el número 🙌", $fuente,
+            return ['espera cantidad', Variantes::texto($S, 'paso.cantidad', ['perfume' => $ped->name]), $fuente,
                 ['pedido_en_curso' => ['nombre' => $ped->name, 'etapa' => 'cantidad']]];
         }
         if ($ped && $etapa === 'web' && $cant && $url !== '') {
             $S['ses']['pedido'] = ['id' => (int) $ped->id, 'cantidad' => $cant];
-            return ['total dado, falta la web', "Sigo con tu pedido de {$cant} {$ped->name}: hazlo en la web {$url} y mándame la cap del pago 🙌", $fuente,
+            return ['total dado, falta la web', Variantes::texto($S, 'paso.web', ['cant' => $cant, 'perfume' => $ped->name, 'url' => $url]), $fuente,
                 ['pedido_en_curso' => ['nombre' => $ped->name, 'cantidad' => $cant, 'etapa' => 'web']]];
         }
         // Último perfume consultado: de la sesión, o de la memoria si fue hace menos de 24 h.
@@ -455,9 +452,9 @@ final class Motor
         if ($p && (float) $p->stock > 0) {
             $S['ses']['pedido'] = ['id' => (int) $p->id];
             $S['ses']['espera'] = 'cantidad';
-            return ['último perfume consultado', "¿Te interesa el {$p->name}? Dime cuántas unidades 🙌", $fuente, ['perfume_reciente' => $p->name]];
+            return ['último perfume consultado', Variantes::texto($S, 'paso.ultimo', ['perfume' => $p->name]), $fuente, ['perfume_reciente' => $p->name]];
         }
-        return ['sin pendientes', 'Escribe *menú* para ver las opciones 🙌', 'ninguna', []];
+        return ['sin pendientes', Variantes::texto($S, 'paso.menu'), 'ninguna', []];
     }
 
     // ═════════════════════════ respuestas por intención ═════════════════════════
@@ -481,36 +478,36 @@ final class Motor
                 return $R;
 
             case 'gracias':
-                return self::r($S, ['¡A ti mi king! 👑 Cualquier cosa me escribes, y cuéntame cómo te va vendiendo 🙌'], 'gracias', '§10.8');
+                return self::r($S, [Variantes::texto($S, 'gracias')], 'gracias', '§10.8');
 
             case 'asesor':
                 // Enfado (estafa, denuncia, «no quiero bot»): una línea empática y directo a una persona (20-10, hallazgo 15).
                 if ($cls['regla'] === 'enfado') {
                     $S['ses']['reclamo'] = true;
-                    return self::derivacion($S, 'asesor', 'cliente molesto', '§10.4', 'Entiendo tu molestia mi king, y lo siento 🙏 Ya aviso a un asesor para que lo revise y te escriba por aquí.');
+                    return self::derivacion($S, 'asesor', 'cliente molesto', '§10.4', Variantes::texto($S, 'asesor.enfado'));
                 }
                 $pAs = ! empty($x['producto_id']) ? collect(Catalogo::productos($cid))->firstWhere('id', (int) $x['producto_id']) : null;
                 return self::derivacion($S, 'asesor', $pAs ? 'pidió un asesor por el ' . $pAs->name : 'pidió un asesor', '§10.4',
-                    $pAs ? "Claro mi king, ya aviso a un asesor para que te ayude con el {$pAs->name} 🙌" : 'Claro mi king, ya aviso a un asesor para que te escriba por aquí 🙌');
+                    $pAs ? Variantes::texto($S, 'asesor.producto', ['perfume' => $pAs->name]) : Variantes::texto($S, 'asesor.directo'));
             case 'descuento_pedido':
                 $desde = (int) $cfg['negocio']['descuento_desde'];
                 return self::derivacion($S, $i, 'pide descuento', '§10.4', $desde > 0
-                    ? 'El descuento aplica en compras grandes (desde ' . Texto::soles($desde) . ') mi king; lo exacto lo ve el asesor.'
-                    : 'Los descuentos los ve el asesor mi king.');
+                    ? Variantes::texto($S, 'asesor.descuento_desde', ['monto' => Texto::soles($desde)])
+                    : Variantes::texto($S, 'asesor.descuento'));
             case 'saldo_reclamo':
-                return self::derivacion($S, $i, 'consulta o reclamo de un monto', '§10.4', 'Mi king, los saldos y montos los confirma el asesor para no equivocarme. Ya le paso tu consulta y te escribe por aquí 🙌');
+                return self::derivacion($S, $i, 'consulta o reclamo de un monto', '§10.4', Variantes::texto($S, 'asesor.saldo'));
             case 'incidencia_envio':
-                return self::derivacion($S, $i, 'incidencia con el envío', '§10.4', 'Mi king, lamento eso 😔 Ya aviso al asesor para que revise tu envío y te escriba por aquí. Tranqui, lo vemos 🙌');
+                return self::derivacion($S, $i, 'incidencia con el envío', '§10.4', Variantes::texto($S, 'asesor.incidencia'));
             case 'devolucion':
-                return self::derivacion($S, $i, 'pide devolución', '§10.4', 'Entiendo mi king. Las devoluciones las ve el asesor; ya le paso tu caso y te escribe por aquí 🙌');
+                return self::derivacion($S, $i, 'pide devolución', '§10.4', Variantes::texto($S, 'asesor.devolucion'));
             case 'fuera_alcance':
                 $dis = $cls['regla'] === 'disenador_sin_consolidado';
                 return self::derivacion($S, $i, $dis ? 'perfume de diseñador sin consolidado configurado' : 'pide algo que no es perfume', '§10.4', $dis
-                    ? 'Los perfumes de diseñador solo los trabajo por consolidado mi king 👑'
-                    : 'Mi king, yo solo manejo perfumes árabes 👑');
+                    ? Variantes::texto($S, 'fuera.disenador')
+                    : Variantes::texto($S, 'fuera.otro'));
 
             case 'voucher':
-                return self::r($S, ['Mándame la captura del pago por aquí mi king 🙌', 'Si tienes tu código de orden (OV01-…) escríbelo también y lo uno a tu orden 👑'], 'voucher', '§10.5');
+                return self::r($S, [Variantes::texto($S, 'voucher.pide_captura'), Variantes::texto($S, 'voucher.pide_codigo')], 'voucher', '§10.5');
 
             case 'consejo_revender':
                 return self::consejo($S);
@@ -518,10 +515,10 @@ final class Motor
             case 'como_funciona':
                 if ($t('grupo|comunidad')) {
                     $g = Plantillas::grupo($cfg);
-                    if ($g) return self::r($S, ['Claro mi king 👑 Te dejo la invitación 👇', $g['texto']], $i, '§10.8', $g);
+                    if ($g) return self::r($S, [Variantes::texto($S, 'grupo.intro'), $g['texto']], $i, '§10.8', $g);
                     return self::faltante($S, $i, 'grupo_link');
                 }
-                $p = Plantillas::comoFunciona($cfg);
+                $p = Plantillas::comoFunciona($cfg, $S);
                 return $p ? self::r($S, [$p['texto']], $i, '§10.3', $p) : self::faltante($S, $i, 'tienda_url');
 
             case 'mayorista_minimo':
@@ -531,14 +528,14 @@ final class Motor
             case 'confianza':
                 // Con un reclamo previo en la sesión, «¿cómo sé que no es estafa?» no es curiosidad: va directo a una persona (20-10, hallazgo 15).
                 if (! empty($S['ses']['reclamo'])) {
-                    return self::derivacion($S, 'confianza', 'desconfianza tras un reclamo', '§10.4', 'Entiendo mi king 🙏 Un asesor te escribe por aquí y te muestra entregas reales.', true);
+                    return self::derivacion($S, 'confianza', 'desconfianza tras un reclamo', '§10.4', Variantes::texto($S, 'confianza.reclamo'), true);
                 }
                 // Con el guion «evidencia» activo (lo escribe el dueño: fotos y videos de entregas), el bot lo manda tal cual.
                 if (! empty($S['guion'])) return self::evidencia($S, $x);
                 $i = 'confianza';
                 $link = trim((string) $cfg['negocio']['grupo_link']);
-                if ($link === '') return self::derivacion($S, $i, 'sin link del grupo para mostrar entregas', '§10.2', 'Claro mi king 🙌 El asesor te puede mostrar fotos y videos de entregas reales.');
-                return self::r($S, ["Claro mi king 🙌 En el grupo ves fotos y videos de las entregas de cada semana: {$link}", 'Y si quieres, el asesor te comparte más entregas reales 👑'], $i, '§10.8', ['plantilla' => null, 'vars' => ['LINK_GRUPO' => 'config:negocio.grupo_link']]);
+                if ($link === '') return self::derivacion($S, $i, 'sin link del grupo para mostrar entregas', '§10.2', Variantes::texto($S, 'confianza.sin_grupo'));
+                return self::r($S, [Variantes::texto($S, 'confianza.grupo', ['link' => $link]), Variantes::texto($S, 'confianza.grupo_mas')], $i, '§10.8', ['plantilla' => null, 'vars' => ['LINK_GRUPO' => 'config:negocio.grupo_link']]);
 
             case 'pago_datos':
                 return self::pago($S, $x);
@@ -565,7 +562,7 @@ final class Motor
                 $f = Config::faltantesDe($cfg, 'remate');
                 if ($f) return self::faltante($S, $i, 'remate: ' . implode(', ', $f));
                 $S['etapa'] = ['interesado', 'preguntó por remates'];
-                return self::r($S, ['Aquí van los remates mi king 👇', trim($cfg['remate']['texto'])], $i, '§10.2', ['plantilla' => 'texto del dueño', 'vars' => ['TEXTO_REMATE' => 'config:remate.texto']]);
+                return self::r($S, [Variantes::texto($S, 'remate.intro'), trim($cfg['remate']['texto'])], $i, '§10.2', ['plantilla' => 'texto del dueño', 'vars' => ['TEXTO_REMATE' => 'config:remate.texto']]);
 
             case 'envio_info':
                 return self::envioInfo($S);
@@ -575,11 +572,11 @@ final class Motor
                 if (! self::tienePago($S)) {
                     $p = Plantillas::pago($cfg, 'pagos');
                     $S['etapa'] = ['cotizando', 'dio sus datos de envío sin pagar'];
-                    $l = ['Anotado mi king 👑 Me falta tu pago para despacharlo: mándame la cap por aquí y un asesor lo confirma 🙌'];
+                    $l = [Variantes::texto($S, 'envio.sin_pago')];
                     if ($p && empty($S['ses']['pago_enviado'])) { $l[] = $p['texto']; $S['ses']['pago_enviado'] = true; }
                     return self::r($S, $l, $i, '§10.1', count($l) > 1 ? $p : null);
                 }
-                return self::r($S, ['Queda mi king 👑 Cuando salga te mando foto y video del paquete y la guía 📦', 'Cuando lo recojas grábate abriéndolo, así si algo llega mal reclamamos altoque 🙌'], $i, '§10.1');
+                return self::r($S, [Variantes::texto($S, 'envio.queda_a'), Variantes::texto($S, 'envio.queda_b')], $i, '§10.1');
 
             case 'orden_estado':
                 return self::orden($S, $x);
@@ -597,8 +594,10 @@ final class Motor
     {
         $g = $S['guion'];
         $desde = ! empty($x['mas']) ? (int) ($S['ses']['guion_desde'] ?? 0) : 0;
-        $m = Guion::envio($g, $desde);
+        $m = Guion::envio($g, $desde, $S);
         foreach ($m['respuestas'] as $r) $S['extra'][] = is_array($r) ? (string) ($r['texto'] ?? '') : (string) $r;
+        // Todas las redacciones de los pasos de esta tanda son hechos del turno: lo que escribió el dueño nunca lo tumba el Verificador.
+        foreach (Guion::textosDe($g, $desde, $m['hasta']) as $t) $S['extra'][] = $t;
         if ($m['siguiente'] !== null) {
             $S['ses']['espera'] = 'evidencia_mas';
             $S['ses']['guion_desde'] = $m['siguiente'];
@@ -614,7 +613,7 @@ final class Motor
 
     private static function menuR(array &$S): array
     {
-        $m = Plantillas::menu($S['cfg'], $S['nombre'], false, $S['guion'] ?? null);
+        $m = Plantillas::menu($S['cfg'], $S['nombre'], false, $S['guion'] ?? null, $S);
         $S['ses']['ultimo_menu'] = true;
         $S['ses']['menu_hasta'] = time() + 1200;
         return self::r($S, [$m], 'menu', '§10.8', ['plantilla' => 'menú', 'vars' => ['NOMBRE' => 'perfil de WhatsApp']]);
@@ -636,14 +635,14 @@ final class Motor
             return self::r($S, [], 'voucher', 'pago_wa_atiende', null, false, null, 1.0);
         }
         $n = Texto::norm($S['texto']);
-        $l = ['¡Recibido mi king! Un asesor revisa tu pago y te confirma por aquí 🙌'];
-        if (Texto::tiene($n, 'todo de una vez|completo|todo junto')) $l = ['Para nada mi king, igual entras 🙌', 'Un asesor revisa tu pago y te confirma por aquí'];
+        $l = [Variantes::texto($S, 'voucher.recibido')];
+        if (Texto::tiene($n, 'todo de una vez|completo|todo junto')) $l = [Variantes::texto($S, 'voucher.todo_a'), Variantes::texto($S, 'voucher.todo_b')];
         return self::r($S, $l, 'voucher', '§10.5', null, false, null, 1.0);
     }
 
     private static function consejo(array &$S): array
     {
-        $fijo = ['Entre 20 y 25% mi king 👑', 'Con un precio más accesible vendes más al día y tu plata da más vueltas', 'Y sube videos a TikTok y haz lives en horario pico, ahí se mueve harto 🙌'];
+        $fijo = [Variantes::texto($S, 'consejo.margen'), Variantes::texto($S, 'consejo.precio'), Variantes::texto($S, 'consejo.canales')];
         if ($S['ia'] && Llm::disponible($S['cfg'])) {
             $g = Llm::redactar('El cliente revende y pide consejo. Dale el consejo de precio y de canales.', $S['texto'], [
                 'Margen recomendado: ganar entre 20 y 25 % por perfume', 'Canal: videos cortos en TikTok y lives en horario pico',
@@ -666,15 +665,15 @@ final class Motor
         $hayMin = $t('compra minima|minimo|cantidad minima');
         $min = (int) $cfg['negocio']['minimo_mayorista'];
         $l = [];
-        if ($hayMin || ! $hayMay) $l[] = 'Desde 1 unidad mi king 👑';
+        if ($hayMin || ! $hayMay) $l[] = Variantes::texto($S, 'mayorista.desde_1');
         $falta = false;
         if ($hayMay) {
-            if ($min > 0) $l[] = ($l ? 'Y el' : 'El') . " precio mayorista va desde {$min} unidades" . ($l ? '' : ' mi king 👑');
+            if ($min > 0) $l[] = Variantes::texto($S, $l ? 'mayorista.precio_y' : 'mayorista.precio', ['min' => $min]);
             else $falta = true;
         }
-        if ($t('empresa|persona|titular|a nombre')) $l[] = 'El depósito es a persona natural.';
+        if ($t('empresa|persona|titular|a nombre')) $l[] = Variantes::texto($S, 'mayorista.persona');
         if ($falta) {
-            $l[] = 'El mínimo exacto para mayorista lo confirma el asesor mi king.';
+            $l[] = Variantes::texto($S, 'mayorista.minimo_asesor');
             return self::derivacion($S, 'mayorista_minimo', 'mínimo mayorista sin configurar', '§10.2', implode("\n", $l));
         }
         return self::r($S, [implode("\n", $l)], 'mayorista_minimo', '§10.2');
@@ -686,11 +685,11 @@ final class Motor
         // «ahora te envío», «ya te mando la cap»: no hay que explicarle nada, solo esperar la captura (20-10, captura real).
         if (! empty($x['va_a_pagar'])) {
             $S['etapa'] = ['cotizando', 'va a mandar su pago'];
-            return self::r($S, ['Dale mi king 🙌 Mándame la cap del pago por aquí apenas lo hagas y un asesor te lo confirma 👑'], 'pago_datos', '§10.5');
+            return self::r($S, [Variantes::texto($S, 'pago.va_a_pagar')], 'pago_datos', '§10.5');
         }
         if (! empty($x['web_falla'])) {
             $S['etapa'] = ['cotizando', 'pago por WhatsApp'];
-            return self::r($S, ['Tranqui mi king, mándame las caps por aquí 🙌', 'En la web pon cualquier foto y dale a enviar pedido; el asesor te aprueba el pago manual.'], 'pago_datos', '§10.5');
+            return self::r($S, [Variantes::texto($S, 'pago.web_falla_a'), Variantes::texto($S, 'pago.web_falla_b')], 'pago_datos', '§10.5');
         }
         $mod = $S['ses']['modalidad'] ?? null;
         $mod = $mod === 'preventa' && ! empty($cfg['preventa']['abierta']) ? 'preventa' : ($mod === 'consolidado' && ! empty($cfg['consolidado']['abierto']) ? 'consolidado' : 'pagos');
@@ -706,13 +705,13 @@ final class Motor
             if (Texto::tiene($n, "\\b{$medio}\\b") && ! Texto::tiene($n, "\\b{$otro}\\b") && trim((string) ($cta[$medio] ?? '')) === '') {
                 $alt = trim((string) ($cta[$otro] ?? ''));
                 $cuenta = trim((string) ($cta['cuenta'] ?? '')) ?: trim((string) ($cta['cci'] ?? ''));
-                $l = $alt !== '' ? "{$etq} no tengo mi king, pero sí " . ($medio === 'plin' ? 'Yape' : 'Plin') . ": {$alt} 🙌" : "{$etq} no tengo mi king 😔 Puedes depositar a la cuenta: {$cuenta} 🙌";
+                $l = $alt !== '' ? Variantes::texto($S, 'pago.medio_alterno', ['etq' => $etq, 'otro' => $medio === 'plin' ? 'Yape' : 'Plin', 'numero' => $alt])
+                    : Variantes::texto($S, 'pago.medio_cuenta', ['etq' => $etq, 'cuenta' => $cuenta]);
                 $S['etapa'] = ['cotizando', 'pidió los datos de pago'];
-                return self::r($S, [$l, 'Cuando pagues, mándame la cap por aquí 👑'], 'pago_datos', '§10.2', ['plantilla' => null, 'vars' => ['YAPE' => 'config', 'PLIN' => 'config', 'CUENTA' => 'config']]);
+                return self::r($S, [$l, Variantes::texto($S, 'pago.al_pagar')], 'pago_datos', '§10.2', ['plantilla' => null, 'vars' => ['YAPE' => 'config', 'PLIN' => 'config', 'CUENTA' => 'config']]);
             }
         }
-        $l = ['Ya mi king, aquí van los datos 👇'];
-        if (Texto::tiene(Texto::norm($S['texto']), 'empresa|persona|titular|a nombre')) $l = ['Ya mi king 🙌 El depósito es a persona natural, aquí van los datos 👇'];
+        $l = [Texto::tiene(Texto::norm($S['texto']), 'empresa|persona|titular|a nombre') ? Variantes::texto($S, 'pago.intro_persona') : Variantes::texto($S, 'pago.intro')];
         $S['etapa'] = ['cotizando', 'pidió los datos de pago'];
         return self::r($S, [$l[0], $p['texto']], 'pago_datos', '§10.2', $p);
     }
@@ -728,8 +727,8 @@ final class Motor
         if (Config::faltantesDe($cfg, 'stock')) return self::faltante($S, 'stock_lista', 'tienda_url');
         $url = trim((string) $cfg['negocio']['tienda_url']);
         $S['etapa'] = ['interesado', 'pidió el catálogo'];
-        return self::r($S, ["Aquí tienes el catálogo completo con fotos y precios mi king 👑", $url,
-            'Si buscas uno en específico, dime el nombre y te paso su foto y precio 🙌'], 'stock_lista', '§10.3',
+        return self::r($S, [Variantes::texto($S, 'stock.lista_intro'), $url,
+            Variantes::texto($S, 'stock.lista_cierre')], 'stock_lista', '§10.3',
             ['plantilla' => null, 'vars' => ['TIENDA_URL' => 'config:negocio.tienda_url']]);
     }
 
@@ -763,8 +762,8 @@ final class Motor
             $cant = (int) ($S['ses']['pedido']['cantidad'] ?? 0);
             if (! empty($x['retomar_no']) || ! $p || (float) $p->stock <= 0) {
                 $S['ses']['pedido'] = null; $S['ses']['espera'] = null;
-                $l = $p && (float) $p->stock <= 0 && empty($x['retomar_no']) ? "El {$p->name} se agotó mi king 😔" : 'Ya mi king 🙌';
-                return self::r($S, [$l . ' Dime el nombre del perfume que buscas y te paso su foto y precio 👑'], $i, '§10.2', ['plantilla' => null, 'vars' => ['PRODUCTO' => 'catalogo']]);
+                $l = $p && (float) $p->stock <= 0 && empty($x['retomar_no']) ? Variantes::texto($S, 'retomar.agotado', ['perfume' => $p->name]) : Variantes::texto($S, 'retomar.no_pre');
+                return self::r($S, [$l . ' ' . Variantes::texto($S, 'retomar.dime_nombre')], $i, '§10.2', ['plantilla' => null, 'vars' => ['PRODUCTO' => 'catalogo']]);
             }
             self::usoMemoria($S, 'Retoma el pedido que recordaba', ['perfume' => $p->name, 'cantidad' => $cant ?: null]);
             $cuantas = ! empty($x['cuantas']);
@@ -772,13 +771,13 @@ final class Motor
                 $x = ['web' => true, 'cantidad' => $cant];
                 $S['ses']['pedido'] = ['id' => (int) $p->id];
                 $S['ses']['espera'] = 'cantidad';
-                $S['retomando'] = $cuantas ? "Me dijiste {$cant} del {$p->name} mi king 🙌" : 'Seguimos mi king 👑';
+                $S['retomando'] = $cuantas ? Variantes::texto($S, 'retomar.cuantas_dije', ['cant' => $cant, 'perfume' => $p->name]) : Variantes::texto($S, 'retomar.seguimos');
                 // sigue abajo por la rama de la cantidad: total y web
             } else {
                 $S['ses']['pedido'] = ['id' => (int) $p->id];
                 $S['ses']['espera'] = 'cantidad';
                 $S['etapa'] = ['cotizando', 'retoma ' . $p->name];
-                $l = $cuantas ? "Aún no me dijiste cuántas mi king 🙌 ¿Cuántas unidades del {$p->name} quieres?" : "Seguimos con el {$p->name} mi king 👑 Está a " . Texto::soles($p->price) . '. ¿Cuántas unidades quieres? 🙌';
+                $l = $cuantas ? Variantes::texto($S, 'retomar.sin_cantidad_cuantas', ['perfume' => $p->name]) : Variantes::texto($S, 'retomar.sin_cantidad_seguimos', ['perfume' => $p->name, 'precio' => Texto::soles($p->price)]);
                 return self::r($S, [$l], $i, '§10.1', ['plantilla' => null, 'vars' => ['PRODUCTO' => 'catalogo', 'PRECIO' => 'catalogo']]);
             }
         }
@@ -794,7 +793,7 @@ final class Motor
                 $x = ['web' => true, 'cantidad' => $q];
             } else {
                 $S['extra'][] = (string) $q;
-                return self::r($S, ["¿De qué perfume quieres {$q} mi king? Dime el nombre y te paso su foto y precio 👑"], $i, '§10.2');
+                return self::r($S, [Variantes::texto($S, 'producto.de_que_perfume', ['q' => $q])], $i, '§10.2');
             }
         }
 
@@ -811,8 +810,8 @@ final class Motor
                     $S['ses']['opciones'] = null;
                     $S['ses']['ultima_consulta'] = ['nombre' => $p->name, 'linea' => Catalogo::lineaDe((string) $p->name, (string) ($p->manufacturer ?? '')), 'tipo' => 'producto'];
                     $S['etapa'] = ['cotizando', 'eligió ' . $p->name];
-                    $l = ["Buena elección mi king 👑 El {$p->name} está a " . Texto::soles($p->price) . '.'];
-                    $l[] = '¿Cuántas unidades quieres? 🙌';
+                    $l = [Variantes::texto($S, 'producto.eleccion', ['perfume' => $p->name, 'precio' => Texto::soles($p->price)])];
+                    $l[] = Variantes::texto($S, 'producto.cuantas');
                     return self::r($S, $l, $i, '§10.1', ['plantilla' => null, 'vars' => ['PRODUCTO' => 'catalogo', 'PRECIO' => 'catalogo', 'MINIMO' => 'config:negocio.minimo_mayorista']]);
                 }
             }
@@ -820,14 +819,14 @@ final class Motor
             if (! empty($x['cantidad_entre']) && ! empty($S['ses']['pedido']['id'])) {
                 [$a, $b] = $x['cantidad_entre'];
                 $S['ses']['espera'] = 'cantidad';
-                return self::r($S, ["¿{$a} o {$b} mi king? Dime el número exacto y te paso el total 🙌"], $i, '§10.1');
+                return self::r($S, [Variantes::texto($S, 'producto.cantidad_entre', ['a' => $a, 'b' => $b])], $i, '§10.1');
             }
             // «Todas las que tengas» = lo que hay en stock (20-10, hallazgo 12).
             if (! empty($x['todas']) && ! empty($S['ses']['pedido']['id'])) {
                 $p = $productos->firstWhere('id', (int) $S['ses']['pedido']['id']);
                 $S['ses']['espera'] = 'cantidad';
                 if (! $p || (float) $p->stock <= 0) { $S['ses']['espera'] = null; return self::noDisponible($S, $i, $p->name ?? 'ese perfume', null, [], true); }
-                if ((float) $p->stock >= 1000) return self::r($S, ["¿Cuántas unidades del {$p->name} mi king? Dime el número y te paso el total 🙌"], $i, '§10.1');
+                if ((float) $p->stock >= 1000) return self::r($S, [Variantes::texto($S, 'producto.todas_stock_alto', ['perfume' => $p->name])], $i, '§10.1');
                 $x['cantidad'] = (int) $p->stock;
                 $S['extra'][] = (string) (int) $p->stock;
             }
@@ -839,7 +838,7 @@ final class Motor
                 if ((float) $p->stock < 1000 && $q > (int) $p->stock) {
                     // Sigue esperando la cantidad: antes el siguiente número no se entendía (20-10, hallazgo 2).
                     $S['ses']['espera'] = 'cantidad';
-                    return self::r($S, ['Mi king, de ese solo me quedan ' . (int) $p->stock . ' 😔 ¿Cuántas quieres llevar?'], $i, '§10.2', ['plantilla' => null, 'vars' => ['UNIDADES' => 'catalogo']]);
+                    return self::r($S, [Variantes::texto($S, 'producto.pocas', ['n' => (int) $p->stock])], $i, '§10.2', ['plantilla' => null, 'vars' => ['UNIDADES' => 'catalogo']]);
                 }
                 $total = round($q * (float) $p->price, 2);
                 $S['extra'][] = (string) $total; $S['extra'][] = (string) $q;
@@ -856,23 +855,23 @@ final class Motor
                     $S['ses']['pedido'] = null;
                     $S['pedido_cerrado'] = true;
                     $S['etapa'] = ['pago', "completó {$vacia} con {$q} × {$p->name}"];
-                    return self::r($S, ["Perfecto mi king 👑 {$q} × {$p->name} = " . Texto::soles($total) . '.',
-                        "Ya lo registré en tu orden *{$vacia}* junto con tu pago: un asesor lo valida y te confirma por aquí 🙌"], $i, '§10.3',
+                    return self::r($S, [Variantes::texto($S, 'producto.total_pre') . " {$q} × {$p->name} = " . Texto::soles($total) . '.',
+                        Variantes::texto($S, 'producto.orden_registrada', ['orden' => $vacia])], $i, '§10.3',
                         ['plantilla' => null, 'vars' => ['PRODUCTO' => 'catalogo', 'PRECIO' => 'catalogo', 'TOTAL' => 'calculado: cantidad × precio del catálogo', 'ORDEN' => 'orden creada por su voucher']]);
                 }
-                $cabeza = ! empty($S['retomando']) ? $S['retomando'] . " {$q} × {$p->name} = " . Texto::soles($total) . '.' : "Perfecto mi king 👑 {$q} × {$p->name} = " . Texto::soles($total) . '.';
+                $cabeza = ! empty($S['retomando']) ? $S['retomando'] . " {$q} × {$p->name} = " . Texto::soles($total) . '.' : Variantes::texto($S, 'producto.total_pre') . " {$q} × {$p->name} = " . Texto::soles($total) . '.';
                 return self::r($S, [$cabeza,
-                    "Hazlo desde la web así queda registrado: {$url} (elige {$q} del {$p->name}) 🙌", 'Cuando pagues, mándame la cap por aquí y un asesor te lo confirma.',
-                    '¿Quieres agregar otro perfume? Dime el nombre y te paso su foto y precio.'], $i, '§10.3',
+                    Variantes::texto($S, 'producto.web', ['url' => $url, 'q' => $q, 'perfume' => $p->name]), Variantes::texto($S, 'producto.pagar_cap'),
+                    Variantes::texto($S, 'producto.otro_perfume')], $i, '§10.3',
                     ['plantilla' => null, 'vars' => ['PRODUCTO' => 'catalogo', 'PRECIO' => 'catalogo', 'TOTAL' => 'calculado: cantidad × precio del catálogo', 'TIENDA_URL' => 'config:negocio.tienda_url']]);
             }
-            return self::r($S, ["Hazla desde la web mi king, así queda registrado: {$url} 🙌", 'Por aquí solo me mandas la cap del pago.'], $i, '§10.3', ['plantilla' => null, 'vars' => ['TIENDA_URL' => 'config:negocio.tienda_url']]);
+            return self::r($S, [Variantes::texto($S, 'producto.web_sin_cantidad_a', ['url' => $url]), Variantes::texto($S, 'producto.web_sin_cantidad_b')], $i, '§10.3', ['plantilla' => null, 'vars' => ['TIENDA_URL' => 'config:negocio.tienda_url']]);
         }
         // De diseñador: solo dentro de un consolidado configurado (§12).
         if (! empty($x['disenador'])) {
             $c = Plantillas::consolidado($cfg);
             $S['ses']['modalidad'] = 'consolidado';
-            return self::r($S, ['Los perfumes de diseñador no los tengo en stock mi king, solo llegan por consolidado 👑', $c['texto']], $i, '§10.2', $c);
+            return self::r($S, [Variantes::texto($S, 'producto.disenador'), $c['texto']], $i, '§10.2', $c);
         }
         // «el de lattafa»: sigue con lo que preguntó antes.
         if (! $items && ! empty($x['seguimiento']) && ! empty($S['ses']['ultima_consulta'])) {
@@ -885,9 +884,9 @@ final class Motor
             // «quiero 3 bro» o «cuántos años tienes» no merecen «¿me mandas una foto de la caja?».
             if ($an['sobrantes'] && Catalogo::pareceNombre($an['sobrantes'])) {
                 $S['etapa'] = null;
-                return self::r($S, ['No ubico ese nombre mi king 🤔 ¿Me mandas una foto de la caja o el nombre tal como figura en ella? Así lo reviso bien.'], $i, '§10.2');
+                return self::r($S, [Variantes::texto($S, 'producto.no_ubico')], $i, '§10.2');
             }
-            if ($precio) return self::r($S, ['¿De qué perfume mi king? Dime el nombre y te paso el precio 👑'], $i, '§10.2');
+            if ($precio) return self::r($S, [Variantes::texto($S, 'producto.precio_de_que')], $i, '§10.2');
             if ($an['sobrantes']) return self::reconducir($S, 'desconocido');
             return self::stockLista($S);
         }
@@ -912,16 +911,17 @@ final class Motor
                 $caption = '*' . $r->name . "*\n" . Texto::soles($r->price) . ($linea !== '' ? ' · ' . $linea : '')
                     . ($stock > 0 && $stock < 1000 ? ' · quedan ' . $stock : '');
                 $tarjeta = ['texto' => $caption, 'interactivo' => ['foto' => ['producto_id' => (int) $r->id]]];
-                $cuantas = '¿Cuántas unidades quieres? 🙌';
+                $cuantas = Variantes::texto($S, 'producto.cuantas');
                 // ¿Ya había preguntado por este perfume (otra vez en esta sesión o en una conversación anterior)?
                 $antes = Memoria::consultado($S['mem'], (int) $r->id);
                 $enSesion = in_array((int) $r->id, (array) ($S['ses']['vistos'] ?? []), true);
                 $S['ses']['vistos'] = array_slice(array_values(array_unique(array_merge((array) ($S['ses']['vistos'] ?? []), [(int) $r->id]))), -10);
                 if ($antes || $enSesion) {
                     self::usoMemoria($S, 'Perfume que ya había consultado', ['perfume' => $r->name, 'veces_antes' => (int) ($antes['veces'] ?? 1)]);
-                    $intro = "El {$r->name}, otra vez mi king 😄 está a " . Texto::soles($r->price);
+                    $intro = Variantes::texto($S, 'producto.otra_vez', ['perfume' => $r->name, 'precio' => Texto::soles($r->price)]);
                 } else {
-                    $intro = $precio ? "A " . Texto::soles($r->price) . " el {$r->name} mi king 🙌" : "Sí mi king, el {$r->name} está a " . Texto::soles($r->price) . ' 👑';
+                    $intro = $precio ? Variantes::texto($S, 'producto.precio', ['perfume' => $r->name, 'precio' => Texto::soles($r->price)])
+                        : Variantes::texto($S, 'producto.hay', ['perfume' => $r->name, 'precio' => Texto::soles($r->price)]);
                 }
                 $l = [$intro, $tarjeta, $cuantas];
                 return self::r($S, $l, $i, $precio ? '§10.7' : '§10.2', ['plantilla' => null, 'vars' => ['PRODUCTO' => 'catalogo', 'PRECIO' => 'catalogo', 'UNIDADES' => 'catalogo', 'MINIMO' => 'config:negocio.minimo_mayorista']]);
@@ -929,11 +929,11 @@ final class Motor
                 $con = array_values(array_filter($it['opciones'], fn ($o) => (float) $o->stock > 0));
                 if (! $con) return self::noDisponible($S, $i, $it['nombre'], $it['linea'], [], false);
                 $con = array_slice($con, 0, 4);
-                $l = ['De ' . ucfirst((string) ($it['linea'] ?? 'esa línea')) . ' tengo estos mi king 👑'];
+                $l = [Variantes::texto($S, 'producto.varios_intro', ['linea' => ucfirst((string) ($it['linea'] ?? 'esa línea'))])];
                 // Sin cantidades: el dueño no quiere mostrar el stock en el chat (20-10). Numerada y con las opciones en la
                 // sesión: el «1», «el segundo» o «ponme 2» siguiente elige (20-10, hallazgo 7).
                 foreach ($con as $k => $o) $l[] = '*' . ($k + 1) . '.* ' . $o->name . ' — ' . Texto::soles($o->price);
-                $l[] = '¿Cuál te interesa? Responde con el número o el nombre 🙌';
+                $l[] = Variantes::texto($S, 'producto.varios_cierre');
                 $S['ses']['espera'] = 'eleccion';
                 $S['ses']['opciones'] = array_map(fn ($o) => (int) $o->id, $con);
                 $S['ses']['pedido'] = null;
@@ -949,11 +949,11 @@ final class Motor
     {
         $alt = Catalogo::alternativa($S['cid'], $linea, $excluir);
         // Con el nombre: «Ahorita no lo tengo» a secas dejaba al cliente sin saber de qué perfume hablaba el bot (20-10).
-        $l = [$agotado ? "El {$nombre} está agotado mi king 😔" : "El {$nombre} ahorita no lo tengo mi king 😔"];
+        $l = [Variantes::texto($S, $agotado ? 'no_disponible.agotado' : 'no_disponible.no_tengo', ['perfume' => $nombre])];
         if ($alt) {
-            $l[] = 'Te lo consulto para el próximo consolidado. Mientras, tengo el ' . $alt->name . ' a ' . Texto::soles($alt->price) . ' 🙌';
+            $l[] = Variantes::texto($S, 'no_disponible.alternativa', ['alt' => $alt->name, 'precio' => Texto::soles($alt->price)]);
         } else {
-            $l[] = 'Te lo consulto para el próximo consolidado. Mientras, mira lo que hay en la tienda 🙌';
+            $l[] = Variantes::texto($S, 'no_disponible.sin_alternativa');
             $S['ses']['espera'] = 'lista';
         }
         return self::r($S, $l, $i, '§10.2', ['plantilla' => null, 'vars' => ['PRODUCTO' => 'catalogo', 'ALTERNATIVA' => 'catalogo']]);
@@ -966,22 +966,22 @@ final class Motor
         foreach ($items as $it) {
             if ($it['tipo'] === 'producto') {
                 $hay[] = $it['nombre'];
-                if ($it['cantidad'] && $it['cantidad'] > (int) $it['row']->stock) $avisos[] = 'Del ' . $it['nombre'] . ' solo quedan ' . (int) $it['row']->stock;
+                if ($it['cantidad'] && $it['cantidad'] > (int) $it['row']->stock) $avisos[] = rtrim(Variantes::texto($S, 'varios.solo_quedan', ['perfume' => $it['nombre'], 'n' => (int) $it['row']->stock]), '.');
             } elseif ($it['tipo'] === 'agotado') {
-                $faltan[] = "El {$it['nombre']} está agotado";
+                $faltan[] = Variantes::texto($S, 'varios.agotado', ['perfume' => $it['nombre']]);
             } elseif ($it['tipo'] === 'conocido') {
-                $faltan[] = "El {$it['nombre']} no lo tengo ahorita";
+                $faltan[] = Variantes::texto($S, 'varios.no_tengo', ['perfume' => $it['nombre']]);
             } else {
                 $o = array_values(array_filter($it['opciones'], fn ($r) => (float) $r->stock > 0));
                 if ($o) $hay[] = $it['nombre'] . ' (varios)';
             }
         }
-        $l = ['Queda mi king 👑' . ($hay ? ' Tengo ' . (count($hay) > 1 ? implode(', ', array_slice($hay, 0, -1)) . ' y ' . end($hay) : $hay[0]) . '.' : '')];
+        $l = [Variantes::texto($S, 'varios.abre') . ($hay ? ' ' . Variantes::texto($S, 'varios.tengo', ['lista' => count($hay) > 1 ? implode(', ', array_slice($hay, 0, -1)) . ' y ' . end($hay) : $hay[0]]) : '')];
         foreach ($avisos as $a) $l[] = $a . '.';
-        if ($faltan) $l[] = implode('. ', $faltan) . ' 😔 Te lo consulto para el próximo consolidado.';
+        if ($faltan) $l[] = implode('. ', $faltan) . ' ' . Variantes::texto($S, 'varios.consulto');
         if ($url === '') return self::faltante($S, $i, 'tienda_url');
         $S['ses']['espera'] = null;
-        return self::r($S, [implode("\n", $l), "Haz tu pedido en la web: {$url} y mándame la cap del pago 🙌"], $i, $faltan ? '§10.2' : '§10.3', ['plantilla' => null, 'vars' => ['PRODUCTO' => 'catalogo', 'TIENDA_URL' => 'config:negocio.tienda_url']]);
+        return self::r($S, [implode("\n", $l), Variantes::texto($S, 'varios.web', ['url' => $url])], $i, $faltan ? '§10.2' : '§10.3', ['plantilla' => null, 'vars' => ['PRODUCTO' => 'catalogo', 'TIENDA_URL' => 'config:negocio.tienda_url']]);
     }
 
     /**
@@ -1000,8 +1000,8 @@ final class Motor
         $S['ses']['cerrada_dicha'][$que] = $veces + 1;
         $url = trim((string) $S['cfg']['negocio']['tienda_url']);
         // La segunda vez no se repite igual (regla 9 de la casa).
-        if ($veces === 0) $l = ["Ahorita no hay {$nombre} {$abierta} mi king 😔 Apenas abra te aviso por aquí 🙌", 'Mientras, dime qué perfume buscas y te paso su foto y precio 👑'];
-        else $l = ["Sigue {$cerrada} mi king 🙏 Te aviso apenas abra." . ($url !== '' ? " Lo que hay ahorita está en {$url} 🙌" : '')];
+        if ($veces === 0) $l = [Variantes::texto($S, 'campana.cerrada_a', ['campana' => $nombre, 'abierta' => $abierta]), Variantes::texto($S, 'campana.cerrada_b')];
+        else $l = [Variantes::texto($S, 'campana.sigue_cerrada', ['cerrada' => $cerrada]) . ($url !== '' ? ' ' . Variantes::texto($S, 'campana.sigue_cerrada_url', ['url' => $url]) : '')];
         return self::r($S, $l, $i, '§10.2', ['plantilla' => null, 'vars' => ['TIENDA_URL' => 'config:negocio.tienda_url']]);
     }
 
@@ -1013,7 +1013,7 @@ final class Motor
         $p = Plantillas::preventa($S['cfg']);
         $S['ses']['modalidad'] = 'preventa';
         $S['etapa'] = ['interesado', 'preguntó por la preventa'];
-        return self::r($S, ['Altoque mi king 👑 Justo está abierta la preventa, te paso el flyer 👇', $p['texto']], 'preventa_info', '§10.2', $p);
+        return self::r($S, [Variantes::texto($S, 'preventa.intro'), $p['texto']], 'preventa_info', '§10.2', $p);
     }
 
     /** §10.6: antes de cobrar una separación, % + fecha de pago total + que se pierde. */
@@ -1026,7 +1026,7 @@ final class Motor
         $S['ses']['modalidad'] = 'preventa';
         $S['etapa'] = ['cotizando', 'quiere separar en la preventa'];
         if (! empty($x['todo_de_una'])) {
-            return self::r($S, ['Para nada mi king, igual entras 🙌 Pagar todo de una vez siempre vale.', 'Un asesor revisa tu pago y te confirma por aquí'], 'preventa_unirse', '§10.5');
+            return self::r($S, [Variantes::texto($S, 'voucher.todo_a') . ' ' . Variantes::texto($S, 'preventa.todo_de_una'), Variantes::texto($S, 'voucher.todo_b')], 'preventa_unirse', '§10.5');
         }
         $p = $cfg['preventa'];
         $ack = [];
@@ -1034,8 +1034,8 @@ final class Motor
             if ($it['tipo'] === 'varios') continue;
             $ack[] = ($it['cantidad'] ? $it['cantidad'] . ' ' : '') . $it['nombre'];
         }
-        $cabeza = $ack ? 'Ya mi king, ' . implode(' y ', $ack) . ' 🙌' : 'Ya mi king 🙌';
-        $regla = 'Separas con el ' . (int) $p['porcentaje'] . '% y el resto hasta el ' . trim($p['fecha_pago_total']) . '. Si no completas a tiempo se pierde la separación. También puedes pagar todo de una vez 👑';
+        $cabeza = $ack ? Variantes::texto($S, 'preventa.cabeza', ['lista' => implode(' y ', $ack)]) : Variantes::texto($S, 'preventa.cabeza_sola');
+        $regla = Variantes::texto($S, 'preventa.regla', ['porcentaje' => (int) $p['porcentaje'], 'fecha' => trim($p['fecha_pago_total'])]);
         $pago = Plantillas::pago($cfg, 'preventa');
         $m = [$cabeza, $regla];
         if ($pago) $m[] = $pago['texto'];
@@ -1051,11 +1051,11 @@ final class Motor
         if ($i === 'consolidado_pedido') {
             $S['ses']['espera'] = 'unidades';
             $S['etapa'] = ['cotizando', 'envió su selección del consolidado'];
-            return self::r($S, ['Queda mi king 👑 ¿Cuántos perfumes llevas en total? Con eso te digo cuántos DNI necesito 🙌'], $i, '§10.1');
+            return self::r($S, [Variantes::texto($S, 'consolidado.unidades')], $i, '§10.1');
         }
         $c = Plantillas::consolidado($S['cfg']);
         $S['etapa'] = ['interesado', 'preguntó por el consolidado'];
-        return self::r($S, ['Claro mi king 👑 Así funciona el consolidado 👇', $c['texto']], $i, '§10.2', $c);
+        return self::r($S, [Variantes::texto($S, 'consolidado.intro'), $c['texto']], $i, '§10.2', $c);
     }
 
     /** DNI = ceil(unidades / unidades_por_dni) (§7.3, §11.7); un DNI faltante se deriva. */
@@ -1076,20 +1076,20 @@ final class Motor
             $S['ses']['unidades'] = $u; $S['ses']['espera'] = null;
             $S['unidades_turno'] = $u;
             $S['extra'][] = (string) $need;
-            return self::r($S, ["Queda mi king 👑 Para aduana necesito 1 DNI (foto por ambos lados) por cada {$por} unidades, o sea {$need} DNI 🙌", $dniT['texto']], 'consolidado_dni', '§10.1', $dniT);
+            return self::r($S, [Variantes::texto($S, 'consolidado.dni_necesito', ['por' => $por, 'need' => $need]), $dniT['texto']], 'consolidado_dni', '§10.1', $dniT);
         }
         $tiene = (int) ($x['dnis'] ?? 0);
         if (empty($S['ses']['unidades'])) {
-            return self::r($S, ['Mi king, ¿cuántos perfumes llevas en total? Con eso te digo cuántos DNI necesitas 🙌'], 'consolidado_dni', '§10.1');
+            return self::r($S, [Variantes::texto($S, 'consolidado.cuantos_dni')], 'consolidado_dni', '§10.1');
         }
         $u = (int) $S['ses']['unidades'];
         $need = (int) ceil($u / $por);
         $S['extra'][] = (string) $need; $S['extra'][] = (string) $tiene;
         if ($tiene >= $need) {
-            return self::r($S, ["Perfecto mi king, con {$tiene} DNI cubres tus {$u} unidades 🙌 Mándamelos por aquí (foto por ambos lados)."], 'consolidado_dni', '§10.1');
+            return self::r($S, [Variantes::texto($S, 'consolidado.dni_ok', ['tiene' => $tiene, 'u' => $u])], 'consolidado_dni', '§10.1');
         }
         return self::derivacion($S, 'consolidado_dni', "tiene {$tiene} DNI y necesita {$need}", '§10.4',
-            'Tranqui mi king, el asesor puede ver cómo completamos el DNI que falta.');
+            Variantes::texto($S, 'consolidado.dni_falta'));
     }
 
     private static function envioInfo(array &$S): array
@@ -1100,12 +1100,12 @@ final class Motor
         $S['etapa'] = ['interesado', 'preguntó por envíos'];
         if (Texto::tiene($n, 'recojo|recoger|recojer|almacen|ir a buscar|pasar a')) {
             if ($dir === '') return self::faltante($S, 'envio_info', 'direccion_recojo');
-            $l = ["Puedes recoger tu pedido en {$dir} mi king 👑"];
+            $l = [Variantes::texto($S, 'envio.recojo', ['dir' => $dir])];
             if (trim((string) $cfg['negocio']['horario']) !== '') $l[] = 'Horario: ' . trim($cfg['negocio']['horario']);
             return self::r($S, $l, 'envio_info', '§10.2', ['plantilla' => null, 'vars' => ['DIRECCION_RECOJO' => 'config:negocio.direccion_recojo']]);
         }
         $e = Plantillas::envio();
-        $l = ['Enviamos por Shalom a tu ciudad mi king 📦' . ($dir !== '' ? " o lo recoges en {$dir}." : '') . ' El costo del envío te lo confirma el asesor.', 'Para enviarte tu pedido pásame estos datos 👇', $e['texto']];
+        $l = [Variantes::texto($S, 'envio.shalom', ['recojo' => $dir !== '' ? " o lo recoges en {$dir}." : '']), Variantes::texto($S, 'envio.datos_intro'), $e['texto']];
         return self::r($S, $l, 'envio_info', $S['pide_datos_envio'] ?? false ? '§10.1' : '§10.2', $e);
     }
 
@@ -1119,26 +1119,26 @@ final class Motor
         if ($cod) $S['extra'][] = $cod;
 
         if (! empty($x['pago_declarado'])) {
-            $l = ['¡Recibido mi king! Un asesor revisa tu pago y te confirma por aquí 🙌'];
-            if ($cod) $l[] = "Lo anoto en tu orden {$cod} 👑";
+            $l = [Variantes::texto($S, 'voucher.recibido')];
+            if ($cod) $l[] = Variantes::texto($S, 'orden.anoto', ['cod' => $cod]);
             return self::r($S, $l, 'orden_estado', '§10.5');
         }
         if (! empty($x['insiste'])) {
             // La segunda insistencia seguida no recibe el mismo texto (regla 9 de la casa).
             $n = (int) ($S['ses']['insiste_n'] ?? 0);
             $S['ses']['insiste_n'] = $n + 1;
-            $l = $n === 0 ? ['Eso lo confirma un asesor mi king, yo no puedo darlo por hecho 🙏', 'Apenas revise tu pago te avisa por aquí.']
-                : ['Sigue en revisión mi king 🙏 Apenas el asesor lo confirme te escribe por aquí; no hace falta que insistas 🙌'];
+            $l = $n === 0 ? [Variantes::texto($S, 'orden.insiste_a'), Variantes::texto($S, 'orden.insiste_b')]
+                : [Variantes::texto($S, 'orden.insiste_otra')];
             return self::r($S, $l, 'orden_estado', '§10.5');
         }
         if ($pedido) {
             $estado = (string) ($pedido->estado ?? '');
-            if ($estado === 'web') return self::r($S, ["Tu orden {$cod} está registrada mi king 👑 Me falta tu pago: mándame la cap por aquí 🙌"], 'orden_estado', '§10.5');
-            if ($estado === 'por_validar') return self::r($S, ["Ya recibimos el comprobante de tu orden {$cod} mi king 🙌 Un asesor lo está revisando y te confirma por aquí."], 'orden_estado', '§10.5');
-            return self::r($S, ["Tu orden {$cod} sigue su curso mi king 👑 Un asesor te confirma el estado exacto por aquí 🙌"], 'orden_estado', '§10.5');
+            if ($estado === 'web') return self::r($S, [Variantes::texto($S, 'orden.web', ['cod' => $cod])], 'orden_estado', '§10.5');
+            if ($estado === 'por_validar') return self::r($S, [Variantes::texto($S, 'orden.por_validar', ['cod' => $cod])], 'orden_estado', '§10.5');
+            return self::r($S, [Variantes::texto($S, 'orden.curso', ['cod' => $cod])], 'orden_estado', '§10.5');
         }
-        if ($cod) return self::r($S, ["No ubico {$cod} todavía mi king 🤔 Revisa que el código esté bien; un asesor también lo mira por aquí 🙌"], 'orden_estado', '§10.5');
-        return self::r($S, ['Pásame tu código de orden (OV01-…) mi king y lo reviso 🙌'], 'orden_estado', '§10.5');
+        if ($cod) return self::r($S, [Variantes::texto($S, 'orden.no_ubico', ['cod' => $cod])], 'orden_estado', '§10.5');
+        return self::r($S, [Variantes::texto($S, 'orden.pide_codigo')], 'orden_estado', '§10.5');
     }
 
     // ═════════════════════════ armado de la respuesta ═════════════════════════
@@ -1146,11 +1146,15 @@ final class Motor
     /** Arma el resultado y anota los pasos regla/plantilla. */
     private static function r(array &$S, array $respuestas, string $intencion, ?string $regla, ?array $plantilla = null, bool $derivar = false, ?string $motivo = null, float $conf = 0.9): array
     {
+        // Qué redacción de cada texto salió (Variantes): `variante` = la del primer texto, `variantes` = clave → índice (0 = la original).
+        $var = (array) ($S['var_turno'] ?? []);
+        $traza = $var ? ['variante' => reset($var), 'variantes' => $var] : [];
+        $marca = ! $var ? '' : (count($var) === 1 ? ' · variante ' . reset($var) : ' · variantes ' . implode('/', array_values($var)));
         if ($regla !== null && $intencion !== 'silencio') {
-            $S['pasos'][] = ['paso' => 'bot.regla', 'resumen' => "Regla {$regla}", 'detalle' => ['regla' => $regla], 'ms' => null];
+            $S['pasos'][] = ['paso' => 'bot.regla', 'resumen' => "Regla {$regla}{$marca}", 'detalle' => ['regla' => $regla] + $traza, 'ms' => null];
         }
         if ($plantilla && ! empty($plantilla['plantilla'])) {
-            $S['pasos'][] = ['paso' => 'bot.plantilla', 'resumen' => "Plantilla {$plantilla['plantilla']}", 'detalle' => ['plantilla' => $plantilla['plantilla'], 'variables' => $plantilla['vars'] ?? []], 'ms' => null];
+            $S['pasos'][] = ['paso' => 'bot.plantilla', 'resumen' => "Plantilla {$plantilla['plantilla']}{$marca}", 'detalle' => ['plantilla' => $plantilla['plantilla'], 'variables' => $plantilla['vars'] ?? []] + $traza, 'ms' => null];
         }
         return [
             'respuestas' => $respuestas, 'derivar' => $derivar, 'intencion' => $intencion, 'regla' => $regla,
@@ -1189,8 +1193,6 @@ final class Motor
     /** Intenciones que van DIRECTO a una persona: lo pidió, o es un reclamo que el bot no debe manejar. */
     private const DERIVA_DIRECTO = ['asesor', 'saldo_reclamo', 'incidencia_envio', 'devolucion'];
 
-    private const PREGUNTA_ASESOR = '¿Te paso con un asesor? Responde *sí* y te escribe por aquí; si no, sigo contigo 🙌';
-
     /**
      * Derivar. Desde el 20-10 el pase al asesor se OFRECE y solo se hace si el cliente acepta: antes el
      * bot se callaba 2 h al derivar y el cliente que seguía preguntando («y el maleka?», «hola?») se
@@ -1201,15 +1203,15 @@ final class Motor
     {
         $directo = $directo || in_array($intencion, self::DERIVA_DIRECTO, true) || str_starts_with($motivo, 'error');
         if (! $directo) {
-            $texto ??= 'Eso lo ve mejor un asesor mi king 🙌';
+            $texto ??= Variantes::texto($S, 'asesor.oferta');
             // Si insiste en lo mismo («otros me dan más barato» tras pedir descuento) no se repite igual (regla 9 de la casa).
-            if (($S['ses']['ultima_oferta'] ?? null) === $intencion) $texto = 'Como te decía mi king, eso lo ve el asesor 🙌';
+            if (($S['ses']['ultima_oferta'] ?? null) === $intencion) $texto = Variantes::texto($S, 'asesor.insiste');
             $S['ses']['ultima_oferta'] = $intencion;
             $S['ses']['oferta_asesor'] = ['intencion' => $intencion, 'motivo' => $motivo, 'regla' => $regla, 'hasta' => time() + 900];
             $S['pasos'][] = ['paso' => 'bot.oferta_asesor', 'resumen' => 'Ofrece el asesor: ' . $motivo, 'detalle' => ['intencion' => $intencion, 'motivo' => $motivo], 'ms' => null];
-            return self::r($S, [$texto . ' ' . self::PREGUNTA_ASESOR], $intencion, $regla, null, false, null, 0.9);
+            return self::r($S, [$texto . ' ' . Variantes::texto($S, 'asesor.pregunta')], $intencion, $regla, null, false, null, 0.9);
         }
-        $texto ??= 'Déjame confirmarlo con el asesor y te aviso mi king 🙌';
+        $texto ??= Variantes::texto($S, 'asesor.confirmar');
         $S['etapa'] = null;
         $S['ses']['espera'] = null;
         // Un reclamo deja huella en la sesión: la desconfianza que venga después ya no es curiosidad (20-10, hallazgo 15).
@@ -1240,11 +1242,11 @@ final class Motor
         if ($acepta) {
             $S['pasos'][] = ['paso' => 'bot.oferta_asesor', 'resumen' => 'Aceptó: se pasa con el asesor', 'detalle' => ['motivo' => $of['motivo'] ?? null], 'ms' => null];
             return self::derivacion($S, (string) ($of['intencion'] ?? 'asesor'), ($of['motivo'] ?? 'asesor') . ' · el cliente aceptó', $of['regla'] ?? '§10.4',
-                'Listo mi king, te paso con el asesor: te escribe por aquí en un momento 🙌', true);
+                Variantes::texto($S, 'asesor.acepto'), true);
         }
         if ($rechaza) {
             $S['pasos'][] = ['paso' => 'bot.oferta_asesor', 'resumen' => 'No quiso: sigue el bot', 'detalle' => ['motivo' => $of['motivo'] ?? null], 'ms' => null];
-            return self::r($S, ['Ok mi king, sigo contigo 🙌 Pregúntame lo que necesites'], 'asesor', '§10.4', null, false, null, 0.8);
+            return self::r($S, [Variantes::texto($S, 'asesor.rechazo')], 'asesor', '§10.4', null, false, null, 0.8);
         }
         return null;
     }
@@ -1265,7 +1267,7 @@ final class Motor
             $S['pasos'][] = ['paso' => 'bot.verificador', 'resumen' => 'Rechazado: ' . implode('; ', array_slice($violaciones, 0, 3)), 'detalle' => ['violaciones' => $violaciones], 'ms' => null];
             $S['etapa'] = null;
             $R = [
-                'respuestas' => ['Déjame confirmarlo con el asesor y te aviso mi king 🙌'], 'derivar' => true, 'intencion' => $R['intencion'],
+                'respuestas' => [Variantes::texto($S, 'asesor.confirmar')], 'derivar' => true, 'intencion' => $R['intencion'],
                 'regla' => '§10.2', 'plantilla' => null, 'modelo' => $R['modelo'] ?? null, 'motivo_derivacion' => 'verificador: ' . implode('; ', array_slice($violaciones, 0, 2)),
             ];
             $S['pasos'][] = ['paso' => 'bot.deriva', 'resumen' => $R['motivo_derivacion'], 'detalle' => ['motivo' => $R['motivo_derivacion']], 'ms' => null];
@@ -1285,7 +1287,7 @@ final class Motor
             }
             $R['respuestas'][$k] = $m;
         }
-        if (! $hay) array_unshift($R['respuestas'], 'Aquí tienes mi king 👇');
+        if (! $hay) array_unshift($R['respuestas'], Variantes::texto($S, 'cerrar.sin_king'));
         return $R;
     }
 

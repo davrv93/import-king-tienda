@@ -8,9 +8,14 @@
 // se edita cada uno (pasos ordenables, subida de fotos y videos, etiqueta del
 // menú, activo) y se prueba lo que mandaría sin enviar nada.
 //
+// Variaciones (21-10): cada paso de texto y cada pie puede llevar hasta 3 redacciones
+// alternativas además de la principal. El bot elige una distinta para cada cliente y no
+// repite la última que ya le mandó: mandar el mismo texto a muchos números seguidos
+// parece un envío automático. «Probar» enseña la principal o la variación que se elija.
+//
 // API (grupo admin botica/whatsapp): GET /bot/guiones · PUT /bot/guiones/{clave}
 // · PUT …/activo · POST …/fotos (multipart) · DELETE …/fotos · GET …/fotos/{archivo}
-// · POST …/probar. Backend: App\Support\Botica\Bot\Guion.
+// · POST …/probar {pasos?, desde?, variante?}. Backend: App\Support\Botica\Bot\Guion.
 // ═══════════════════════════════════════════════════════════════════════════
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
@@ -19,6 +24,8 @@ import { apiFetch, asArray, Badge, Button, Field, Modal, fetchApiBlob } from '..
 export const MAX_PASOS = 15;
 export const MEDIOS_POR_ENVIO = 8;
 export const MAX_ETIQUETA = 24;
+export const MAX_VARIANTES = 3;
+export const MAX_TEXTO = 1000;
 const TIPO_ETQ = { texto: 'Texto', foto: 'Foto', video: 'Video' };
 const ACEPTA = { foto: 'image/jpeg,image/png,image/webp', video: 'video/mp4' };
 
@@ -39,6 +46,36 @@ export function resumenPasos(pasos) {
   return r;
 }
 
+/** Las variaciones de un paso (arreglo de cadenas; vacío si no tiene). */
+export const variantesDe = (p) => (Array.isArray(p?.variantes) ? p.variantes : []);
+
+/** El paso con una variación más (vacía), o el mismo si ya tiene el máximo. No toca el original. */
+export function conVariante(p) {
+  const v = variantesDe(p);
+  return v.length >= MAX_VARIANTES ? p : { ...p, variantes: [...v, ''] };
+}
+
+/** El paso con el texto de la variación `j` cambiado. */
+export function ponVariante(p, j, texto) {
+  const v = variantesDe(p);
+  if (j < 0 || j >= v.length) return p;
+  return { ...p, variantes: v.map((x, k) => (k === j ? texto : x)) };
+}
+
+/** El paso sin la variación `j`. */
+export function sinVariante(p, j) {
+  const v = variantesDe(p);
+  if (j < 0 || j >= v.length) return p;
+  return { ...p, variantes: v.filter((_, k) => k !== j) };
+}
+
+/** Cuerpo de un paso tal como lo guarda el backend (las variaciones solo viajan si hay). */
+export function pasoCuerpo(p) {
+  const v = variantesDe(p);
+  const base = p.tipo === 'texto' ? { tipo: 'texto', texto: p.texto || '' } : { tipo: p.tipo, pie: p.pie || '', imagen: p.imagen };
+  return v.length ? { ...base, variantes: v } : base;
+}
+
 /** Lo que impide guardar, o '' si todo está bien (la misma regla que el backend, para avisar antes). */
 export function faltaDe(guion) {
   if (!String(guion.etiqueta_menu || '').trim()) return 'Escribe la etiqueta del menú.';
@@ -50,6 +87,20 @@ export function faltaDe(guion) {
     const p = guion.pasos[i];
     if (p.tipo === 'texto' && !String(p.texto || '').trim()) return `El paso ${i + 1} es de texto y está vacío.`;
     if (p.tipo !== 'texto' && !p.imagen?.ruta) return `Al paso ${i + 1} le falta ${p.tipo === 'video' ? 'el video' : 'la foto'}.`;
+    const vars = variantesDe(p);
+    if (vars.length) {
+      if (vars.length > MAX_VARIANTES) return `El paso ${i + 1} tiene más de ${MAX_VARIANTES} variaciones (el máximo es ${MAX_VARIANTES}).`;
+      const principal = p.tipo === 'texto' ? p.texto : p.pie;
+      if (!String(principal || '').trim()) return `Escribe primero ${p.tipo === 'texto' ? 'el texto' : 'el pie'} del paso ${i + 1}: las variaciones son redacciones alternativas de ese texto.`;
+      const norm = (t) => String(t || '').trim().replace(/\s+/g, ' ').toLowerCase();
+      const vistas = [norm(principal)];
+      for (let j = 0; j < vars.length; j++) {
+        if (!String(vars[j] || '').trim()) return `La variación ${j + 1} del paso ${i + 1} está vacía.`;
+        if (String(vars[j]).trim().length > MAX_TEXTO) return `La variación ${j + 1} del paso ${i + 1} pasa de ${MAX_TEXTO} caracteres.`;
+        if (vistas.includes(norm(vars[j]))) return `La variación ${j + 1} del paso ${i + 1} repite otra redacción del mismo paso.`;
+        vistas.push(norm(vars[j]));
+      }
+    }
   }
   if (guion.activo && !guion.pasos.length) return 'Para activar el guion agrega al menos un paso.';
   return '';
@@ -158,7 +209,7 @@ function EditorGuion({ guion, limites, Interruptor, aviso, dialog, onCerrar, onG
   const [b, setB] = useState(() => ({ ...clonar(guion), pasos: asArray(guion.pasos).map(conId) }));
   const [guardando, setGuardando] = useState(false);
   const [probando, setProbando] = useState(false);
-  const [prueba, setPrueba] = useState(null);     // respuesta de /probar
+  const [prueba, setPrueba] = useState(null);     // respuesta de /probar (con `variante`: la redacción que se muestra)
   const subidasRef = useRef(new Set());            // rutas subidas en esta sesión y aún no guardadas
   const originales = useRef(new Set(asArray(guion.pasos).map((p) => p.imagen?.ruta).filter(Boolean)));
 
@@ -206,16 +257,25 @@ function EditorGuion({ guion, limites, Interruptor, aviso, dialog, onCerrar, onG
 
   const cuerpo = () => ({
     titulo: b.titulo, etiqueta_menu: b.etiqueta_menu, posicion_menu: Number(b.posicion_menu) || 6, activo: !!b.activo,
-    pasos: b.pasos.map((p) => (p.tipo === 'texto' ? { tipo: 'texto', texto: p.texto || '' } : { tipo: p.tipo, pie: p.pie || '', imagen: p.imagen })),
+    pasos: b.pasos.map(pasoCuerpo),
   });
 
-  const probar = async () => {
+  // `variante`: 0 = la principal de cada paso; 1–3 = esa variación (el paso que no la tiene sale con su principal).
+  const probar = async (variante = 0) => {
     const falta = faltaDe({ ...b, activo: false });
     if (falta) { aviso(falta, 'warning'); return; }
     setProbando(true);
-    try { setPrueba(await apiFetch(`/botica/whatsapp/bot/guiones/${b.clave}/probar`, { method: 'POST', body: { pasos: cuerpo().pasos } })); }
+    try { setPrueba(await apiFetch(`/botica/whatsapp/bot/guiones/${b.clave}/probar`, { method: 'POST', body: { pasos: cuerpo().pasos, variante } })); }
     catch (e) { aviso(e.message || 'No se pudo probar.', 'danger'); }
     finally { setProbando(false); }
+  };
+
+  const quitarVariacion = async (p, j) => {
+    if (String(variantesDe(p)[j] || '').trim()) {
+      const ok = await dialog.confirm({ title: `¿Quitar la variación ${j + 1}?`, text: 'Se borra esta redacción alternativa del paso.', danger: true, confirmText: 'Quitar' });
+      if (!ok) return;
+    }
+    setB((x) => ({ ...x, pasos: x.pasos.map((q) => (q._id === p._id ? sinVariante(q, j) : q)) }));
   };
 
   const guardar = async () => {
@@ -233,7 +293,7 @@ function EditorGuion({ guion, limites, Interruptor, aviso, dialog, onCerrar, onG
 
   const cerrar = async () => {
     const sucio = JSON.stringify(cuerpo()) !== JSON.stringify({ titulo: guion.titulo, etiqueta_menu: guion.etiqueta_menu, posicion_menu: guion.posicion_menu, activo: !!guion.activo,
-      pasos: asArray(guion.pasos).map((p) => (p.tipo === 'texto' ? { tipo: 'texto', texto: p.texto || '' } : { tipo: p.tipo, pie: p.pie || '', imagen: p.imagen })) });
+      pasos: asArray(guion.pasos).map(pasoCuerpo) });
     if (sucio) {
       const ok = await dialog.confirm({ title: '¿Salir sin guardar?', text: 'Los cambios de este guion se perderán.', danger: true, confirmText: 'Salir' });
       if (!ok) return;
@@ -250,7 +310,7 @@ function EditorGuion({ guion, limites, Interruptor, aviso, dialog, onCerrar, onG
         <div className="gu-pie">
           <span className="muted">{`${r.pasos} de ${MAX_PASOS} pasos · ${r.fotos} fotos · ${r.videos} videos · ${r.tandas} tanda${r.tandas > 1 ? 's' : ''}`}</span>
           <div className="gu-pie-botones">
-            <Button onClick={probar} disabled={probando || guardando || !b.pasos.length}>{probando ? 'Probando…' : 'Probar'}</Button>
+            <Button onClick={() => probar(0)} disabled={probando || guardando || !b.pasos.length}>{probando ? 'Probando…' : 'Probar'}</Button>
             <Button onClick={cerrar} disabled={guardando}>Cancelar</Button>
             <Button variant="primary" onClick={guardar} disabled={guardando}>{guardando ? 'Guardando…' : 'Guardar'}</Button>
           </div>
@@ -282,7 +342,10 @@ function EditorGuion({ guion, limites, Interruptor, aviso, dialog, onCerrar, onG
                 </span>
               </div>
               {p.tipo === 'texto' ? (
-                <textarea rows={3} value={p.texto || ''} maxLength={limites.texto || 1000} placeholder="Lo que dice el bot en este paso…" onChange={(e) => setPaso(p._id, { texto: e.target.value })} />
+                <>
+                  <textarea rows={3} value={p.texto || ''} maxLength={limites.texto || MAX_TEXTO} placeholder="Lo que dice el bot en este paso…" aria-label={`Texto del paso ${i + 1}`} onChange={(e) => setPaso(p._id, { texto: e.target.value })} />
+                  <Variaciones paso={p} n={i + 1} tope={limites.texto || MAX_TEXTO} onCambiar={(j, t) => setPaso(p._id, ponVariante(p, j, t))} onAgregar={() => setPaso(p._id, conVariante(p))} onQuitar={(j) => quitarVariacion(p, j)} />
+                </>
               ) : (
                 <div className="gu-medio">
                   <div className="gu-medio-vista">
@@ -301,9 +364,14 @@ function EditorGuion({ guion, limites, Interruptor, aviso, dialog, onCerrar, onG
                       </label>
                     )}
                   </div>
-                  <Field label="Pie (texto debajo de la foto o el video)" className="gu-pie-campo">
-                    <textarea rows={2} value={p.pie || ''} maxLength={limites.texto || 1000} placeholder="Opcional: qué se ve aquí…" onChange={(e) => setPaso(p._id, { pie: e.target.value })} />
-                  </Field>
+                  <div className="gu-pie-campo">
+                    <Field label="Pie (texto debajo de la foto o el video)">
+                      <textarea rows={2} value={p.pie || ''} maxLength={limites.texto || MAX_TEXTO} placeholder="Opcional: qué se ve aquí…" onChange={(e) => setPaso(p._id, { pie: e.target.value })} />
+                    </Field>
+                    {String(p.pie || '').trim() || variantesDe(p).length
+                      ? <Variaciones paso={p} n={i + 1} tope={limites.texto || MAX_TEXTO} onCambiar={(j, t) => setPaso(p._id, ponVariante(p, j, t))} onAgregar={() => setPaso(p._id, conVariante(p))} onQuitar={(j) => quitarVariacion(p, j)} />
+                      : <small className="muted gu-vars-aviso">Escribe un pie para poder agregarle variaciones.</small>}
+                  </div>
                 </div>
               )}
             </li>
@@ -321,6 +389,15 @@ function EditorGuion({ guion, limites, Interruptor, aviso, dialog, onCerrar, onG
               <b>Así lo mandaría el bot</b>
               <small className="muted">{`${prueba.mensajes.length} mensajes · pasos ${prueba.desde}–${prueba.hasta} de ${prueba.total}`}{prueba.aviso ? ` · ${prueba.aviso}` : ''}</small>
               <Button size="sm" onClick={() => setPrueba(null)}>Cerrar</Button>
+              {prueba.variantes > 0 && (
+                <div className="gu-ver" role="group" aria-label="Redacción que se muestra">
+                  {Array.from({ length: prueba.variantes + 1 }, (_, v) => (
+                    <button key={v} type="button" className={`gu-ver-btn${(prueba.variante || 0) === v ? ' on' : ''}`} aria-pressed={(prueba.variante || 0) === v} disabled={probando}
+                      onClick={() => probar(v)}>{v === 0 ? 'Principal' : `Variación ${v}`}</button>
+                  ))}
+                  {(prueba.variante || 0) > 0 && <small className="muted">Un paso que no tiene esta variación sale con su texto principal.</small>}
+                </div>
+              )}
             </header>
             <div className="bk-chat gu-prueba-chat" role="log">
               {asArray(prueba.mensajes).map((m, i) => (
@@ -336,6 +413,42 @@ function EditorGuion({ guion, limites, Interruptor, aviso, dialog, onCerrar, onG
         )}
       </div>
     </Modal>
+  );
+}
+
+/**
+ * Variaciones de un paso (texto o pie): hasta MAX_VARIANTES redacciones alternativas de la principal. Bloque colapsable
+ * con el contador «n/3», un textarea por variación, «+ Variación» y quitar. El bot manda una distinta a cada cliente.
+ */
+export function Variaciones({ paso, n, tope = MAX_TEXTO, onCambiar, onAgregar, onQuitar }) {
+  const vars = variantesDe(paso);
+  const [abierta, setAbierta] = useState(false);
+  const id = `gu-vars-${paso._id ?? n}`;
+  const agregar = () => { onAgregar(); setAbierta(true); };
+  return (
+    <div className={`gu-vars${abierta ? ' abierta' : ''}`}>
+      <button type="button" className="gu-vars-cab" aria-expanded={abierta} aria-controls={id} onClick={() => setAbierta((a) => !a)}>
+        <span className="gu-vars-flecha" aria-hidden="true" />
+        <b>{`Variaciones (${vars.length}/${MAX_VARIANTES})`}</b>
+        <small className="muted">{vars.length ? 'cada cliente recibe una redacción distinta' : 'opcional: el bot no repite el mismo texto a todos'}</small>
+      </button>
+      {abierta && (
+        <div className="gu-vars-cuerpo" id={id}>
+          {vars.length === 0 && <p className="muted gu-vars-vacio">Aún no hay variaciones. Agrega redacciones alternativas con el mismo sentido y el mismo siguiente paso.</p>}
+          {vars.map((v, j) => (
+            <div key={j} className="gu-var">
+              <div className="gu-var-cab">
+                <label htmlFor={`${id}-${j}`}>{`Variación ${j + 1}`}</label>
+                <span className="muted">{`${String(v || '').length}/${tope}`}</span>
+                <button type="button" className="gu-ico peligro" title="Quitar" aria-label={`Quitar la variación ${j + 1} del paso ${n}`} onClick={() => onQuitar(j)}>✕</button>
+              </div>
+              <textarea id={`${id}-${j}`} rows={2} value={v || ''} maxLength={tope} placeholder="Otra forma de decir lo mismo…" onChange={(e) => onCambiar(j, e.target.value)} />
+            </div>
+          ))}
+          <Button size="sm" onClick={agregar} disabled={vars.length >= MAX_VARIANTES}>+ Variación</Button>
+        </div>
+      )}
+    </div>
   );
 }
 

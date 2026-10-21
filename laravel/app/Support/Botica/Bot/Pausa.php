@@ -44,16 +44,20 @@ final class Pausa
         return self::ventana($cfg, $ahora ?? Carbon::now(self::TZ)) !== null;
     }
 
-    /** Texto del aviso: el de la configuración o el de siempre con las horas configuradas. */
-    public static function mensaje(array $cfg): string
+    /**
+     * Texto del aviso: el de la configuración (tal cual, el dueño lo escribió) o el de siempre con las horas configuradas.
+     * Sin mensaje propio, `$S` elige una de las cuatro redacciones (Variantes); sin él sale la de siempre (MENSAJE).
+     */
+    public static function mensaje(array $cfg, ?array &$S = null): string
     {
         $m = trim((string) ($cfg['pausa']['mensaje'] ?? ''));
         if ($m !== '') return str_contains(mb_strtolower($m), 'mi king') ? $m : 'Mi king, ' . lcfirst($m);
-        $p = $cfg['pausa'];
-        if (($p['desde_dia'] ?? 5) == 5 && ($p['hasta_dia'] ?? 6) == 6 && ($p['desde_hora'] ?? '18:00') === '18:00' && ($p['hasta_hora'] ?? '18:00') === '18:00') return self::MENSAJE;
+        $p = $cfg['pausa'] ?? [];
         $dias = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
-        return sprintf('Mi king, de %s %s a %s %s no hacemos envíos ni atendemos pedidos. Te respondemos el %s desde las %s 🙌',
-            $dias[(int) $p['desde_dia'] % 7], $p['desde_hora'], $dias[(int) $p['hasta_dia'] % 7], $p['hasta_hora'], $dias[(int) $p['hasta_dia'] % 7], $p['hasta_hora']);
+        return Variantes::texto($S, 'pausa.aviso', [
+            'desde_dia' => $dias[(int) ($p['desde_dia'] ?? 5) % 7], 'desde_hora' => $p['desde_hora'] ?? '18:00',
+            'hasta_dia' => $dias[(int) ($p['hasta_dia'] ?? 6) % 7], 'hasta_hora' => $p['hasta_hora'] ?? '18:00',
+        ]);
     }
 
     /** ¿Toca avisar a este cliente hoy? Una vez por cliente y día (20 h). */

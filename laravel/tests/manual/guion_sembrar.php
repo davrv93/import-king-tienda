@@ -9,7 +9,9 @@
  *   docker cp <carpeta> ik_tienda_backend:/tmp/evidencia
  *   docker exec -u www-data ik_tienda_backend php tests/manual/guion_sembrar.php /tmp/evidencia [--company=2] [--reemplazar] [--seco]
  *
- * guion.json: {clave, titulo, etiqueta_menu, posicion_menu, activo, pasos: [{tipo: texto, texto} | {tipo: foto|video, archivo, pie}]}.
+ * guion.json: {clave, titulo, etiqueta_menu, posicion_menu, activo, pasos: [{tipo: texto, texto, variantes?} | {tipo: foto|video, archivo, pie, variantes?}]}.
+ * `variantes` (opcional, hasta 3 cadenas por paso): redacciones alternativas del texto o del pie. El bot manda una distinta a cada
+ * cliente y no repite la última (Bot\Variantes). Se validan igual que el texto principal; con --seco también.
  * Los archivos se buscan en la carpeta (nunca en subcarpetas como `excluidas/`). Sin --reemplazar, si el guion ya
  * está guardado se detiene. --seco: lee y valida todo, no sube ni guarda nada. Sale con código 1 si algo falla.
  */
@@ -58,9 +60,17 @@ $pasos = []; $subidos = [];
 foreach (array_values($j['pasos']) as $k => $p) {
     $n = $k + 1;
     $tipo = (string) ($p['tipo'] ?? 'texto');
+    // Variaciones del paso (texto o pie): se validan ya, también en --seco, con las reglas de Guion::guardar.
+    try {
+        $variantes = Guion::limpiarVariantes($cid, $n, trim((string) ($tipo === 'texto' ? ($p['texto'] ?? '') : ($p['pie'] ?? ''))), $p['variantes'] ?? []);
+    } catch (\InvalidArgumentException $e) {
+        $falla($e->getMessage());
+    }
+    $conVar = $variantes ? ['variantes' => $variantes] : [];
+    $nVar = $variantes ? ' · ' . count($variantes) . ' variaciones' : '';
     if ($tipo === 'texto') {
-        $pasos[] = ['tipo' => 'texto', 'texto' => (string) ($p['texto'] ?? '')];
-        echo sprintf("  %2d. texto   %s\n", $n, mb_substr(str_replace("\n", ' ', (string) ($p['texto'] ?? '')), 0, 70));
+        $pasos[] = ['tipo' => 'texto', 'texto' => (string) ($p['texto'] ?? '')] + $conVar;
+        echo sprintf("  %2d. texto   %s%s\n", $n, mb_substr(str_replace("\n", ' ', (string) ($p['texto'] ?? '')), 0, 70), $nVar);
         continue;
     }
     if (! in_array($tipo, Guion::MEDIOS, true)) $falla("paso {$n}: tipo «{$tipo}» no existe");
@@ -73,14 +83,14 @@ foreach (array_values($j['pasos']) as $k => $p) {
     if ($tipo === 'foto' && ! str_starts_with($mime, 'image/')) $falla("paso {$n}: «{$archivo}» no es una imagen JPEG/PNG/WebP");
     $dim = $tipo === 'foto' && function_exists('getimagesizefromstring') ? (@getimagesizefromstring($bin) ?: null) : null;
     $antes = sprintf('%s %s', $mime, number_format(strlen($bin) / 1024) . ' KB') . ($dim ? " {$dim[0]}×{$dim[1]}" : '');
-    if ($seco) { echo sprintf("  %2d. %-7s %s (%s) → se subiría\n", $n, $tipo, $archivo, $antes); $pasos[] = ['tipo' => $tipo, 'pie' => (string) ($p['pie'] ?? ''), 'imagen' => ['ruta' => "guiones/{$cid}/seco", 'mime' => $mime]]; continue; }
+    if ($seco) { echo sprintf("  %2d. %-7s %s (%s) → se subiría%s\n", $n, $tipo, $archivo, $antes, $nVar); $pasos[] = ['tipo' => $tipo, 'pie' => (string) ($p['pie'] ?? ''), 'imagen' => ['ruta' => "guiones/{$cid}/seco", 'mime' => $mime]] + $conVar; continue; }
     $r = Guion::subir($cid, $clave, $bin, $mime, $archivo);
     if ($r['imagen'] === null) $falla("paso {$n}: {$r['error']}");
     $img = $r['imagen'];
     $subidos[] = $img['ruta'];
     $despues = sprintf('%s %s', $img['mime'], number_format($img['bytes'] / 1024) . ' KB') . ($img['ancho'] ? " {$img['ancho']}×{$img['alto']}" : '');
-    echo sprintf("  %2d. %-7s %s (%s) → %s · %s en %s\n", $n, $tipo, $archivo, $antes, $despues, basename($img['ruta']), $img['disco']);
-    $pasos[] = ['tipo' => $tipo, 'pie' => (string) ($p['pie'] ?? ''), 'imagen' => $img];
+    echo sprintf("  %2d. %-7s %s (%s) → %s · %s en %s%s\n", $n, $tipo, $archivo, $antes, $despues, basename($img['ruta']), $img['disco'], $nVar);
+    $pasos[] = ['tipo' => $tipo, 'pie' => (string) ($p['pie'] ?? ''), 'imagen' => $img] + $conVar;
 }
 
 if ($seco) { echo "Lectura correcta: " . count($pasos) . " pasos.\n"; exit(0); }
@@ -100,8 +110,9 @@ try {
 }
 $id = DB::table('wa_guiones')->where('company_id', $cid)->where('clave', $clave)->value('id');
 $res = Guion::resumen($g);
+$totalVar = array_sum(array_map(fn ($p) => count((array) ($p['variantes'] ?? [])), $g['pasos']));
 echo "Guardado: wa_guiones id {$id} · «{$g['titulo']}» · menú {$g['posicion_menu']}: «{$g['etiqueta_menu']}» · " . ($g['activo'] ? 'ACTIVO' : 'apagado')
-    . " · {$res['pasos']} pasos ({$res['textos']} textos, {$res['fotos']} fotos, {$res['videos']} videos) en {$res['envios']} tanda(s)\n";
+    . " · {$res['pasos']} pasos ({$res['textos']} textos, {$res['fotos']} fotos, {$res['videos']} videos) en {$res['envios']} tanda(s) · {$totalVar} variaciones\n";
 $e = Guion::envio($g);
 echo "Lo que manda el bot (" . count($e['respuestas']) . " mensajes" . ($e['siguiente'] !== null ? ', pide «más» para seguir' : ', completo') . "):\n";
 foreach ($e['respuestas'] as $i => $r) {
