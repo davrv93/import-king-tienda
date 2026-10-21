@@ -132,7 +132,7 @@ class Bot
         foreach (array_values($textos) as $i => $t) {
             Cola::encolar($companyId, 'bot', $numero, $t, 'gbot:' . $numero . ':' . $sello . ':' . $i, 1);
         }
-        Cola::drenar(10, 0, 0, $companyId, 'bot');
+        Cola::drenarBot(10, $companyId);
     }
 
     // ═════════════════════════ flujo ═════════════════════════

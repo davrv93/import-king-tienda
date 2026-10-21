@@ -1213,7 +1213,7 @@ class AvisosController extends Controller
                                     'bot:' . $numero . ':' . $bot['sello'] . ':' . $i, 1, $inter);
                             }
                             // 20: un guion de evidencia puede traer hasta 15 pasos más apertura y cierre en un solo turno.
-                            Cola::drenar(20, 0, 0, $companyId, 'bot');
+                            Cola::drenarBot(20, $companyId);
                         }
 
                         // Con el acuse ya entregado, se valida el pedido: venta,
@@ -1353,7 +1353,7 @@ class AvisosController extends Controller
             if ($ik['audio'] && ! \App\Support\Botica\Bot\Motor::enPausa($companyId)) {
                 if (class_exists(Transcripcion::class) && Transcripcion::disponible()) {
                     Cola::encolar($companyId, 'bot', $numero, 'Te escucho mi king 🎧 dame un segundo…', 'bot:audio-acuse:' . $numero . ':' . $ik['wa_id'], 1);
-                    Cola::drenar(5, 0, 0, $companyId, 'bot');
+                    Cola::drenarBot(5, $companyId);
                     $texto = (string) Transcripcion::deWhatsApp((string) $ik['instancia'], (string) $ik['wa_id']);
                     if (trim($texto) !== '') {
                         try {
@@ -1364,12 +1364,12 @@ class AvisosController extends Controller
                         } catch (\Throwable $e) { /* el buzón es de consulta */ }
                     } else {
                         Cola::encolar($companyId, 'bot', $numero, 'No logré entender tu nota de voz mi king 🙏 ¿Me lo escribes por aquí, por favor?', 'bot:audio-fallo:' . $numero . ':' . $ik['wa_id'], 1);
-                        Cola::drenar(5, 0, 0, $companyId, 'bot');
+                        Cola::drenarBot(5, $companyId);
                         return;
                     }
                 } else {
                     Cola::encolar($companyId, 'bot', $numero, 'Mi king, por ahora no puedo escuchar audios 🙏 ¿Me lo escribes por aquí, por favor?', 'bot:audio-nodisp:' . $numero . ':' . $ik['wa_id'], 1);
-                    Cola::drenar(5, 0, 0, $companyId, 'bot');
+                    Cola::drenarBot(5, $companyId);
                     return;
                 }
                 $ik['tipo'] = 'texto';
@@ -1384,7 +1384,7 @@ class AvisosController extends Controller
                 if (is_array($m)) { $inter = $m['interactivo'] ?? null; $m = (string) ($m['texto'] ?? ''); }
                 Cola::encolar($companyId, 'bot', $numero, $m, 'bot:' . $numero . ':' . $sello . ':' . $i, 1, $inter);
             }
-            if ($r['respuestas']) Cola::drenar(20, 0, 0, $companyId, 'bot');   // 20: un guion con fotos y videos puede pasar de 10 mensajes
+            if ($r['respuestas']) Cola::drenarBot(20, $companyId);   // 20: un guion con fotos y videos puede pasar de 10 mensajes
             // Aviso al asesor cuando el bot deriva (lo encola el motor si la derivación avisa).
             Cola::drenar(5, 0, 0, $companyId, 'bot_deriva');
         } catch (\Throwable $e) {
@@ -1433,7 +1433,7 @@ class AvisosController extends Controller
                 Cola::encolar($companyId, 'bot', $numero,
                     'No logré entender la nota de voz. ¿Me lo escribes en un mensaje, por favor?',
                     'bot:audio-fallo:' . $numero . ':' . $audio['wa_id'], 1);
-                Cola::drenar(5, 0, 0, $companyId, 'bot');
+                Cola::drenarBot(5, $companyId);
                 return;
             }
 
@@ -1460,7 +1460,7 @@ class AvisosController extends Controller
                 Cola::encolar($companyId, 'bot', $numero, $t,
                     'bot:' . $numero . ':' . $r['sello'] . ':' . $i, 1);
             }
-            Cola::drenar(10, 0, 0, $companyId, 'bot');
+            Cola::drenarBot(10, $companyId);
         } catch (\Throwable $e) {
             Log::warning("Innomax: fallo atendiendo la nota de voz de {$numero}: " . $e->getMessage());
         }

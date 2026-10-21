@@ -74,7 +74,7 @@ class FacturaWhatsApp
         try {
             $responder = function (string $texto) use ($companyId, $numero, $waId) {
                 Cola::encolar($companyId, 'bot', $numero, $texto, 'factura:' . $waId, 1);
-                Cola::drenar(5, 0, 0, $companyId, 'bot');
+                Cola::drenarBot(5, $companyId);
             };
 
             // 1) El archivo, desde Evolution (purga sus medios: se baja ya).
@@ -191,7 +191,7 @@ class FacturaWhatsApp
                 Cola::encolar($companyId, 'bot', $numero,
                     'Se me cruzó un cable registrando la factura. Regístrala desde Compras → Importar de foto, por favor.',
                     'factura-err:' . $waId, 1);
-                Cola::drenar(5, 0, 0, $companyId, 'bot');
+                Cola::drenarBot(5, $companyId);
             } catch (\Throwable $e2) {
                 // sin red de seguridad más abajo: al menos quedó el log
             }

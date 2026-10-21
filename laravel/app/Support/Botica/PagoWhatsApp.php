@@ -566,7 +566,7 @@ class PagoWhatsApp
             if (self::acuseActivo($cid) && ($txt = self::textoCliente($r['estado'], $codigo, $monto, ! empty($r['sin_productos']), $r['lectura'] ?? null, $url, $p !== null)) !== null) {
                 Cola::encolar($cid, 'bot', self::digitos($numero), $txt, 'pago_wa:' . ($r['pago_id'] ?? md5($txt)), 1);
                 Traza::anotar($cid, $numero, 'bot', 'acuse.encolado', mb_substr($txt, 0, 180), ['estado' => $r['estado']], $p ? (int) $p->id : null);
-                Cola::drenar(5, 0, 0, $cid, 'bot');
+                Cola::drenarBot(5, $cid);
             }
 
             if (self::avisoActivo($cid) && $p && in_array($r['estado'], ['unida', 'creada'], true)

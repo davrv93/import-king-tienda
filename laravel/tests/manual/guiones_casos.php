@@ -193,6 +193,22 @@ try {
         $fila = DB::table('whatsapp_queue')->where('company_id', $cid)->where('numero', $num)->first();
         $chk('archivo perdido: sale el pie como texto y la fila lo anota', $d['enviados'] === 1 && $fila->estado === 'enviado' && str_contains((string) $fila->error, 'no enviado'), json_encode([$d, $fila->error ?? null]));
     }
+    // Pausa entre los mensajes del bot (21-10): 4 textos seguidos NO salen en ráfaga. 3 pausas de ~1,0-1,7 s.
+    DB::table('whatsapp_queue')->where('company_id', $cid)->where('numero', $num)->delete();
+    foreach (range(1, 4) as $k) Cola::encolar($cid, 'bot', $num, "Mensaje {$k} mi king", 'bot:' . $num . ':pausa:' . $k, 1);
+    if (WhatsApp::configurado()) {
+        WhatsApp::activarModoPrueba();
+        $t0 = microtime(true);
+        try { $d = Cola::drenarBot(10, $cid); } finally { WhatsApp::desactivarModoPrueba(); }
+        $seg = microtime(true) - $t0;
+        $chk('drenarBot: 4 mensajes con ~1 s entre cada uno (3 pausas: 3-5,5 s)', $d['enviados'] === 4 && $seg >= 2.9 && $seg <= 6.5, sprintf('%.2f s · %s', $seg, json_encode($d)));
+        DB::table('whatsapp_queue')->where('company_id', $cid)->where('numero', $num)->delete();
+        foreach (range(1, 2) as $k) Cola::encolar($cid, 'bot', $num, "Solo {$k} mi king", 'bot:' . $num . ':sinpausa:' . $k, 1);
+        WhatsApp::activarModoPrueba();
+        $t0 = microtime(true);
+        try { Cola::drenar(10, 0, 0, $cid, 'bot'); } finally { WhatsApp::desactivarModoPrueba(); }
+        $chk('el resto de los envíos (drenar sin pausa) no cambia: sin espera', (microtime(true) - $t0) < 1.0);
+    }
 } finally {
     DB::rollBack();
     foreach (array_unique($subidos) as $ruta) Guion::borrarFoto($cid, $ruta);

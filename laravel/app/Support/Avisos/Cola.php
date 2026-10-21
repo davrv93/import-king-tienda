@@ -142,7 +142,9 @@ class Cola
         int $maxSeg = 30,
         ?int $soloEmpresa = null,
         ?string $soloAviso = null,
-        array $excluirEmpresas = []
+        array $excluirEmpresas = [],
+        int $pausaMinMs = 0,
+        int $pausaMaxMs = 0
     ): array {
         if (! Schema::hasTable('whatsapp_queue')) return ['enviados' => 0, 'fallidos' => 0];
 
@@ -277,9 +279,30 @@ class Cola
             // se duerme de más. Se compara contra lo leído, que es el techo.
             if ($i < $total && ($minSeg > 0 || $maxSeg > 0)) {
                 sleep(random_int($minSeg, max($minSeg, $maxSeg)));
+            } elseif ($i < $total && $pausaMaxMs > 0) {
+                // Pausa corta con jitter (milisegundos) para las ráfagas del bot: varios mensajes seguidos sin ningún
+                // espacio parecen un envío automático. Tras una foto o un video se espera un poco más (tardan en subir).
+                $conMedio = is_array($inter) && (isset($inter['medio']) || isset($inter['foto']));
+                $min = $pausaMinMs + ($conMedio ? 500 : 0);
+                $max = max($min, $pausaMaxMs + ($conMedio ? 700 : 0));
+                usleep(random_int($min, $max) * 1000);
             }
         }
         return ['enviados' => $enviados, 'fallidos' => $fallidos];
+    }
+
+    /** Pausa entre los mensajes de una misma respuesta del bot (ms): ~1 s, algo más tras una foto o un video. */
+    public const PAUSA_BOT_MS = [1000, 1700];
+
+    /**
+     * Drena las respuestas del bot con una pausa de ~1 s entre mensajes, para que una ráfaga (el menú, un guion de
+     * fotos) no se vea como envío masivo (21-10: WhatsApp cerró la sesión del número). La pausa va ENTRE mensajes.
+     *
+     * @return array{enviados:int, fallidos:int}
+     */
+    public static function drenarBot(int $limite, ?int $companyId = null): array
+    {
+        return self::drenar($limite, 0, 0, $companyId, 'bot', [], self::PAUSA_BOT_MS[0], self::PAUSA_BOT_MS[1]);
     }
 
     /**
