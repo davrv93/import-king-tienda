@@ -547,14 +547,48 @@ class WhatsApp
      */
     public static function marcarSalida(int $companyId, string $numero): void
     {
-        $n = self::normalizar($numero);
+        $n = self::destinoEnvio($numero);
         if ($n) \Illuminate\Support\Facades\Cache::put("wa:sistema:{$companyId}:{$n}", 1, now()->addSeconds(180));
     }
 
     public static function salioDelSistema(int $companyId, string $numero): bool
     {
-        $n = self::normalizar($numero);
+        $n = self::destinoEnvio($numero);
         return $n && \Illuminate\Support\Facades\Cache::has("wa:sistema:{$companyId}:{$n}");
+    }
+
+    /**
+     * Quien escribe con un «nombre de usuario» de WhatsApp (@Tonyxd147) no comparte su celular: WhatsApp manda un LID
+     * («34093886603398@lid») que no se puede traducir. normalizar() lo rechaza (no es un celular), y por eso el bot
+     * preparaba la respuesta y no salía nada (21-10). El webhook lo marca aquí y los envíos lo aceptan como destino.
+     */
+    public static function marcarLid(string $digitos): void
+    {
+        $l = preg_replace('/\D/', '', explode(':', explode('@', $digitos)[0])[0]);
+        if ($l !== '') \Illuminate\Support\Facades\Cache::put("wa:esLid:{$l}", 1, now()->addDays(60));
+    }
+
+    /** ¿Este destino es un LID? Marcado por el webhook, o escrito ya con «@lid». */
+    public static function esLid($entrada): bool
+    {
+        $e = (string) ($entrada ?? '');
+        if ($e === '') return false;
+        if (str_ends_with($e, '@lid')) return true;
+        $l = preg_replace('/\D/', '', $e);
+        return $l !== '' && \Illuminate\Support\Facades\Cache::has("wa:esLid:{$l}");
+    }
+
+    /**
+     * Destino de un ENVÍO: el celular normalizado, o «<lid>@lid» si es un LID conocido (evolution-go acepta el JID
+     * tal cual). Solo para enviar: las pantallas y los datos del cliente siguen usando normalizar() estricto.
+     */
+    public static function destinoEnvio($entrada): ?string
+    {
+        $n = self::normalizar($entrada);
+        if ($n) return $n;
+        if (! self::esLid($entrada)) return null;
+        $l = preg_replace('/\D/', '', explode(':', explode('@', (string) $entrada)[0])[0]);
+        return $l !== '' ? $l . '@lid' : null;
     }
 
     /**
@@ -625,7 +659,7 @@ class WhatsApp
         if (! self::configurado()) {
             return [false, 'El servidor de WhatsApp no está configurado (EVOLUTION_URL / EVOLUTION_API_KEY).'];
         }
-        $destino = self::normalizar($numero);
+        $destino = self::destinoEnvio($numero);
         if (! $destino) return [false, "«{$numero}» no es un celular válido."];
         self::marcarSalida($companyId, $destino);
         if (trim($texto) === '') return [false, 'El mensaje está vacío.'];
@@ -703,7 +737,7 @@ class WhatsApp
     public static function enviarInteractivo(int $companyId, string $numero, array $m): array
     {
         if (! self::configurado()) return [false, 'El servidor de WhatsApp no está configurado.'];
-        $destino = self::normalizar($numero);
+        $destino = self::destinoEnvio($numero);
         if (! $destino) return [false, "«{$numero}» no es un celular válido."];
         self::marcarSalida($companyId, $destino);
 
@@ -788,7 +822,7 @@ class WhatsApp
         if (! self::configurado()) {
             return [false, 'El servidor de WhatsApp no está configurado.'];
         }
-        $destino = self::normalizar($numero);
+        $destino = self::destinoEnvio($numero);
         if (! $destino) return [false, "«{$numero}» no es un celular válido."];
         self::marcarSalida($companyId, $destino);
         if ($binario === '') return [false, 'El archivo está vacío.'];

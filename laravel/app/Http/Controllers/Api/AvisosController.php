@@ -753,6 +753,7 @@ class AvisosController extends Controller
                 $alt = (string) ($data['Info']['SenderAlt'] ?? '');
                 $pn = str_contains($alt, '@s.whatsapp.net') ? preg_replace('/\D/', '', explode(':', explode('@', $alt)[0])[0]) : WhatsApp::telefonoDeLid($jid);
                 if ($pn) $numero = $pn;
+                else WhatsApp::marcarLid($numero);      // sin celular: se le responde al LID (@lid)
             }
             if ($numero === '') return response()->json(['ok' => true]);
 
@@ -1315,7 +1316,7 @@ class AvisosController extends Controller
             $jid = (string) ($data['key']['remoteJid'] ?? '');
             if ($jid === '' || str_contains($jid, '@g.us') || str_contains($jid, 'status@')) return;
             $numero = preg_replace('/\D/', '', explode('@', $jid)[0] ?? '');
-            if (str_contains($jid, '@lid') && ($pn = WhatsApp::telefonoDeLid($jid))) $numero = $pn;
+            if (str_contains($jid, '@lid')) { if ($pn = WhatsApp::telefonoDeLid($jid)) $numero = $pn; else WhatsApp::marcarLid($numero); }
             $cid = WhatsApp::empresaDeInstancia(trim((string) ($d['instance'] ?? $d['instanceName'] ?? '')));
             if ($numero === '' || ! $cid) return;
             if (! DB::table('whatsapp_conversaciones')->where('company_id', $cid)->where('numero', $numero)->exists()) return;

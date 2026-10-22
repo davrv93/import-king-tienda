@@ -61,7 +61,7 @@ class Cola
     ): bool {
         if (! Schema::hasTable('whatsapp_queue')) return false;
 
-        $n = WhatsApp::normalizar($numero);
+        $n = WhatsApp::destinoEnvio($numero);       // celular, o «<lid>@lid» de quien escribe con nombre de usuario
         if (! $n || trim($texto) === '') return false;
 
         // ── Copias a números autorizados ─────────────────────────────────
