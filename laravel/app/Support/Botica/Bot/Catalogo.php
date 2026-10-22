@@ -151,6 +151,8 @@ final class Catalogo
      */
     public static function analizar(int $cid, string $texto): array
     {
+        // Alias que el dueño aprobó en Aprendizaje («cdn» → Club de Nuit…): sin alias en el texto, el texto no cambia.
+        $texto = Aprendizaje::conAlias($cid, $texto);
         $todas = Texto::palabras($texto);
         $marca = self::marcaEn($texto);
         $vacias = array_flip(self::VACIAS);
@@ -296,6 +298,7 @@ final class Catalogo
         $n = Texto::norm($texto);
         $n = preg_replace('/(.)\1{2,}/u', '$1', $n);                       // «holaaa» → «hola»
         foreach (self::ALIAS as $a => $b) $n = preg_replace('/\b' . preg_quote($a, '/') . '\b/u', $b, $n);
+        $n = Aprendizaje::conAlias($cid, $n);                              // alias aprobados por el dueño (Aprendizaje)
         $vacias = array_flip(self::VACIAS);
         $jerga = array_flip(self::JERGA);
         $pal = array_values(array_filter(Texto::palabras($n), fn ($w) => ! isset($vacias[$w]) && ! isset($jerga[$w]) && ! ctype_digit($w) && mb_strlen($w) >= 3));

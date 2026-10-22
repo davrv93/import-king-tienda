@@ -1,0 +1,103 @@
+/* ── Aprendizaje del bot (BotAprendizaje, dentro de la pestaña Bot) · prefijo apr- ─────────────────────────────
+   Colores SOLO por token. El tipo del caso se arma con plantilla (`apr-tipo-${tipo}`) y fija tres variables locales
+   (tinta, fondo, borde); por eso /^apr-/ está en purgecss.micro.js. Tutea; 390 px sin scroll horizontal. */
+.apr { display: grid; gap: 12px; min-width: 0; }
+
+.apr-tipo-frase_intencion  { --apr: var(--info);    --apr-bg: color-mix(in srgb, var(--info) 9%, transparent);    --apr-border: color-mix(in srgb, var(--info) 24%, transparent); }
+.apr-tipo-regla_nueva      { --apr: var(--primary); --apr-bg: var(--primary-bg);  --apr-border: var(--primary-border); }
+.apr-tipo-alias_perfume    { --apr: var(--success); --apr-bg: var(--success-bg);  --apr-border: var(--success-border); }
+.apr-tipo-respuesta_mala   { --apr: var(--warning); --apr-bg: var(--warning-bg);  --apr-border: var(--warning-border); }
+.apr-tipo-sin_respuesta    { --apr: var(--danger);  --apr-bg: var(--danger-bg);   --apr-border: var(--danger-border); }
+.apr-tipo-dato_faltante    { --apr: var(--yape);    --apr-bg: color-mix(in srgb, var(--yape) 9%, transparent);    --apr-border: color-mix(in srgb, var(--yape) 24%, transparent); }
+
+/* Resumen */
+.apr-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.apr-kpis .kpi { grid-column: auto; min-height: 88px; padding: 10px 12px; }
+.apr-kpis .kpi > strong { font-size: clamp(20px, 2.2vw, 26px); }
+.apr-kpis .kpi > small { font-size: 11.5px; }
+
+.apr-barra { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.apr-barra .btn { min-height: 44px; }
+.apr-uso { font-size: 12px; margin-left: auto; }
+.apr-ultima { margin: -4px 0 0; font-size: 12px; }
+
+/* Datos que faltan en la configuración */
+.apr-avisos { display: grid; gap: 8px; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--warning-bg); border: 1px solid var(--warning-border); }
+.apr-avisos ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.apr-avisos li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; font-size: 12.5px; color: var(--text-2); }
+.apr-avisos-acc { display: flex; flex-wrap: wrap; gap: 6px; }
+.apr-avisos .btn { min-height: 44px; }
+
+/* Filtros */
+.apr-filtros { display: grid; grid-template-columns: minmax(130px, 1fr) minmax(130px, 1fr) minmax(160px, 2fr) auto; gap: 8px 10px; align-items: end; }
+.apr-filtros .btn { min-height: 40px; }
+
+.apr-vacio { padding: 16px; border: 1.5px dashed var(--line-strong); border-radius: var(--radius); display: grid; gap: 4px; }
+.apr-vacio p { margin: 0; font-size: 12.5px; }
+
+/* Lista y tarjetas */
+.apr-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.apr-caso {
+  display: grid; gap: 10px; min-width: 0; padding: 12px 14px; background: var(--panel);
+  border: 1.5px solid var(--line); border-left: 5px solid var(--apr, var(--line)); border-radius: var(--radius);
+}
+.apr-caso.cerrado { opacity: .85; }
+.apr-caso-cab { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 12px; align-items: center; }
+.apr-etiquetas { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+.apr-pill {
+  display: inline-flex; align-items: center; padding: 1px 9px; border-radius: 999px; border: 1px solid var(--apr-border, var(--line));
+  background: var(--apr-bg, var(--panel-2)); color: var(--apr, var(--text-2)); font: 700 10.5px/1.7 var(--font); letter-spacing: .01em;
+}
+.apr-meta { font-size: 12px; }
+
+.apr-dijo { margin: 0; padding: 8px 12px; border-radius: var(--radius-sm); background: var(--panel-2); display: grid; gap: 2px; min-width: 0; }
+.apr-dijo q { quotes: none; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.apr-resp { quotes: none; display: block; padding: 6px 10px; border-left: 3px solid var(--line-strong); background: var(--panel-2); border-radius: var(--radius-xs); font-size: 12.5px; overflow-wrap: anywhere; white-space: pre-line; }
+
+.apr-hizo { margin: 0; display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 4px 10px; font-size: 12.5px; align-items: start; }
+.apr-hizo dt { font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); padding-top: 3px; }
+.apr-hizo dd { margin: 0; display: grid; gap: 6px; min-width: 0; }
+.apr-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.apr-chip { padding: 1px 8px; border-radius: var(--radius-xs); border: 1px solid var(--line); background: var(--panel-2); font-size: 11.5px; color: var(--text-2); overflow-wrap: anywhere; }
+
+.apr-ctx { font-size: 12px; }
+.apr-ctx summary { cursor: pointer; color: var(--muted); font-weight: 600; min-height: 32px; display: flex; align-items: center; }
+.apr-ctx ol { margin: 6px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+.apr-ctx li { padding: 4px 8px; border-radius: var(--radius-xs); background: var(--panel-2); overflow-wrap: anywhere; }
+.apr-ctx li.bot { border-left: 3px solid var(--primary); }
+.apr-ctx li.cliente { border-left: 3px solid var(--line-strong); }
+
+.apr-sug { display: grid; gap: 8px; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--apr-bg, var(--panel-2)); border: 1px solid var(--apr-border, var(--line)); min-width: 0; }
+.apr-sug p { margin: 0; font-size: 12.5px; }
+.apr-valor { font-weight: 700; font-size: 13px; overflow-wrap: anywhere; }
+.apr-chips-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.apr-chips-lista li { padding: 2px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); font-size: 12.5px; overflow-wrap: anywhere; }
+.apr-frases { display: grid; gap: 6px; }
+.apr-frase { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; align-items: center; }
+.apr-frase .btn, .apr-frases > .btn { min-height: 44px; }
+.apr-sin { margin: 0; font-size: 12.5px; }
+
+.apr-acciones { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.apr-acciones .btn { min-height: 44px; }
+
+/* Probar ahora */
+.apr-prueba { display: grid; gap: 8px; padding: 10px 12px; border: 1.5px solid var(--primary-border); border-radius: var(--radius-sm); background: var(--primary-bg); }
+.apr-prueba > header { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12.5px; }
+.apr-prueba-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.apr-prueba-col { display: grid; gap: 4px; align-content: start; min-width: 0; font-size: 12.5px; }
+.apr-prueba .btn { min-height: 44px; }
+
+.apr-pagina { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; }
+.apr-pagina .btn { min-height: 44px; }
+.apr-ayuda { margin: 0; font-size: 12px; }
+
+@media (max-width: 760px) {
+  .apr-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .apr-filtros { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .apr-filtros .field:nth-child(3) { grid-column: 1 / -1; }
+  .apr-filtros .btn { grid-column: 1 / -1; }
+  .apr-hizo { grid-template-columns: minmax(0, 1fr); }
+  .apr-prueba-cols { grid-template-columns: minmax(0, 1fr); }
+  .apr-uso { margin-left: 0; width: 100%; }
+  .apr-acciones .btn { flex: 1 1 calc(50% - 6px); }
+}

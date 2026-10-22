@@ -1832,6 +1832,13 @@ Route::middleware(['oauth', 'tenant'])->group(function () {
         Route::delete('/bot/guiones/{clave}/fotos',          'Api\WhatsAppGuionesController@borrar')->where('clave', '[a-z][a-z0-9_]+');
         Route::get('/bot/guiones/{clave}/fotos/{archivo}',   'Api\WhatsAppGuionesController@archivo')->where('clave', '[a-z][a-z0-9_]+')->where('archivo', '[A-Za-z0-9_.\-]+');
         Route::post('/bot/guiones/{clave}/probar',           'Api\WhatsAppGuionesController@probar')->where('clave', '[a-z][a-z0-9_]+');
+        // Aprendizaje del bot (Bot\Aprendizaje): lo que no entendió, analizado con Gemini, para que el dueño apruebe qué se aprende.
+        // Nada envía un mensaje. Despliegue: el controlador WhatsAppAprendizajeController va en el mismo lote que esta ruta (y la migración 2026_10_21_000100).
+        Route::get('/bot/aprendizaje',                       'Api\WhatsAppAprendizajeController@lista');
+        Route::post('/bot/aprendizaje/analizar',             'Api\WhatsAppAprendizajeController@analizar');
+        Route::get('/bot/aprendizaje/exportar',              'Api\WhatsAppAprendizajeController@exportar');
+        Route::put('/bot/aprendizaje/{id}',                  'Api\WhatsAppAprendizajeController@actualizar')->where('id', '[0-9]+');
+        Route::post('/bot/aprendizaje/{id}/probar',          'Api\WhatsAppAprendizajeController@probar')->where('id', '[0-9]+');
     });
     Route::delete('/botica/wa-pedidos/{id}',        'Api\WaPedidoController@eliminar')->middleware('puede:wa:validar');
     Route::post('/botica/wa-pedidos/{id}/anular',   'Api\WaPedidoController@anular')->middleware('puede:wa:rechazar');

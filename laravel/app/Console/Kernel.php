@@ -215,6 +215,10 @@ class Kernel extends ConsoleKernel
             ->when(function () { return (bool) \App\Console\Commands\PerfilesClasificarProductos::empresasConApp(); })
             ->withoutOverlapping()->runInBackground();
 
+        // Aprendizaje del bot (Bot\Aprendizaje): de noche, hora de Lima, fuera de la venta. Solo en empresas con el bot encendido que
+        // encendieron «Aprendizaje (Gemini)» (ia.aprendizaje, apagado por defecto); con tope de llamadas a Gemini por corrida y por día.
+        $schedule->command('bot:aprender')->dailyAt('03:20')->timezone('America/Lima')->withoutOverlapping()->runInBackground();
+
         // Bot de ventas de Imports King: al terminar la pausa semanal (sábado 18:00 Lima)
         // el dueño recibe quién escribió y qué órdenes esperan. Solo sale con el bot
         // encendido y la derivación avisando (lo decide el propio comando).

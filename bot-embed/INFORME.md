@@ -202,3 +202,24 @@ Qué falta para decidir con datos: ampliar también `data/prueba.jsonl` con ≥ 
 catálogo (escritas aparte, otra redacción) y volver a medir; mientras tanto el hueco lo cubren (a) `Catalogo::sugerencias` (trigramas +
 alias + fonética, 28/28 en `tests/manual/bot_king_buscar_perfume.php`) y (b) los guardarraíles del motor: un perfume nombrado nunca es
 `charla`/`fuera_tema` aunque el e5 lo diga (`Motor::embedding`).
+
+## 9. Datos reales para el siguiente reentrenamiento: Aprendizaje (21-10)
+
+Desde el 21-10 el sistema junta con Gemini lo que el bot no entendió en WhatsApp y el dueño aprueba qué frases valen (pantalla Bot → Aprendizaje,
+`docs/APRENDIZAJE_BOT.md`). **El reentrenamiento del e5 sigue siendo un paso manual**: nada de lo aprobado cambia el modelo horneado.
+
+Qué sale: «Exportar para reentrenar» descarga un JSONL con el mismo formato de `data/entrenamiento.jsonl` (`{"texto","intencion","grupo"}`; `grupo` =
+`<intencion>:apr<id del caso>`, para que la validación cruzada agrupada no separe variantes de una misma frase). Solo frases ya enmascaradas y
+aprobadas; «silencio» (acuses como «ya mi rey») se exporta como `charla`, que es la clase del e5. Las intenciones `nueva:…` no se exportan.
+
+Cómo usarlo (a mano, y SIN tocar `entrenamiento.jsonl`):
+
+1. Guarda el archivo en `bot-embed/data/aprendizaje_AAAA-MM-DD.jsonl`.
+2. Ábrelo y mira cada línea: la aprobó una persona, pero un nombre propio escrito en medio de una frase no se detecta con reglas.
+3. Haz una variante: `entrenamiento.jsonl` + ese archivo (mismo patrón que la ampliación del 20-10, §8) y construye con `Dockerfile.go --target artefactos`.
+4. Mídela con la **misma prueba retenida** de 354 frases (`data/prueba.jsonl`). Regla de §8: se adopta solo si el macro-F1 en prueba no baja.
+   Frases reales no son parte de la prueba: antes de decidir pasa unas cuantas (otra redacción) a `prueba.jsonl` para que la medición las vea.
+5. Si se adopta: reexportar `go/artefactos/`, reconstruir la imagen del clasificador y recrear solo ese contenedor (ver §6).
+
+Mientras tanto lo aprobado sí funciona en el bot, pero como frase **exacta** (texto normalizado idéntico) y no como parecido: el e5 no se entera.
+

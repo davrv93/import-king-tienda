@@ -13,12 +13,16 @@
 //   · Los guiones (BotGuiones.jsx): conversaciones armadas por el dueño con
 //     texto, fotos y videos; «Evidencia» es la opción 6 del menú del bot.
 //
+//   · El aprendizaje (BotAprendizaje.jsx): lo que el bot no entendió, analizado con
+//     Gemini, para que el dueño apruebe qué aprende. Interruptor `ia.aprendizaje`.
+//
 // API: GET/PUT /botica/whatsapp/bot · POST /botica/whatsapp/bot/simular · /botica/whatsapp/bot/guiones…
 // ═══════════════════════════════════════════════════════════════════════════
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { apiFetch, asArray, Badge, Button, Field } from '../core/shared.jsx';
 import BotGuiones, { MedioVista } from './BotGuiones.jsx';
+import BotAprendizaje from './BotAprendizaje.jsx';
 
 /** Interruptor del sistema (mismo patrón que Ajustes de WhatsApp). */
 export function Interruptor({ on, onChange, titulo, children, disabled }) {
@@ -113,6 +117,9 @@ const SECCIONES = [
       // 20-10: el agente con herramientas (Bot\Agente, ficha resources/bot/agente.md). «Sombra» corre y deja traza, pero responde el motor de siempre.
       { k: 'agente', label: 'Agente con herramientas (Gemini)', tipo: 'select', opciones: [[false, 'Apagado'], ['sombra', 'Sombra (solo traza)'], [true, 'Encendido']],
         hint: 'Entiende lo que escriben como sea y actúa con herramientas del catálogo. Primero en sombra: la traza bot.agente muestra qué habría contestado.' },
+      // 21-10: el aprendizaje manda a Gemini los mensajes que el bot no entendió, ya sin datos personales (ver docs/APRENDIZAJE_BOT.md).
+      { k: 'aprendizaje', label: 'Aprendizaje (Gemini)', tipo: 'interruptor',
+        hint: 'De noche revisa lo que el bot no entendió y propone qué aprender. Manda a Gemini los mensajes sin celulares, DNI, cuentas, correos ni nombres; nunca imágenes. Lo ves y apruebas en «Aprendizaje».' },
     ],
   },
   {
@@ -196,6 +203,26 @@ export default function BotKingTab({ aviso, dialog }) {
     finally { setGuardando(''); }
   };
 
+  // «Aprendizaje (Gemini)»: se guarda aparte del resto de la sección IA para que el interruptor de la tarjeta Aprendizaje responda al instante.
+  const cambiarAprendizaje = async (on) => {
+    try {
+      const r = await apiFetch('/botica/whatsapp/bot', { method: 'PUT', body: { config: { ia: { aprendizaje: !!on } } } });
+      setD(r);
+      setBorrador((b) => ({ ...b, ia: { ...(b.ia || {}), aprendizaje: !!r.config?.ia?.aprendizaje } }));
+      aviso(r.config?.ia?.aprendizaje ? 'Aprendizaje encendido: esta noche revisa lo que el bot no entendió.' : 'Aprendizaje apagado: no se manda nada a Gemini.', 'success');
+      return !!r.config?.ia?.aprendizaje === !!on;
+    } catch (e) {
+      aviso(e.message || 'No se pudo cambiar el aprendizaje.', 'danger');
+      return false;
+    }
+  };
+
+  // Abre la sección de la configuración que falta cargar (p. ej. Pagos) y la muestra.
+  const irA = (id) => {
+    setAbiertas((a) => ({ ...a, [id]: true }));
+    setTimeout(() => document.getElementById(`bk-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
+  };
+
   if (error) return <div className="wv-panel"><p className="muted">{error}</p></div>;
   if (!d) return <p className="muted">Cargando…</p>;
 
@@ -236,6 +263,8 @@ export default function BotKingTab({ aviso, dialog }) {
               onGuardar={() => guardar(s)} />
           ))}
           <BotGuiones aviso={aviso} dialog={dialog} Interruptor={Interruptor} abierta={!!abiertas.guiones} onToggle={() => setAbiertas((a) => ({ ...a, guiones: !a.guiones }))} />
+          <BotAprendizaje aviso={aviso} dialog={dialog} Interruptor={Interruptor} abierta={!!abiertas.aprendizaje} onToggle={() => setAbiertas((a) => ({ ...a, aprendizaje: !a.aprendizaje }))}
+            encendido={!!d.config?.ia?.aprendizaje} onEncender={cambiarAprendizaje} onIrA={irA} />
         </div>
         <Simulador aviso={aviso} />
       </div>
@@ -312,6 +341,7 @@ function Seccion({ s, d, valor, abierta, guardando, onToggle, onCambio, onGuarda
 function Campo({ c, valor, onChange }) {
   const v = valor ?? '';
   let input;
+  if (c.tipo === 'interruptor') return <div className="bk-ancho"><Interruptor on={!!valor} onChange={onChange} titulo={c.label}>{c.hint}</Interruptor></div>;
   if (c.tipo === 'textarea') {
     input = <textarea rows={3} value={v} onChange={(e) => onChange(e.target.value)} maxLength={1500} />;
   } else if (c.tipo === 'dia') {

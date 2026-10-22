@@ -43,7 +43,9 @@ class Config
             // Pausa de viernes 18:00 a sábado 18:00 (hora de Lima): sin envíos ni atención.
             'pausa' => ['activa' => true, 'desde_dia' => 5, 'desde_hora' => '18:00', 'hasta_dia' => 6, 'hasta_hora' => '18:00', 'mensaje' => ''],
             // `agente`: false (apagado), true (el agente con herramientas decide) o 'sombra' (corre y deja traza, responde el motor). Ver README «Agente con herramientas».
-            'ia' => ['activa' => true, 'agente' => false],
+            // `aprendizaje`: el análisis nocturno con Gemini de lo que el bot no entendió (Bot\Aprendizaje). Apagado por defecto: manda
+            // textos enmascarados de clientes a Gemini, así que el dueño lo enciende a propósito.
+            'ia' => ['activa' => true, 'agente' => false, 'aprendizaje' => false],
             'derivacion' => ['avisar' => true],
         ];
     }

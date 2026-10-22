@@ -65,6 +65,9 @@ const FAMILIES = [
   // etiqueta se arma con plantilla, `cmp-color-${color}`, a partir del token
   // guardado en la campaña. El sufijo nunca aparece literal en src/**.
   /^cmp-/,
+  // (g) aprendizaje del bot (`styles/vistas/aprendizaje.css`): el color de la tarjeta se arma con plantilla,
+  // `apr-tipo-${caso.tipo}`; el sufijo nunca aparece literal en src/**.
+  /^apr-/,
 ];
 
 /** Estados que se pegan como segundo token de un className. */

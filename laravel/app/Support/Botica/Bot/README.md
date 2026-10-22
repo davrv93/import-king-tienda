@@ -21,6 +21,9 @@ Vive solo en `import-king-tienda`; el bot de farmacia (`VentaBot`) queda apagado
 | `Guion.php` | Guiones del dueño (tabla `wa_guiones`): pasos de texto, foto y video que el bot manda tal cual. «evidencia» = opción 6 del menú. Ver «Guiones» |
 | `Memoria.php` | Memoria por cliente (tabla `wa_memoria`): perfumes consultados, pedido en curso, líneas, compras pagadas, notas del vendedor. Solo hechos, nunca el texto de los mensajes; 12 meses de retención perezosa |
 | `Variantes.php` | Las 4 redacciones de cada texto fijo que manda el bot y quién elige cuál (21-10). Ver «Variaciones» |
+| `Aprendizaje.php` | Lo que el bot no entendió, para aprobar qué aprende (tabla `bot_aprendizaje`): casos, frases exactas aprobadas, alias de perfume, exportación. Ver «Aprendizaje» |
+| `AprendizajeGemini.php` | El prompt, la cadena de modelos y la validación de lo que devuelve Gemini para el aprendizaje |
+| `Enmascarar.php` | Quita celulares, LID, DNI, RUC, cuentas, correos, URLs ajenas y nombres antes de guardar o de mandar algo a Gemini |
 | `Texto.php` | Normalizar, clave fonética, similitud |
 | `resources/bot/modelo_venta_digest.md` | Resumen del modelo para el prompt (sin precios ni cuentas) |
 
@@ -45,11 +48,12 @@ asesor*, desconocido, pausa (y `silencio`/`adjunto` internas, sin respuesta). `*
 ## Cómo decide el motor (20-10: la comprensión es semántica; las reglas son estructura y guardarraíles)
 
 1. **Guardarraíles deterministas** (siempre primero): silencios (apagado, persona, equipo, piloto), pausa semanal, adjuntos/voucher, la respuesta a «¿te paso con un asesor?», y las reglas **estructurales** de `Intencion` (`Motor::esEstructural`): menú por números e `ik:`, «menú», códigos `OV01-…`, datos de envío con DNI/celular, el fallo de la web al subir la captura, asentimientos y charla de una palabra, y un número suelto cuando el bot espera cantidad/elección/retomar.
-2. **Agente con herramientas** (`Bot\Agente`), si `ia.agente` está encendido (en `sombra` solo deja traza).
+2. **Frase aprendida** (`Bot\Aprendizaje::frase`, 21-10): una frase que el dueño aprobó en Aprendizaje, por coincidencia EXACTA del texto normalizado (nunca por parecido); no se aplica mientras el bot espera una cantidad, una elección o un «sí».
+   **Agente con herramientas** (`Bot\Agente`), si `ia.agente` está encendido (en `sombra` solo deja traza).
 3. **Clasificador e5** (`Embedding`): decide si está `activa` (precisión ≥ 0,85 medida) y no contradice a las reglas en lo que estas sí saben: misma intención → se queda la lectura de las reglas (trae los extras); respuesta a una pregunta pendiente (cantidad, elección, retomar, DNI) → reglas; un perfume nombrado nunca es charla; un reclamo detectado no se reinterpreta; corrige una intención concreta de las reglas solo con ≥ 0,90. La etiqueta `cantidad` del e5 vale como cantidad del pedido en curso o, sin pedido, como «¿de qué perfume?».
 4. **Reglas** (`Intencion::clasificar`) y, para lo que nadie entendió, Gemini clasificador y la reconducción.
 
-Trazas: `bot.intencion` (reglas), `bot.agente`, `bot.embedding` (sombra: coincide o difiere), `bot.modelo` (`embedding: …` cuando el e5 decidió; `clasificar:` Gemini).
+Trazas: `bot.intencion` (reglas), `bot.agente`, `bot.aprendizaje` (frase aprobada en Aprendizaje, con el id del caso), `bot.embedding` (sombra: coincide o difiere), `bot.modelo` (`embedding: …` cuando el e5 decidió; `clasificar:` Gemini).
 
 ## Agente con herramientas (20-10)
 
@@ -62,6 +66,17 @@ Trazas: `bot.intencion` (reglas), `bot.agente`, `bot.embedding` (sombra: coincid
 - **Traza `bot.agente`**: resumen `agente (on|sombra): ok|sin respuesta (error) · N herr. · ms · tokens · rechazos · acción`; detalle con `herramientas` (nombre, args, ok, error), `mensajes`, `mensajes_modelo`, `rechazos`, `accion`, `motivo`, `siguiente`, `intencion`, `modelo`, `tokens`, `error`. Intención `conversacion` = contestó sin herramientas (saludo, charla, pregunta sencilla).
 - **Simular**: en la pantalla y en los arneses funciona con `simular=true` leyendo `ctx['historial']` (el endpoint `bot/simular` acepta `historial`).
 - **Cómo medir**: `docker exec -i ik_tienda_backend php tests/manual/bot_king_agente.php --n=20 --semilla=7 [--modo=sombra] [--escenarios=S01,S04,S05,S06,S13,S18]` (Gemini real; deja `salidas/bot_king_agente-<fecha>.{json,md}`): reglas duras (0 obligatorio), % no entendido, repeticiones, herramientas por turno, tokens y ms, rechazos del Verificador, errores de Gemini. `tests/manual/bot_king_buscar_perfume.php`: paridad de `Catalogo::sugerencias` con frases con faltas y falsos positivos. Resultados por iteración: `agente.md` §Resultados.
+
+## Aprendizaje (21-10: pedido del dueño)
+
+**Para qué**: «que analice con Gemini lo que no se entiende y sugiera para el próximo aprendizaje». Documento completo (señales, privacidad, flujo de aprobación, cómo reentrenar): [`docs/APRENDIZAJE_BOT.md`](../../../../../docs/APRENDIZAJE_BOT.md).
+
+- **Casos** (`bot_aprendizaje`, migración `2026_10_21_000100`): `Aprendizaje::recolectar($cid, $desde)` los arma desde `wa_trazas` + `whatsapp_inbox` + `whatsapp_queue` (intención `desconocido`, `bot.reconduce`, derivaciones sin respuesta, el e5 que difiere con ≥ 0,6, el cliente que repite o dice «?», respuesta repetida, poca confianza, muestra de auditoría, mensajes sin respuesta en 5 min con su causa, capturas sin lectura, datos que faltan como el Yape). Cada caso lleva su contexto (4 turnos) y lo que hizo el bot, **ya enmascarado** (`Bot\Enmascarar`); del cliente solo los 3 últimos dígitos.
+- **Gemini**: `Aprendizaje::analizar($cid, $desde, $tope = 40)` agrupa en lotes de ≤ 15 y llama a la cadena de `AprendizajeGemini::modelos()` (`GEMINI_APRENDIZAJE_MODELS` o la de `LectorVoucher::modelos()`; 429/503 con un reintento; nunca lanza). Pide SOLO JSON con la intención correcta (de `Aprendizaje::INTENCIONES` o `nueva:<nombre>`), 3–6 frases equivalentes, motivo, respuesta recomendada y dato faltante; **valida** lo que vuelve (intención inventada → se rechaza el caso; respuesta con cifra ajena, «pago confirmado», voseo o sin «mi king» → se descarta ese campo; frases con datos personales → se descartan). Topes: 5 llamadas por corrida, 12 por día y empresa.
+- **Programación**: `php artisan bot:aprender [--empresa=] [--dias=2] [--tope=40]`, todos los días 3:20 a. m. Lima, `withoutOverlapping`, solo en empresas con el bot encendido y `ia.aprendizaje` encendido (apagado por defecto; pantalla Bot → IA → «Aprendizaje (Gemini)»).
+- **Lo aprobado**: frases con una intención de `Aprendizaje::APLICABLES` → `Motor::aprendida` (exactas, antes del agente/e5/reglas, traza `bot.aprendizaje`); alias de perfume → `Catalogo::analizar`/`sugerencias` (`Aprendizaje::conAlias`, validado contra el catálogo y contra otros alias); datos que faltan → aviso con enlace a la configuración; respuesta mala / regla nueva → caso de prueba. Exportar: `GET …/aprendizaje/exportar?formato=entrenamiento|casos` (lo exportado pasa a `aplicada`); **el reentrenamiento del e5 sigue siendo manual** (`bot-embed/INFORME.md` §9).
+- **API** (grupo admin `botica/whatsapp`, `WhatsAppAprendizajeController`, todo por el `company_id` del tenant): `GET /bot/aprendizaje`, `POST …/analizar`, `PUT …/{id}`, `POST …/{id}/probar`, `GET …/exportar`. **Pantalla**: `frontend/src/components/BotAprendizaje.jsx` (tarjeta dentro de la pestaña Bot, estilos `apr-`).
+- **Probar**: `docker exec -i ik_tienda_backend php tests/manual/bot_king_aprendizaje.php` (Gemini simulado con `Http::fake`, transacción que se deshace); `tests/manual/bot_king_aprendizaje_real.php` hace UNA llamada real con casos sintéticos para ver la calidad de las sugerencias. `ctx['aprendido']` (solo en simular) deja probar una sugerencia antes de aprobarla.
 
 ## Cómo decide el webhook (`AvisosController::entrante`)
 1. Tras guardar el mensaje y anotar el pago (`PagoWhatsApp::anotarMensaje`), si `Config::activo($cid)` el bloque «Bot de ventas de Imports King» pone un marcador en `$bot`: el menú v2, `VentaBot` y el bot genérico ya no contestan.

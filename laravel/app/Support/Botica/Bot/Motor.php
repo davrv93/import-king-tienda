@@ -23,7 +23,7 @@ use Illuminate\Support\Facades\Log;
  *
  *   ctx: tipo (texto|imagen|audio|documento|ubicacion…), nombre, simular (sin efectos: ni cola, ni trazas, ni
  *        etapas, ni sesión guardada, ni memoria), ahora (Carbon), sesion (entra y sale en simular), ia (false apaga Gemini),
- *        wa_id, pago_wa_activo (fuerza el valor), filtros (true = respeta apagado/piloto/persona también al simular),
+ *        wa_id, pago_wa_activo (fuerza el valor), aprendido (solo simular: clave normalizada → intención, para probar una sugerencia de Aprendizaje antes de aprobarla), filtros (true = respeta apagado/piloto/persona también al simular),
  *        memoria (array de Bot\Memoria: en simular sustituye a la tabla wa_memoria para sembrar casos).
  *        variantes (qué redacción de cada texto: índice 0–3, ['clave' => n] o 'azar'; ver Bot\Variantes: en simular es la 0).
  *
@@ -135,9 +135,11 @@ final class Motor
 
         $R = null;
         if (! self::esEstructural($cls, $S)) {
+            // 0) Una frase que el dueño aprobó en Aprendizaje (21-10): coincidencia EXACTA del texto normalizado, sin similitud.
+            $R = self::aprendida($S, $cls);
             // 1) El agente con herramientas (capa semántica), si está encendido. En 'sombra' deja traza y devuelve null.
             $modoAgente = Config::agente($cfg);
-            if ($modoAgente !== 'off' && $S['ia'] && Llm::disponible($cfg)) {
+            if ($R === null && $modoAgente !== 'off' && $S['ia'] && Llm::disponible($cfg)) {
                 $R = self::agente($S, $modoAgente);
             }
             // 2) El clasificador e5 decide si está seguro (y no contradice un perfume nombrado); si no, opina en sombra.
@@ -289,6 +291,32 @@ final class Motor
         $n = Texto::norm($S['texto']);
         if (in_array($regla, ['cantidad_pedido', 'eleccion_lista', 'retomar_si', 'retomar_no', 'retomar_cuantas'], true) && preg_match('/^\d{1,4}$/', $n)) return true;
         return false;
+    }
+
+    /**
+     * Frase aprendida (Bot\Aprendizaje, 21-10): el dueño aprobó que este texto —igual una vez normalizado— es una intención de la
+     * lista. Va después de los guardarraíles y de las reglas estructurales y antes del agente, el e5 y las reglas. Solo coincidencia
+     * exacta. No se aplica mientras el bot espera una respuesta concreta (cantidad, elección, retomar): ahí manda la pregunta pendiente.
+     * Traza `bot.aprendizaje` con el id del caso. Si algo falla devuelve null y el turno sigue como siempre.
+     */
+    private static function aprendida(array &$S, array $cls): ?array
+    {
+        if ($S['texto'] === '' || ! empty($S['ses']['espera'])) return null;
+        try {
+            $a = Aprendizaje::frase($S['cid'], $S['texto'], is_array($S['ctx']['aprendido'] ?? null) ? $S['ctx']['aprendido'] : null);
+        } catch (\Throwable $e) {
+            return null;
+        }
+        if (! $a || ! in_array($a['intencion'], Aprendizaje::APLICABLES, true)) return null;
+        $i = $a['intencion'];
+        $S['pasos'][] = ['paso' => 'bot.aprendizaje', 'resumen' => "Frase aprendida #{$a['id']}: {$i}" . (! empty($a['hipotetica']) ? ' (prueba)' : ''),
+            'detalle' => ['id' => $a['id'], 'intencion' => $i, 'reglas' => $cls['intencion'] ?? null, 'hipotetica' => ! empty($a['hipotetica'])], 'ms' => null];
+        if ($i === 'silencio') {
+            $S['pasos'][] = ['paso' => 'bot.silencio', 'resumen' => 'frase aprendida: no hay nada que contestar', 'detalle' => ['regla' => 'aprendizaje'], 'ms' => null];
+            return self::r($S, [], 'silencio', null, null, false, null, 0.9);
+        }
+        if (in_array($i, ['charla', 'fuera_tema'], true)) return self::reconducir($S, $i);
+        return self::atender($S, ['intencion' => $i, 'confianza' => 1.0, 'como' => 'aprendizaje', 'regla' => 'aprendizaje', 'extra' => []]);
     }
 
     /**
