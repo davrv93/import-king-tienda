@@ -14,6 +14,9 @@ class InventoryAdvancedController extends Controller
     {
         $tid   = $this->tenantId();
         $limit = min(100, max(5, (int)$request->input('limit', 25)));
+        // La lista de stock se arma con los lotes: con el tope de 100 los productos
+        // del lote 101 en adelante desaparecían sin aviso. Tope propio, holgado.
+        $lotsLimit = min(5000, max($limit, (int)$request->input('lots_limit', 5000)));
 
         $lotsQuery = DB::table('product_lots as l')
             ->leftJoin('products as p','p.id','=','l.product_id')
@@ -33,7 +36,7 @@ class InventoryAdvancedController extends Controller
         if ($request->filled('location_id')) $lotsQuery->where('l.location_id', $request->input('location_id'));
         if ($request->filled('status')) $lotsQuery->where(function($q) use ($request) { $q->where('l.status',$request->input('status'))->orWhere('l.quality_status',$request->input('status')); });
         if ($request->filled('expiry_to')) $lotsQuery->where(function($q) use ($request) { $q->where('l.expiry_date','<=',$request->input('expiry_to'))->orWhere('l.expiry','<=',$request->input('expiry_to')); });
-        $lots = $lotsQuery->orderByRaw('COALESCE(l.expiry_date, l.expiry) asc nulls last')->limit($limit)->get()->map(function($r) { return $this->lotResource($r); });
+        $lots = $lotsQuery->orderByRaw('COALESCE(l.expiry_date, l.expiry) asc nulls last')->limit($lotsLimit)->get()->map(function($r) { return $this->lotResource($r); });
 
         $movements = Schema::hasTable('inventory_movements') ? DB::table('inventory_movements as m')
             ->leftJoin('products as p','p.id','=','m.product_id')
