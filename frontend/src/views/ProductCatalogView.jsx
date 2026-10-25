@@ -2095,12 +2095,9 @@ function ProductCatalogView({ products, setProducts, toast, activeCompany, marke
             title=""
             summary=""
             rows={visibleProducts}
-            pageSize={15}
-            pageSizeOptions={[15, 50, 100]}
+            sinPaginacion
             memoria={`catalogo-${tabCatalogo}`}
             enfocarId={mode === 'list' ? ultimoEditado : null}
-            allowAll
-            sizeInFooter
             searchable
             columns={columns}
             toolbarLeft={
