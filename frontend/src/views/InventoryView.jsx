@@ -878,13 +878,13 @@ function InventoryView({ products, setProducts, toast, activeCompany, navigate, 
         )}
       </Drawer>
 
-      {/* ═══ STOCK PRINCIPAL — DataTable compartida (paginación + búsqueda) ═══ */}
+      {/* ═══ STOCK PRINCIPAL — DataTable compartida, sin paginación: la lista entera ═══ */}
       <DataTable
         title="Inventario"
         summary="Vista rápida para vender y reponer. Haz clic en una fila para ver sus lotes."
         rows={invRows}
         columns={invColumns}
-        pageSize={15}
+        sinPaginacion
         searchable={false}
         selectedId={selectedProduct?.product_id}
         onSelectRow={(s)=>setSelectedProduct(s || null)}

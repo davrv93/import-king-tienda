@@ -727,7 +727,7 @@ export function ListaMovil({
 
 export function DataTable({ title, rows, columns, pageSize = 10, pageSizeOptions = [8, 10, 15, 25], searchable = true, actions, summary,
                      selectedId, onSelectRow, renderInlineEdit, sizeInFooter = false, compact = false, toolbarLeft = null, allowAll = false,
-                     movil = null, sinTarjetas = false, memoria = null, enfocarId = null }) {
+                     movil = null, sinTarjetas = false, memoria = null, enfocarId = null, sinPaginacion = false }) {
   // Garantiza que el tamaño inicial siempre sea una opción válida del selector
   // (evita que el <select> muestre un valor en blanco si pageSize no está listado).
   const sizeOptions = pageSizeOptions.includes(pageSize) ? pageSizeOptions : [...pageSizeOptions, pageSize].sort((a, b) => a - b);
@@ -770,8 +770,9 @@ export function DataTable({ title, rows, columns, pageSize = 10, pageSizeOptions
     return out;
   }, [rows, queryDiferida]);
 
-  // size 0 = «Todos»: una sola página con todas las filas
-  const effSize = size === 0 ? Math.max(filtered.length, 1) : size;
+  // size 0 = «Todos»: una sola página con todas las filas. `sinPaginacion` fija
+  // ese modo y quita los botones: la lista entera, de corrido.
+  const effSize = size === 0 || sinPaginacion ? Math.max(filtered.length, 1) : size;
   const pages = Math.max(1, Math.ceil(filtered.length / effSize));
   const start = (page - 1) * effSize;
   const visible = filtered.slice(start, start + effSize);
@@ -882,8 +883,8 @@ export function DataTable({ title, rows, columns, pageSize = 10, pageSizeOptions
       </div>
       )}
       <div className="pagination-bar">
-        <span>{visible.length ? `${start + 1}–${Math.min(start + effSize, filtered.length)} de ${filtered.length}` : '0 resultados'}</span>
-        <div className="pagination-buttons">
+        <span>{sinPaginacion ? `${filtered.length} resultado${filtered.length === 1 ? '' : 's'}` : visible.length ? `${start + 1}–${Math.min(start + effSize, filtered.length)} de ${filtered.length}` : '0 resultados'}</span>
+        {!sinPaginacion && <div className="pagination-buttons">
           {sizeInFooter && (
             <label style={{ display: 'inline-flex', alignItems: 'center', gap: 5, marginRight: 8, fontSize: 12, color: 'var(--muted)' }}>
               Filas
@@ -898,7 +899,7 @@ export function DataTable({ title, rows, columns, pageSize = 10, pageSizeOptions
           <span className="page-indicator">{page} / {pages}</span>
           <Button size="sm" onClick={() => setPage(p => Math.min(pages, p + 1))} disabled={page === pages}>›</Button>
           <Button size="sm" onClick={() => setPage(pages)} disabled={page === pages}>»</Button>
-        </div>
+        </div>}
       </div>
     </section>
   );
