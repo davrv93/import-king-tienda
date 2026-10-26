@@ -357,6 +357,8 @@ class TiendaController extends Controller
 
         $ofertas = $this->ofertas($this->cfg($tid));
         $items = [];
+        $ajustes = [];
+        $faltas = [];
         $total = 0.0;
         // Venta al por mayor: hasta 9 999 unidades por perfume (mismo tope que la tienda).
         foreach (collect((array) $in('items', []))->take(50) as $i) {
@@ -366,6 +368,16 @@ class TiendaController extends Controller
             // El precio SIEMPRE del servidor: el navegador solo dice qué y cuánto.
             $p = $this->base($tid)->where('id', $pid)->first(['id', 'name', 'price', 'stock']);
             if (! $p) continue;
+            // Stock: de 1000 para arriba es «sin límite» (se carga 10000 para vender por mayor). Por debajo, no se vende más
+            // de lo que hay (21-10: «me quedan 3 y en la página puedes agregar más»): el navegador ya lo limita, pero
+            // el servidor no se fía de él.
+            $stock = (float) $p->stock;
+            if ($stock < 1000 && $q > max(0, (int) floor($stock))) {
+                $max = max(0, (int) floor($stock));
+                $ajustes[] = ['id' => (int) $p->id, 'max' => $max];
+                $faltas[] = $max > 0 ? "De {$p->name} solo quedan {$max}." : "{$p->name} se agotó.";
+                continue;
+            }
             $precio = round($ofertas[$pid] ?? (float) $p->price, 2);
             $items[] = [
                 'product_id' => (int) $p->id, 'nombre' => (string) $p->name,
@@ -373,6 +385,9 @@ class TiendaController extends Controller
                 'sin_stock' => (float) $p->stock < $q,
             ];
             $total += $q * $precio;
+        }
+        if ($faltas) {
+            return response()->json(['message' => implode(' ', $faltas) . ' Revisamos tu bolsa: confirma de nuevo.', 'ajustes' => $ajustes], 422);
         }
         if (! $items) return response()->json(['message' => 'Tu bolsa está vacía.'], 422);
 

@@ -34,19 +34,29 @@ const guardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } 
 // Venta al por mayor: cantidades grandes por perfume (el backend aplica el mismo tope).
 const MAX_Q = 9999;
 const cantidad = (v) => Math.max(0, Math.min(MAX_Q, Math.floor(Number(v) || 0)));
+// Stock de verdad: de 1000 para arriba el sistema lo carga como «sin límite» (se vende por mayor, p. ej. 10000);
+// por debajo, nadie puede pedir más de lo que hay (21-10: «me quedan 3 y en la página puedes agregar más»).
+const STOCK_LIBRE = 1000;
+const tope = (stock) => (stock == null || Number(stock) >= STOCK_LIBRE ? MAX_Q : Math.max(0, Math.floor(Number(stock))));
+const aTope = (v, stock) => Math.min(cantidad(v), tope(stock));
 const TACHO = '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const bolsa = {
   items: leer('ik_bolsa_v1', []),
   cuenta() { return this.items.reduce((a, i) => a + i.q, 0); },
   total() { return this.items.reduce((a, i) => a + i.q * i.precio, 0); },
+  // Devuelve cuántas unidades quedaron de ese perfume en la bolsa y si se topó con el stock.
   poner(p, q = 1) {
     const ya = this.items.find((i) => i.id === p.id);
-    if (ya) ya.q = cantidad(ya.q + q);
-    else this.items.push({ id: p.id, nombre: p.nombre, marca: p.marca, precio: p.oferta ?? p.precio, img: p.img, q });
+    const stock = p.stock ?? ya?.stock;
+    const quiere = (ya ? ya.q : 0) + q;
+    const q2 = aTope(quiere, stock);
+    if (ya) { ya.q = q2; ya.stock = stock; }
+    else if (q2 > 0) this.items.push({ id: p.id, nombre: p.nombre, marca: p.marca, precio: p.oferta ?? p.precio, img: p.img, stock, q: q2 });
     this.cambio();
+    return { q: q2, tope: q2 < quiere, max: tope(stock) };
   },
   fijar(id, q) {
-    this.items = q <= 0 ? this.items.filter((i) => i.id !== id) : this.items.map((i) => (i.id === id ? { ...i, q: cantidad(q) } : i));
+    this.items = q <= 0 ? this.items.filter((i) => i.id !== id) : this.items.map((i) => (i.id === id ? { ...i, q: aTope(q, i.stock) } : i));
     this.cambio();
   },
   vaciar() { this.items = []; this.cambio(); },
@@ -234,7 +244,8 @@ document.addEventListener('click', (e) => {
   if (!b) return;
   const p = catalogoVisto.get(Number(b.dataset.poner));
   if (!p) return;
-  bolsa.poner(p);
+  const r = bolsa.poner(p);
+  if (r.tope) { avisar(`De ${p.nombre} solo quedan ${r.max}: ya los tienes en tu bolsa`, { accion: 'Ver bolsa', fn: abrirBolsa }); return; }
   volarABolsa(b.closest('.card')?.querySelector('img'));
   avisar(`${p.nombre} está en tu bolsa`, { accion: 'Finalizar compra', fn: () => ir('pedido') });
 });
@@ -280,8 +291,9 @@ function pintarBolsa() {
             <div><span class="eyebrow">${esc(i.marca || '')}</span><b>${esc(i.nombre)}</b><span>${soles(i.precio)}</span></div>
             <div class="bolsa-acc">
               <div class="paso" role="group" aria-label="Cantidad">
-                <button type="button" data-q="${i.id}" data-d="-1" aria-label="Quitar uno"${i.q <= 1 ? ' disabled' : ''}>−</button><input type="number" inputmode="numeric" min="1" max="${MAX_Q}" value="${i.q}" data-cant="${i.id}" aria-label="Cantidad de ${esc(i.nombre)}" /><button type="button" data-q="${i.id}" data-d="1" aria-label="Añadir uno">+</button>
+                <button type="button" data-q="${i.id}" data-d="-1" aria-label="Quitar uno"${i.q <= 1 ? ' disabled' : ''}>−</button><input type="number" inputmode="numeric" min="1" max="${tope(i.stock)}" value="${i.q}" data-cant="${i.id}" aria-label="Cantidad de ${esc(i.nombre)}" /><button type="button" data-q="${i.id}" data-d="1" aria-label="Añadir uno"${i.q >= tope(i.stock) ? ' disabled' : ''}>+</button>
               </div>
+              ${i.stock != null && Number(i.stock) < STOCK_LIBRE && i.q >= tope(i.stock) ? `<small class="stock-tope">Máximo: quedan ${tope(i.stock)}</small>` : ''}
               <button type="button" class="tacho" data-quitar="${i.id}" aria-label="Eliminar ${esc(i.nombre)} de la bolsa" title="Eliminar">${TACHO}</button>
             </div>
           </li>`).join('')}
@@ -298,7 +310,12 @@ function pintarBolsa() {
   }));
   // Cantidad escrita a mano (por mayor): se aplica al salir del campo o con Enter.
   el.querySelectorAll('[data-cant]').forEach((inp) => {
-    const aplicar = () => { const n = cantidad(inp.value); bolsa.fijar(Number(inp.dataset.cant), n || 1); };
+    const aplicar = () => {
+      const id = Number(inp.dataset.cant); const it = bolsa.items.find((x) => x.id === id);
+      const n = cantidad(inp.value) || 1;
+      if (it && n > tope(it.stock)) avisar(`De ${it.nombre} solo quedan ${tope(it.stock)}`);
+      bolsa.fijar(id, n);
+    };
     inp.onchange = aplicar;
     inp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } };
   });
@@ -617,10 +634,10 @@ async function vProducto(main, id) {
         ${p.descripcion ? `<p class="ficha-desc" data-rv>${esc(p.descripcion)}</p>` : ''}
         ${p.stock > 0 ? `
           <div class="ficha-compra" data-rv>
-            <div class="paso grande" role="group" aria-label="Cantidad"><button type="button" data-d="-1" aria-label="Menos">−</button><input type="number" inputmode="numeric" min="1" max="${MAX_Q}" value="1" data-q aria-label="Cantidad" /><button type="button" data-d="1" aria-label="Más">+</button></div>
+            <div class="paso grande" role="group" aria-label="Cantidad"><button type="button" data-d="-1" aria-label="Menos">−</button><input type="number" inputmode="numeric" min="1" max="${tope(p.stock)}" value="1" data-q aria-label="Cantidad" /><button type="button" data-d="1" aria-label="Más">+</button></div>
             <button class="btn negro ancho" type="button" data-anadir>Añadir a la bolsa</button>
           </div>
-          <small class="stock-txt" data-rv>${p.stock <= 3 ? `Quedan ${p.stock}` : 'Disponible'} · Recojo en tienda o delivery</small>`
+          <small class="stock-txt" data-rv>${p.stock < STOCK_LIBRE && p.stock <= 10 ? `Quedan ${p.stock}` : 'Disponible'} · Recojo en tienda o delivery</small>`
         : '<div class="agotado-txt" data-rv>Agotado por ahora. Escríbenos y te avisamos cuando vuelva.</div>'}
         ${notas.length ? `
           <div class="piramide" data-rv-grupo>
@@ -636,14 +653,24 @@ async function vProducto(main, id) {
       <div class="grilla" data-rv-grupo>${p.relacionados.map(tarjeta).join('')}</div>
     </section>` : ''}`;
   const campoQ = main.querySelector('[data-q]');
-  const fijarQ = (n) => { q = Math.max(1, cantidad(n)); if (campoQ) campoQ.value = q; };
+  // En la bolsa ya puede haber unidades de este perfume: lo que se puede añadir es el stock menos eso.
+  const enBolsa = () => bolsa.items.find((i) => i.id === p.id)?.q || 0;
+  const maxAhora = () => Math.max(1, tope(p.stock) - enBolsa());
+  const fijarQ = (n) => {
+    const quiere = Math.max(1, cantidad(n));
+    q = Math.min(quiere, maxAhora());
+    if (campoQ) campoQ.value = q;
+    if (quiere > q) avisar(tope(p.stock) - enBolsa() <= 0 ? `Ya tienes en tu bolsa todo lo que queda de ${p.nombre}` : `De ${p.nombre} solo quedan ${tope(p.stock)}`);
+  };
   main.querySelectorAll('.ficha-compra [data-d]').forEach((b) => (b.onclick = () => fijarQ(q + Number(b.dataset.d))));
   if (campoQ) campoQ.onchange = () => fijarQ(campoQ.value);
   if (diseno().ciudad_ficha) animarCiudad(main.querySelector('[data-ciudad]'), { quieta: !diseno().animaciones || !diseno().ciudad_animada });
   main.querySelector('[data-anadir]')?.addEventListener('click', () => {
-    bolsa.poner(p, q);
+    const r = bolsa.poner(p, q);
+    if (r.tope && r.q <= 0) { avisar(`De ${p.nombre} solo quedan ${r.max}`); return; }
     volarABolsa(main.querySelector('.ficha-foto img'));
-    avisar(`${p.nombre} está en tu bolsa`, { accion: 'Ver bolsa', fn: abrirBolsa });
+    avisar(r.tope ? `Pusimos ${r.q} de ${p.nombre}: es todo lo que queda` : `${p.nombre} está en tu bolsa`, { accion: 'Ver bolsa', fn: abrirBolsa });
+    q = 1; if (campoQ) campoQ.value = 1;
   });
 }
 
@@ -817,6 +844,8 @@ function vPedido(main) {
     } catch (ex) {
       btn.disabled = false; btn.textContent = 'Enviar pedido';
       err.hidden = false; err.textContent = ex.message;
+      // El servidor revisó el stock: se corrige la bolsa con lo que de verdad hay.
+      (ex.data?.ajustes || []).forEach((a) => bolsa.fijar(Number(a.id), Number(a.max)));
       const errs = ex.data?.errores || {};
       Object.keys(errs).forEach((k) => (k === 'voucher' ? form.querySelector('[data-voucher-caja]') : form.querySelector(`[name=${k}]`)?.closest('label'))?.classList.add('mal'));
       if (errs.doc || errs.direccion) form.querySelector('.mas-opciones').open = true;
