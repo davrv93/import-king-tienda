@@ -120,6 +120,16 @@ final class Motor
             return self::r($S, [], 'adjunto', 'sin_respuesta', null, false, null, 1.0);
         }
 
+        // ── Modo menú (Bot\MenuFijo): solo responde a los números; nada de interpretar ni redactar ──
+        $fijo = $S['sim'] && is_array($ctx['menu_fijo'] ?? null) ? $ctx['menu_fijo'] : MenuFijo::de($cid);
+        if (MenuFijo::activo($fijo)) {
+            $R = self::menuFijo($S, $fijo);
+            $S['ses']['visto'] = true;
+            $S['ses']['ultima_intencion'] = $R['intencion'];
+            if (! empty($S['etapa']) && ! $S['sim']) PagoWhatsApp::avanzar($cid, $S['numero'], $S['etapa'][0], $S['etapa'][1]);
+            return $R;
+        }
+
         // ── ¿Contesta a «¿te paso con un asesor?» del turno anterior? ──
         if ($S['texto'] !== '' && ($of = self::ofertaAsesor($S)) !== null) return $of;
 
@@ -170,6 +180,81 @@ final class Motor
         // más arriba en el chat y teclea «3» después de haber pedido el stock.
         if (! empty($S['etapa']) && ! $S['sim']) PagoWhatsApp::avanzar($cid, $S['numero'], $S['etapa'][0], $S['etapa'][1]);
         return $R;
+    }
+
+    /**
+     * Modo menú: «0»/«menú»/saludo → el menú; un número → la respuesta que escribió el dueño + el pie; con `espera = orden`,
+     * lo que no sea un número se lee como código OV01-…; cualquier otra cosa → «te atiendo por el menú» + el menú.
+     * Lo que escribió el dueño entra en $S['extra']: sus cifras pasan el Verificador.
+     */
+    private static function menuFijo(array &$S, array $m): array
+    {
+        $cfg = $S['cfg'];
+        $S['fijo'] = true;
+        foreach (['saludo', 'pie', 'pie_menu', 'no_entiendo'] as $k) $S['extra'][] = $m[$k];
+        $pie = fn (string $t) => MenuFijo::conPie($t, $m, $cfg, $S['nombre']);
+        $menu = function (?string $intro, string $regla) use (&$S, $m, $cfg) {
+            $S['ses']['espera'] = null;
+            $S['ses']['menu_hasta'] = time() + 1200;
+            return self::r($S, [MenuFijo::mensajeMenu($m, $cfg, $S['nombre'], $intro)], 'menu', $regla, ['plantilla' => 'modo menú', 'vars' => ['OPCIONES' => 'escritas por el dueño']], false, null, 1.0);
+        };
+
+        $elige = MenuFijo::eleccion($m, $S['texto']);
+        $S['pasos'][] = ['paso' => 'bot.menu_fijo', 'resumen' => $elige === null ? 'No es una opción del menú' : ($elige === 0 ? 'Vuelve al menú' : "Opción {$elige}"),
+            'detalle' => ['eleccion' => $elige, 'espera' => $S['ses']['espera'] ?? null], 'ms' => null];
+
+        // Esperaba el código de la orden: lo que no sea una opción se lee como código.
+        if ($elige === null && ($S['ses']['espera'] ?? null) === 'orden') {
+            $S['ses']['espera'] = null;
+            $R = self::orden($S, []);
+            $ult = count($R['respuestas']) - 1;
+            if ($ult >= 0 && is_string($R['respuestas'][$ult])) $R['respuestas'][$ult] = $pie($R['respuestas'][$ult]);
+            return $R;
+        }
+        // Su voucher llegó antes que el pedido y el acuse le preguntó qué perfume quiere: eso NO se manda al menú, se
+        // anota en la orden que creó el voucher (la caja la valida contra la captura).
+        if ($elige === null && ! $S['sim']) {
+            $item = collect(Catalogo::analizar($S['cid'], $S['texto'])['items'] ?? [])->first(fn ($x) => ! empty($x['id']));
+            $q = $item ? (Texto::cantidad($S['texto']) ?? 1) : 0;
+            if ($item && ($cod = self::completarOrdenVacia($S, (int) $item['id'], $q))) {
+                $S['extra'][] = $cod;
+                $S['extra'][] = (string) $q;
+                $S['etapa'] = ['pago', "completó {$cod} con {$q} × {$item['nombre']}"];
+                return self::r($S, [$pie(Variantes::texto($S, 'producto.orden_registrada', ['orden' => $cod]))], 'stock_consulta', 'menu_fijo:orden_vacia');
+            }
+        }
+        if ($elige === 0 || ($elige === null && empty($S['ses']['visto']))) return $menu(null, 'menu_fijo');
+        if ($elige === null || $elige > count($m['opciones'])) return $menu($m['no_entiendo'], 'menu_fijo:no_es_opcion');
+
+        $o = $m['opciones'][$elige - 1];
+        $S['extra'][] = $o['texto'];
+        $texto = MenuFijo::rellenar($o['texto'], $cfg, $S['nombre']);
+        $S['ses']['espera'] = null;
+        $regla = "menu_fijo:{$elige}";
+        switch ($o['tipo']) {
+            case 'asesor':
+                return self::derivacion($S, 'asesor', 'eligió «' . $o['etiqueta'] . '» en el menú', $regla, $texto, true);
+            case 'pago':
+                $p = Plantillas::pago($cfg, 'pagos');
+                $S['etapa'] = ['cotizando', 'pidió los datos de pago'];
+                $S['ses']['pago_enviado'] = true;
+                // Sin cuenta en la configuración, solo vale si el dueño la escribió en su propio texto.
+                if (! $p && ! preg_match('/\d{6,}/', preg_replace('/[\s\-]/', '', $texto))) return self::faltante($S, 'pago_datos', 'cuenta o titular de pagos');
+                $l = array_values(array_filter([$texto, $p['texto'] ?? null]));
+                $l[count($l) - 1] = $pie($l[count($l) - 1]);
+                return self::r($S, $l, 'pago_datos', $regla, $p ?: null);
+            case 'voucher':
+                $S['ses']['espera'] = 'voucher';
+                $S['etapa'] = ['cotizando', 'va a mandar su pago'];
+                return self::r($S, [$pie($texto)], 'voucher', $regla);
+            case 'orden':
+                $S['ses']['espera'] = 'orden';
+                return self::r($S, [$pie($texto)], 'orden_estado', $regla);
+            case 'catalogo':
+                $S['etapa'] = ['interesado', 'pidió el catálogo'];
+                return self::r($S, [$pie($texto)], 'stock_lista', $regla);
+        }
+        return self::r($S, [$pie($texto)], 'menu_opcion', $regla);
     }
 
     private static function desconocido(array &$S, array $cls, bool $esPrimero): array
@@ -1315,7 +1400,8 @@ final class Motor
             }
             $R['respuestas'][$k] = $m;
         }
-        if (! $hay) array_unshift($R['respuestas'], Variantes::texto($S, 'cerrar.sin_king'));
+        // En modo menú los textos son del dueño, tal cual los escribió: no se les antepone nada.
+        if (! $hay && empty($S['fijo'])) array_unshift($R['respuestas'], Variantes::texto($S, 'cerrar.sin_king'));
         return $R;
     }
 

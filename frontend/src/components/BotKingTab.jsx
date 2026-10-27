@@ -10,6 +10,9 @@
 //     nadie, no encola y no deja trazas ni conversaciones (garantía del motor,
 //     que recibe simular=true); aquí solo se pinta lo que devuelve.
 //
+//   · El modo menú (BotMenuFijo.jsx): el menú que diseña el dueño; encendido, el
+//     bot solo responde a sus números. Va arriba y a todo el ancho.
+//
 //   · Los guiones (BotGuiones.jsx): conversaciones armadas por el dueño con
 //     texto, fotos y videos; «Evidencia» es la opción 6 del menú del bot.
 //
@@ -23,6 +26,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { apiFetch, asArray, Badge, Button, Field } from '../core/shared.jsx';
 import BotGuiones, { MedioVista } from './BotGuiones.jsx';
 import BotAprendizaje from './BotAprendizaje.jsx';
+import BotMenuFijo from './BotMenuFijo.jsx';
 
 /** Interruptor del sistema (mismo patrón que Ajustes de WhatsApp). */
 export function Interruptor({ on, onChange, titulo, children, disabled }) {
@@ -252,6 +256,8 @@ export default function BotKingTab({ aviso, dialog }) {
         </ul>
         {d.aviso && <p className="wv-nota">{d.aviso}</p>}
       </section>
+
+      <BotMenuFijo aviso={aviso} dialog={dialog} Interruptor={Interruptor} />
 
       <div className="bk-cuerpo">
         <div className="bk-secciones">

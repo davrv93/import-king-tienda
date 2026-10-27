@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Manual · Modo menú del bot de WhatsApp</title>
+<style>
+  @page { size: A4; margin: 16mm 15mm 18mm; }
+  :root { --tinta: #0f172a; --suave: #475569; --linea: #dde4ec; --marca: #067a6f; --marca-bg: #e6f4f2; --aviso: #fbf3e6; --aviso-borde: #f0d9b0; }
+  * { box-sizing: border-box; }
+  body { font: 10.5pt/1.55 Inter, -apple-system, "Segoe UI", sans-serif; color: var(--tinta); margin: 0; }
+  h1 { font-size: 26pt; line-height: 1.15; margin: 0 0 8px; letter-spacing: -.02em; }
+  h2 { font-size: 15pt; margin: 0 0 6px; letter-spacing: -.01em; display: flex; align-items: center; gap: 10px; }
+  h2 .n { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--marca); color: #fff; font-size: 12pt; display: grid; place-items: center; }
+  h3 { font-size: 11.5pt; margin: 14px 0 4px; }
+  p { margin: 0 0 8px; }
+  .muted { color: var(--suave); }
+  section { page-break-inside: avoid; margin-bottom: 18px; }
+  .salto { page-break-before: always; }
+  figure { margin: 10px 0 4px; text-align: center; }
+  figure img { max-width: 100%; border: 1px solid var(--linea); border-radius: 10px; }
+  figure.media img { max-width: 62%; }
+  figure.tercio img { max-height: 95mm; width: auto; }
+  figcaption { font-size: 9pt; color: var(--suave); margin-top: 4px; }
+  .fila { display: flex; gap: 10px; align-items: flex-start; justify-content: center; }
+  .fila figure { flex: 1; margin: 6px 0; }
+  .fila figure img { max-height: 118mm; width: auto; max-width: 100%; }
+  ol, ul { margin: 0 0 8px; padding-left: 20px; }
+  li { margin-bottom: 3px; }
+  .caja { padding: 10px 14px; border-radius: 10px; background: var(--marca-bg); border: 1px solid #b7ded9; margin: 8px 0; }
+  .caja.aviso { background: var(--aviso); border-color: var(--aviso-borde); }
+  table { width: 100%; border-collapse: collapse; font-size: 10pt; margin: 6px 0; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--linea); vertical-align: top; }
+  th { font-size: 8.5pt; text-transform: uppercase; letter-spacing: .04em; color: var(--suave); }
+  td:first-child { white-space: nowrap; font-weight: 700; }
+  kbd { font: 700 9.5pt Inter, sans-serif; padding: 1px 7px; border-radius: 6px; border: 1px solid var(--linea); background: #f4f7fa; }
+  .portada { height: 250mm; display: flex; flex-direction: column; justify-content: space-between; }
+  .portada .sello { width: 64px; height: 64px; border-radius: 16px; background: linear-gradient(135deg, #067a6f, #0e9384); color: #fff; font-size: 30pt; font-weight: 800; display: grid; place-items: center; margin-bottom: 22px; }
+  .portada .bajada { font-size: 13pt; color: var(--suave); max-width: 150mm; }
+  .indice { columns: 2; font-size: 10.5pt; }
+  .indice li { break-inside: avoid; }
+  .pie { font-size: 9pt; color: var(--suave); border-top: 1px solid var(--linea); padding-top: 8px; }
+</style>
+</head>
+<body>
+
+<div class="portada">
+  <div>
+    <div class="sello">#</div>
+    <h1>Modo menú del bot<br>de WhatsApp</h1>
+    <p class="bajada">Cómo diseñar el menú, escribir las respuestas, probarlas y encenderlo para que el bot responda solo con el menú y lleve al cliente a enviar su voucher.</p>
+  </div>
+  <div>
+    <h3>Contenido</h3>
+    <ol class="indice">
+      <li>Qué es el modo menú</li>
+      <li>Dónde está</li>
+      <li>La pantalla</li>
+      <li>Editar una opción</li>
+      <li>Qué puede hacer cada opción</li>
+      <li>Agregar, ordenar y quitar opciones</li>
+      <li>Mensajes fijos</li>
+      <li>Probar antes de guardar</li>
+      <li>Guardar y encender</li>
+      <li>El voucher: de la foto a la orden</li>
+      <li>Preguntas frecuentes</li>
+    </ol>
+    <p class="pie">Import King · Sistema (import-king.org/sistema) · Tienda → WhatsApp → Bot · Versión del 27 de octubre de 2026</p>
+  </div>
+</div>
+
+<section class="salto">
+  <h2><span class="n">1</span>Qué es el modo menú</h2>
+  <p>Con el modo menú encendido, el bot <b>no conversa libremente</b>. Hace solo esto:</p>
+  <ul>
+    <li>Cuando el cliente saluda, le manda el menú numerado.</li>
+    <li>Cuando el cliente responde con un número (<kbd>1</kbd>, <kbd>2</kbd>, <kbd>3</kbd>…), le manda <b>la respuesta que tú escribiste</b> para esa opción.</li>
+    <li>Toda respuesta termina con la forma de volver al menú (<kbd>0</kbd>) y con el recordatorio de enviar la foto del voucher.</li>
+    <li>Si el cliente escribe otra cosa, el bot no improvisa: le dice que lo atiende por el menú y se lo vuelve a mostrar.</li>
+  </ul>
+  <div class="caja"><b>El objetivo:</b> que el cliente no se pierda en la conversación y llegue a lo que cierra la venta, que es <b>pagar y enviar la captura del voucher</b>.</div>
+  <figure><img src="02-modo-menu.png"><figcaption>El modo menú, arriba de la pestaña Bot.</figcaption></figure>
+</section>
+
+<section class="salto">
+  <h2><span class="n">2</span>Dónde está</h2>
+  <ol>
+    <li>Entra al sistema: <b>import-king.org/sistema</b>.</li>
+    <li>En el menú de la izquierda, abre <b>Tienda → WhatsApp</b>.</li>
+    <li>Toca la pestaña <b>Bot</b>. El <b>Modo menú</b> es el primer recuadro, debajo de «El bot responde».</li>
+  </ol>
+  <figure><img src="01-whatsapp.png"><figcaption>Tienda → WhatsApp. La pestaña «Bot» está junto a «Prospectos».</figcaption></figure>
+</section>
+
+<section class="salto">
+  <h2><span class="n">3</span>La pantalla</h2>
+  <p>Tiene dos partes:</p>
+  <ul>
+    <li><b>A la izquierda, un teléfono</b> con el menú tal como lo ve tu cliente. Si tocas una opción del menú, se abre para editarla y abajo ves la respuesta que recibiría el cliente.</li>
+    <li><b>A la derecha, el editor.</b> Arriba están las opciones como tarjetas numeradas. Debajo está la ficha de la opción que elegiste.</li>
+  </ul>
+  <figure><img src="05-lista.png"><figcaption>Las opciones del menú, con lo que hace cada una.</figcaption></figure>
+  <figure><img src="04-telefono.png" style="max-height:120mm"><figcaption>El teléfono en «Diseñar»: se tocó la opción 3.</figcaption></figure>
+</section>
+
+<section class="salto">
+  <h2><span class="n">4</span>Editar una opción</h2>
+  <p>Toca la opción (en el teléfono o en las tarjetas) y llena su ficha:</p>
+  <ol>
+    <li><b>Ícono:</b> un emoji que acompaña al nombre en el menú.</li>
+    <li><b>Nombre en el menú:</b> lo que lee el cliente junto al número. Hasta 24 caracteres.</li>
+    <li><b>Qué hace:</b> el tipo de opción (ver la tabla de la página siguiente).</li>
+    <li><b>Respuesta:</b> el mensaje que manda el bot cuando eligen esa opción. Hasta 1.000 caracteres.</li>
+  </ol>
+  <p>Con los botones de <b>Insertar</b> pones datos que el bot llena solo: el nombre del cliente, el negocio, la tienda web, la dirección y el horario. Esos datos salen de las secciones «Negocio» y «Pagos» de la misma pestaña: si cambias ahí la dirección, todas las respuestas la usan.</p>
+  <p>Para poner algo en <b>negrita</b>, enciérralo entre asteriscos, como en WhatsApp: <kbd>*foto del voucher*</kbd>.</p>
+  <figure><img src="06-ficha.png"><figcaption>La ficha de la opción 3, «Ya pagué: enviar voucher».</figcaption></figure>
+</section>
+
+<section class="salto">
+  <h2><span class="n">5</span>Qué puede hacer cada opción</h2>
+  <table>
+    <tr><th>Tipo</th><th>Qué manda el bot</th></tr>
+    <tr><td>💬 Texto</td><td>Solo lo que escribiste. Sirve para horarios, envíos, garantías, preventa, etc.</td></tr>
+    <tr><td>🛍️ Catálogo</td><td>Tu texto. Usa «Tienda web» para incluir el enlace de la tienda, donde el cliente ve los precios y arma su pedido.</td></tr>
+    <tr><td>💳 Datos de pago</td><td>Tu texto y, debajo, la cuenta para pagar que tienes en la sección <b>Pagos</b> (banco, titular, cuenta, CCI, Yape o Plin).</td></tr>
+    <tr><td>📸 Recibir voucher</td><td>Tu texto pidiendo la captura. La foto que mande el cliente entra sola como orden OV01 en <b>Órdenes</b>, para que la caja la valide.</td></tr>
+    <tr><td>📦 Estado de orden</td><td>Tu texto pidiendo el código. Cuando el cliente escribe su código OV01-…, el bot le dice en qué estado está su orden.</td></tr>
+    <tr><td>🙋 Pasar a asesor</td><td>Tu texto y la conversación pasa a una persona. El bot se queda callado 2 horas con ese cliente.</td></tr>
+  </table>
+  <div class="caja aviso">Si eliges «Datos de pago» y falta la cuenta en la sección <b>Pagos</b>, aparece un aviso amarillo. Sin cuenta, esa opción pasa el chat a un asesor en vez de mandar datos incompletos.</div>
+</section>
+
+<section>
+  <h2><span class="n">6</span>Agregar, ordenar y quitar opciones</h2>
+  <ul>
+    <li><b>Agregar:</b> toca <b>+ Agregar opción</b> (hasta 9 opciones). Ponle nombre, tipo y respuesta.</li>
+    <li><b>Ordenar:</b> con las flechas <kbd>↑</kbd> <kbd>↓</kbd> de la ficha. El número que ve el cliente cambia según el orden.</li>
+    <li><b>Quitar:</b> con <kbd>✕</kbd>. El sistema pide confirmación y las opciones de abajo suben un número.</li>
+  </ul>
+  <figure><img src="07-nueva-opcion.png"><figcaption>Una opción nueva, «Horario de atención», de tipo Texto, con el dato «Horario» insertado.</figcaption></figure>
+</section>
+
+<section class="salto">
+  <h2><span class="n">7</span>Mensajes fijos</h2>
+  <p>En la pestaña <b>Mensajes fijos</b> están los textos que no pertenecen a una sola opción:</p>
+  <table>
+    <tr><th>Mensaje</th><th>Cuándo sale</th></tr>
+    <tr><td>Saludo</td><td>Arriba del menú: cuando el cliente saluda, escribe <kbd>0</kbd> o escribe por primera vez.</td></tr>
+    <tr><td>Debajo de las opciones</td><td>Una línea corta al final del menú, por ejemplo «Responde solo con el número 👆».</td></tr>
+    <tr><td>Al final de cada respuesta</td><td>Siempre. Tiene que decir cómo volver al menú. Aprovéchalo para recordar el voucher.</td></tr>
+    <tr><td>Cuando escriben otra cosa</td><td>Cuando el cliente pregunta algo que no es un número del menú. Después sale el menú.</td></tr>
+  </table>
+  <figure class="media"><img src="09-mensajes-fijos.png"><figcaption>La pestaña «Mensajes fijos».</figcaption></figure>
+</section>
+
+<section class="salto">
+  <h2><span class="n">8</span>Probar antes de guardar</h2>
+  <p>En el teléfono, toca <b>Probar</b> y escribe como si fueras un cliente, o usa los botones rápidos (<kbd>Hola</kbd>, <kbd>0</kbd>, <kbd>1</kbd>, <kbd>2</kbd>…).</p>
+  <ul>
+    <li>La prueba usa lo que tienes en pantalla <b>aunque no lo hayas guardado</b>. Puedes cambiar un texto y probarlo al instante.</li>
+    <li><b>No se envía nada a nadie</b>: es un ensayo dentro del sistema.</li>
+    <li>Prueba también una pregunta cualquiera, como «¿Cuánto cuesta?», para ver que el bot no se sale del menú.</li>
+    <li>El botón <kbd>↺</kbd> empieza la prueba de nuevo.</li>
+  </ul>
+  <div class="fila">
+    <figure><img src="10-probar-hola.png"><figcaption>«Hola»: sale el menú.</figcaption></figure>
+    <figure><img src="11-probar-voucher.png"><figcaption>«3»: pide el voucher y cierra con el pie.</figcaption></figure>
+    <figure><img src="12-probar-fuera.png"><figcaption>Otra pregunta: vuelve al menú.</figcaption></figure>
+  </div>
+</section>
+
+<section class="salto">
+  <h2><span class="n">9</span>Guardar y encender</h2>
+  <h3>Guardar</h3>
+  <p>Mientras haya cambios, abajo aparece la franja <b>«Cambios sin guardar»</b>. Toca <b>Guardar</b>. Si cambias de idea, <b>Descartar</b> vuelve a lo último guardado y <b>Menú sugerido</b> repone el menú de fábrica (tampoco se guarda hasta que toques Guardar).</p>
+  <figure><img src="08-guardar.png"><figcaption>La franja de guardado.</figcaption></figure>
+  <p>El sistema <b>no deja guardar</b> estos casos:</p>
+  <ul>
+    <li>Una respuesta que diga que el pago está confirmado. Eso lo hace la caja al validar, nunca el bot.</li>
+    <li>Textos con voseo («querés», «decime»): el bot habla de tú.</li>
+    <li>Un pie que no diga cómo volver al menú.</li>
+    <li>Una opción sin nombre o sin respuesta.</li>
+  </ul>
+  <h3>Encender</h3>
+  <p>Arriba a la derecha del recuadro está el interruptor. Al encenderlo, el sistema pide confirmación:</p>
+  <figure class="media"><img src="03-interruptor.png"></figure>
+  <figure class="media"><img src="13-confirmar.png"><figcaption>Confirmación al encender el modo menú.</figcaption></figure>
+  <div class="caja aviso">Para que el menú llegue a los clientes, también tienen que estar encendidos <b>«El bot responde»</b> (el primer recuadro de la pestaña Bot) y el canal de WhatsApp (pestaña <b>Ajustes</b>). Si apagas el modo menú, el bot vuelve a conversar como antes.</div>
+</section>
+
+<section class="salto">
+  <h2><span class="n">10</span>El voucher: de la foto a la orden</h2>
+  <ol>
+    <li>El cliente elige <b>Datos de pago</b>, paga y elige <b>Ya pagué: enviar voucher</b> (o manda la foto directamente, en cualquier momento).</li>
+    <li>La foto o PDF del voucher entra como <b>orden OV01</b> en <b>Órdenes</b>. Si el cliente pidió en la web y escribe su código, el pago se une a esa orden y no se crea otra.</li>
+    <li>Si el pago llegó antes de que el cliente dijera qué perfume quiere, el bot le pregunta. Cuando el cliente responde con el perfume, el bot lo anota en esa misma orden.</li>
+    <li>La caja revisa la captura y <b>valida el pago</b> en Órdenes. Solo entonces el cliente recibe la confirmación.</li>
+  </ol>
+  <div class="caja">El bot <b>nunca</b> dice que un pago está confirmado. Solo dice que lo recibió y que lo están validando.</div>
+
+  <h2 style="margin-top:22px"><span class="n">11</span>Preguntas frecuentes</h2>
+  <h3>¿Qué escribe el cliente para volver al menú?</h3>
+  <p><kbd>0</kbd>, «menú», «volver», «inicio» o un saludo («hola», «buenas»).</p>
+  <h3>¿Entiende «la dos» o «2️⃣»?</h3>
+  <p>Sí. También entiende «opción 2», «el segundo» y el nombre exacto de la opción.</p>
+  <h3>¿Qué pasa si el cliente manda un audio?</h3>
+  <p>El sistema transcribe el audio y lo trata como texto. Si dice un número, responde esa opción; si no, muestra el menú.</p>
+  <h3>¿Puedo editarlo desde el celular?</h3>
+  <p>Sí. En el celular, el teléfono queda arriba y el editor debajo.</p>
+  <figure class="tercio"><img src="14-celular.png"><figcaption>El modo menú en un celular.</figcaption></figure>
+</section>
+
+</body>
+</html>

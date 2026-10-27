@@ -1822,6 +1822,10 @@ Route::middleware(['oauth', 'tenant'])->group(function () {
         Route::get('/bot',                                   'Api\WhatsAppVentasController@bot');
         Route::put('/bot',                                   'Api\WhatsAppVentasController@botGuardar');
         Route::post('/bot/simular',                          'Api\WhatsAppVentasController@botSimular');
+        // Modo menú (Bot\MenuFijo, 27-10): el bot solo responde a los números del menú que diseña el dueño. «probar» no envía nada.
+        Route::get('/bot/menu-fijo',                         'Api\WhatsAppMenuFijoController@ver');
+        Route::put('/bot/menu-fijo',                         'Api\WhatsAppMenuFijoController@guardar');
+        Route::post('/bot/menu-fijo/probar',                 'Api\WhatsAppMenuFijoController@probar');
         // Guiones del bot (Bot\Guion): conversaciones armadas por el dueño con texto, fotos y videos. «evidencia» = opción 6 del menú.
         // Nada envía: «probar» devuelve lo que saldría. Despliegue: el controlador WhatsAppGuionesController va en el mismo lote.
         Route::get('/bot/guiones',                           'Api\WhatsAppGuionesController@lista');
