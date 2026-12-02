@@ -2,6 +2,7 @@
 # Despliega Import King en el EC2 3.151.56.55 (https://import-king.org; jmd-learn.online/import-king/ redirige).
 #
 #   despliegue-ik/desplegar.sh primera-vez   # .env con secretos aleatorios, vendor, Postgres, Garage, backend, cron
+#   despliegue-ik/desplegar.sh conocimiento # PHP de conocimiento + dependencias, copia puntual con respaldo
 #   despliegue-ik/desplegar.sh back          # rsync del PHP (bind-mount: sin build) + migrate + clear
 #   despliegue-ik/desplegar.sh sistema       # build del sistema en la Mac + imagen + recrear SOLO ik_frontend
 #   despliegue-ik/desplegar.sh tienda        # build de la tienda en la Mac + copia a /var/www/ik-tienda/web
@@ -51,6 +52,47 @@ if sudo docker ps --format '{{.Names}}' | grep -qx ik_tienda_backend; then
   sudo docker exec -u www-data ik_tienda_backend php artisan route:clear
   sudo docker exec -u www-data ik_tienda_backend php artisan config:clear
 fi
+REMOTO
+}
+
+# Conocimiento y sus dependencias de Aprendizaje/Variantes: copia puntual, sin --delete.
+# Las rutas se instalan DESPUÉS de clases y migraciones. No cambia interruptores del bot.
+conocimiento() {
+  local manifiesto="$RAIZ/despliegue-ik/conocimiento.files"
+  while IFS= read -r archivo; do
+    docker exec ik_tienda_backend php -l "$archivo" >/dev/null
+  done < "$manifiesto"
+  scp -q -i "$K" "$manifiesto" "$HOST:/tmp/ik-conocimiento-$TS.files"
+  "${SSH[@]}" bash -s -- "$TS" <<'REMOTO'
+set -euo pipefail
+TS=$1
+cd ~/import-king/laravel
+MOUNT=$(sudo docker inspect ik_tienda_backend --format '{{range .Mounts}}{{if eq .Destination "/var/www/html"}}{{.Source}}{{end}}{{end}}')
+[ "$MOUNT" = "$HOME/import-king/laravel" ] || { echo "ABORTA: mount inesperado"; exit 1; }
+mkdir -p ../backups-conocimiento
+while IFS= read -r archivo; do
+  if [ -f "$archivo" ]; then echo "$archivo"; fi
+done < "/tmp/ik-conocimiento-$TS.files" > "/tmp/ik-conocimiento-$TS.existentes"
+tar czf "../backups-conocimiento/antes-$TS.tgz" -T "/tmp/ik-conocimiento-$TS.existentes"
+echo "Respaldo de PHP preparado"
+REMOTO
+  rsync -az --omit-dir-times --files-from="$manifiesto" --exclude routes/api.php -e "$RSYNC_SSH" "$RAIZ/laravel/" "$HOST:import-king/laravel/"
+  "${SSH[@]}" bash -s -- "$TS" <<'REMOTO'
+set -euo pipefail
+TS=$1
+while IFS= read -r archivo; do
+  if [ "$archivo" != "routes/api.php" ]; then sudo docker exec ik_tienda_backend php -l "$archivo" >/dev/null; fi
+done < "/tmp/ik-conocimiento-$TS.files"
+sudo docker exec -u www-data ik_tienda_backend php artisan migrate --force --path=database/migrations/2026_10_21_000100_bot_aprendizaje.php
+sudo docker exec -u www-data ik_tienda_backend php artisan migrate --force --path=database/migrations/2026_10_21_000200_bot_conocimiento.php
+REMOTO
+  rsync -az --omit-dir-times -e "$RSYNC_SSH" "$RAIZ/laravel/routes/api.php" "$HOST:import-king/laravel/routes/api.php"
+  "${SSH[@]}" bash -s <<'REMOTO'
+set -euo pipefail
+sudo docker exec ik_tienda_backend php -l routes/api.php
+sudo docker exec -u www-data ik_tienda_backend php artisan route:clear
+sudo docker exec -u www-data ik_tienda_backend php artisan config:clear
+sudo docker exec -e XDG_CONFIG_HOME=/tmp -u www-data ik_tienda_backend php artisan tinker --execute='echo app("router")->getRoutes()->match(Illuminate\Http\Request::create("/api/botica/whatsapp/bot/conocimiento", "GET"))->getActionName();'
 REMOTO
 }
 
@@ -324,6 +366,7 @@ case "$MODO" in
   dominio) dominio ;;
   go) go_backend ;;
   whatsapp) whatsapp ;;
+  conocimiento) conocimiento ;;
   back) back ;;
   sistema) sistema ;;
   tienda) tienda ;;

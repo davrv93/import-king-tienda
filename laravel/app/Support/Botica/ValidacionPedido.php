@@ -85,20 +85,9 @@ class ValidacionPedido
             Log::warning('ValidacionPedido etapa: ' . $e->getMessage());
         }
 
-        // Recojo pagado por adelantado: horario de la vitrina en la confirmación.
-        $horario = '';
-        if ($p->modalidad === 'recojo') {
-            try {
-                $cv = json_decode((string) \App\Support\GlobalSetting::get("vitrina.c{$cid}.json"), true) ?: [];
-                if (! empty($cv['horario'])) $horario = "\nPuedes acercarte en este horario: *{$cv['horario']}*.";
-            } catch (\Throwable $e) {
-                // sin horario igual se confirma
-            }
-        }
-        self::avisar($cid, $p->numero, $opts['msg_cliente'] ??
+        $waArriba = self::avisar($cid, $p->numero, $opts['msg_cliente'] ??
             ("✅ ¡Pago confirmado! Tu pedido *" . \App\Support\Botica\PedidoCodigo::de($p) . "* ya está en preparación."
-            . ($p->modalidad === 'delivery' ? '' : "\nPuedes recogerlo en tienda. 🏪" . $horario)
-            . "\nTu comprobante llega enseguida."));
+            . ($p->modalidad === 'shalom' ? "\nTe lo enviamos por Shalom a *" . preg_replace('/^Agencia Shalom: /', '', (string) $p->direccion_texto) . "*. 📦" : '')));
 
         // ── Comprobante PDF al chat del cliente ─────────────────────────────
         $comprobante = ['ok' => false, 'message' => 'Venta creada sin comprobante enviado.'];
@@ -107,16 +96,18 @@ class ValidacionPedido
             // puede mandar a mano desde Ventas (eso lo decide una persona).
             $comprobante = ['ok' => false, 'message' => 'Piloto de WhatsApp: el comprobante no se envió solo. Mándalo desde Ventas si quieres.'];
         } elseif ($saleId) {
+            // Por la cola y con reintento (ComprobanteWhatsApp): si WhatsApp
+            // está caído ahora, el PDF sale solo cuando vuelva.
             try {
-                $envReq = Request::create("/api/sales/{$saleId}/enviar", 'POST', [
-                    'canal' => 'whatsapp_adjunto', 'phone' => $p->numero,
-                ]);
-                $envReq->setUserResolver(fn () => $user);
-                $envResp = app()->call([app(\App\Http\Controllers\Api\DocumentDeliveryController::class), 'enviar'], ['request' => $envReq, 'id' => $saleId]);
-                $comprobante = (array) $envResp->getData(true);
+                $numeroVenta = (string) DB::table('sales')->where('id', $saleId)->value('number');
+                ComprobanteWhatsApp::encolar($cid, $saleId, (string) $p->numero, $user->id ?? null, $numeroVenta ?: PedidoCodigo::de($p));
+                // Solo se intenta ya si el «pago confirmado» acaba de salir: con
+                // la sesión caída cada intento espera 20 s y la pantalla se colgaba.
+                if ($waArriba) Cola::drenar(6, 0, 0, $cid, ComprobanteWhatsApp::AVISO);
+                $comprobante = ComprobanteWhatsApp::resultado($cid, $saleId, (string) $p->numero);
             } catch (\Throwable $e) {
                 Log::warning('ValidacionPedido comprobante: ' . $e->getMessage());
-                $comprobante = ['ok' => false, 'message' => 'La venta quedó registrada; el PDF no se pudo enviar: ' . $e->getMessage()];
+                $comprobante = ['ok' => false, 'message' => 'La venta quedó registrada; el PDF no se pudo poner en cola: ' . $e->getMessage()];
             }
         }
 
@@ -250,7 +241,8 @@ class ValidacionPedido
         if (! $r['ok']) return $r['message'];
 
         $msg = "✅ Pedido *" . \App\Support\Botica\PedidoCodigo::de($p) . "* confirmado: venta registrada"
-            . (! empty($r['comprobante']['ok']) ? ' y comprobante enviado al cliente.' : '; el comprobante no salió — reenvíalo desde Ventas.');
+            . (! empty($r['comprobante']['ok']) ? ' y comprobante enviado al cliente.'
+                : (! empty($r['comprobante']['en_cola']) ? '; el comprobante quedó en cola y sale solo cuando vuelva WhatsApp.' : '; el comprobante no salió — reenvíalo desde Ventas.'));
         if (isset($r['despacho'])) {
             $msg .= $r['despacho']['auto']
                 ? "\n🛵 Repartidor asignado solo: *{$r['despacho']['repartidor']}* — ya recibió la entrega."
@@ -286,13 +278,16 @@ class ValidacionPedido
         }
     }
 
-    private static function avisar(int $cid, string $numero, string $texto): void
+    /** True si en esta pasada salió algo por WhatsApp (la sesión está viva). */
+    private static function avisar(int $cid, string $numero, string $texto): bool
     {
         try {
             Cola::encolar($cid, 'venta_wa', $numero, $texto, 'venta_wa:' . $numero . ':' . md5($texto), 1);
-            Cola::drenar(6, 0, 0, $cid, 'venta_wa');
+            $r = Cola::drenar(6, 0, 0, $cid, 'venta_wa');
+            return ($r['enviados'] ?? 0) > 0;
         } catch (\Throwable $e) {
             Log::warning('ValidacionPedido avisar: ' . $e->getMessage());
+            return false;
         }
     }
 }

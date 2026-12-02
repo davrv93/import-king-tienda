@@ -427,9 +427,11 @@ class SaleController extends Controller
                     if (Schema::hasColumn('sale_items', 'net_unit_price')) { $saleItemData['net_unit_price'] = $a['qty'] > 0 ? round($itemNetTotal / $a['qty'], 6) : 0; }
                     if (Schema::hasColumn('sale_items', 'promotion_details_json')) { $saleItemData['promotion_details_json'] = json_encode($linePromoDetails); }
                     if (Schema::hasColumn('sale_items', 'company_id') && $tenant) { $saleItemData['company_id'] = $tenant->id; }
+                    if (array_key_exists('unit_cost', $a) && $a['unit_cost'] !== null && Schema::hasColumn('sale_items', 'unit_cost')) { $saleItemData['unit_cost'] = $a['unit_cost']; }
                     DB::table('sale_items')->insert($saleItemData);
                     if (! ($line['product']->is_service ?? false)) {
-                        $this->movement($request, 'salida_venta', $line['product']->id, $a['lot_id'], $a['lot_code'], -1 * $a['qty'], $line['product']->cost ?? 0, $line['unit_price'], 'sale', $saleId, 'Salida FEFO por venta POS');
+                        $costoSalida = (isset($a['unit_cost']) && $a['unit_cost'] > 0) ? $a['unit_cost'] : ($line['product']->cost ?? 0);
+                        $this->movement($request, 'salida_venta', $line['product']->id, $a['lot_id'], $a['lot_code'], -1 * $a['qty'], $costoSalida, $line['unit_price'], 'sale', $saleId, 'Salida ' . strtoupper(BusinessProfile::forTenant()->ordenSalidaLotes()) . ' por venta POS');
                     }
                 }
                 if (! ($line['product']->is_service ?? false)) {
@@ -688,7 +690,7 @@ class SaleController extends Controller
             $items = DB::table('sale_items')->where('sale_id', $id)->get();
             foreach ($items as $it) {
                 if ($it->product_lot_id) $this->incrementLot($it->product_lot_id, (float)$it->qty);
-                $this->movement($request, 'devolucion_anulacion_venta', $it->product_id, $it->product_lot_id, $it->lot, (float)$it->qty, 0, (float)$it->unit_price, 'sale_cancel', $id, $request->input('reason', 'Anulación de venta'));
+                $this->movement($request, 'devolucion_anulacion_venta', $it->product_id, $it->product_lot_id, $it->lot, (float)$it->qty, (float)($it->unit_cost ?? 0), (float)$it->unit_price, 'sale_cancel', $id, $request->input('reason', 'Anulación de venta'));
                 $this->syncProductStock($it->product_id);
             }
             if (Schema::hasTable('accounts_receivable')) {
@@ -736,7 +738,7 @@ class SaleController extends Controller
             foreach ($items as $it) {
                 if ($it->product_lot_id) $this->incrementLot($it->product_lot_id, (float)$it->qty);
                 $total += (float)$it->total;
-                $this->movement($request, 'devolucion_cliente', $it->product_id, $it->product_lot_id, $it->lot, (float)$it->qty, 0, (float)$it->unit_price, 'sale_return', $retId, $request->input('reason','Devolución cliente'));
+                $this->movement($request, 'devolucion_cliente', $it->product_id, $it->product_lot_id, $it->lot, (float)$it->qty, (float)($it->unit_cost ?? 0), (float)$it->unit_price, 'sale_return', $retId, $request->input('reason','Devolución cliente'));
                 $this->syncProductStock($it->product_id);
             }
             DB::table('sale_returns')->where('id',$retId)->update(['total'=>$total,'updated_at'=>now()]);
@@ -988,7 +990,12 @@ class SaleController extends Controller
     {
         $remaining = (float)$qty;
         $alloc = [];
-        $lots = DB::table('product_lots')->where('product_id',$productId)
+        // Perfumería: PEPS por fecha de ingreso de la capa (docs/PLAN_TRABAJO_LOTES_PEPS.md).
+        // El resto de rubros sigue en FEFO por vencimiento, sin cambios.
+        $perfil = BusinessProfile::forTenant();
+        $lots = $perfil->ordenSalidaLotes() === 'peps' && Schema::hasColumn('product_lots', 'lote_ingreso_id')
+            ? \App\Domain\Inventario\MotorPeps::capasVendibles((int) $productId, $perfil->blockedLotStatuses())
+            : DB::table('product_lots')->where('product_id',$productId)
             ->where(function($q){
                 if (Schema::hasColumn('product_lots','quality_status')) $q->where('quality_status','aprobado');
             })
@@ -1002,7 +1009,8 @@ class SaleController extends Controller
             if ($available <= 0) continue;
             $take = min($remaining, $available);
             $this->decrementLot($lot, $take);
-            $alloc[] = ['lot_id'=>$lot->id,'lot_code'=>$this->lotCode($lot),'qty'=>$take];
+            // unit_cost = costo de ESTA capa: el costo de lo vendido no se promedia.
+            $alloc[] = ['lot_id'=>$lot->id,'lot_code'=>$this->lotCode($lot),'qty'=>$take,'unit_cost'=>isset($lot->cost) ? (float) $lot->cost : null];
             $remaining -= $take;
             if ($remaining <= 0.0001) break;
         }
@@ -1012,7 +1020,7 @@ class SaleController extends Controller
             // "stock insuficiente", para que el boticario sepa el motivo real.
             // (Solo en rubros con bloqueo DIGEMID; un minimarket usa el genérico.)
             if (! BusinessProfile::forTenant()->blocksDigemidSales()) {
-                throw new \RuntimeException('Stock insuficiente por lotes FEFO para producto ID '.$productId.'. Faltan '.$remaining.' unidades.');
+                throw new \RuntimeException('Stock insuficiente por lotes '.strtoupper(BusinessProfile::forTenant()->ordenSalidaLotes()).' para producto ID '.$productId.'. Faltan '.$remaining.' unidades.');
             }
             $blockedQ = DB::table('product_lots')->where('product_id', $productId);
             $blockedQ->where(function ($q) {
@@ -1033,7 +1041,7 @@ class SaleController extends Controller
                     . 'No se puede dispensar; inmoviliza el producto físicamente.'
                 );
             }
-            throw new \RuntimeException('Stock insuficiente por lotes FEFO para producto ID '.$productId.'. Faltan '.$remaining.' unidades.');
+            throw new \RuntimeException('Stock insuficiente por lotes '.strtoupper(BusinessProfile::forTenant()->ordenSalidaLotes()).' para producto ID '.$productId.'. Faltan '.$remaining.' unidades.');
         }
         return $alloc;
     }

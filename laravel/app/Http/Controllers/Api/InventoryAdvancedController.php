@@ -2,6 +2,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Support\KardexRegularizacion;
 use App\Support\ProductoVigente;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -10,6 +11,25 @@ use Illuminate\Support\Facades\Storage;
 
 class InventoryAdvancedController extends Controller
 {
+    /** GET /inventory/kardex-regularizacion — lo que escribió kardex:regularizar. */
+    public function regularizacion()
+    {
+        $tid = $this->tenantId();
+        if (! $tid) return response()->json(['message' => 'Empresa no resuelta.'], 400);
+        $q = KardexRegularizacion::movimientos($tid);
+
+        return response()->json(['n' => (clone $q)->count(), 'unidades' => (float) $q->sum('qty')]);
+    }
+
+    /** DELETE /inventory/kardex-regularizacion — lo borra. El stock no cambia: solo es historial. */
+    public function borrarRegularizacion()
+    {
+        $tid = $this->tenantId();
+        if (! $tid) return response()->json(['message' => 'Empresa no resuelta.'], 400);
+
+        return response()->json(['borrados' => KardexRegularizacion::movimientos($tid)->delete()]);
+    }
+
     public function dashboard(Request $request)
     {
         $tid   = $this->tenantId();
@@ -22,7 +42,7 @@ class InventoryAdvancedController extends Controller
             ->leftJoin('products as p','p.id','=','l.product_id')
             ->leftJoin('warehouses as w','w.id','=','l.warehouse_id')
             ->leftJoin('warehouse_locations as loc','loc.id','=','l.location_id')
-            ->select('l.*','p.name as product','p.active','p.presentation','p.price','p.cost','p.min_stock','p.cold_chain','p.prescription_required','p.status as product_status','w.name as warehouse','w.code as warehouse_code','loc.name as location','loc.code as location_code');
+            ->select('l.*','p.name as product','p.category_id','p.active','p.presentation','p.price','p.cost','p.min_stock','p.cold_chain','p.prescription_required','p.status as product_status','w.name as warehouse','w.code as warehouse_code','loc.name as location','loc.code as location_code');
         if ($tid) $lotsQuery->where('p.company_id', $tid);
         if ($request->filled('search')) {
             $q = strtolower($request->input('search'));

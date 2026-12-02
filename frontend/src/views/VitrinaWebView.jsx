@@ -229,6 +229,17 @@ export default function VitrinaWebView({ toast: toastProp, currentUser }) {
               <p className="muted" style={{ margin: 0, fontSize: 11.5 }}>Sin número de Yape, la tienda le pide al cliente que lo solicite por WhatsApp. El voucher se ve en «Pedidos web» al confirmar el pago.</p>
             </div>
           )}
+          {esTienda && (
+            <div style={{ border: '1px solid var(--line)', borderRadius: 12, padding: '14px 16px', display: 'grid', gap: 10 }}>
+              <strong style={{ fontSize: 13 }}>4 · Envío a provincia por Shalom</strong>
+              <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 12.5, cursor: 'pointer' }}>
+                <input type="checkbox" checked={!!cfg.shalom} onChange={(e) => setCfg({ ...cfg, shalom: e.target.checked })}
+                  style={{ width: 16, height: 16, minHeight: 0, minWidth: 0, padding: 0, margin: 0, flex: 'none' }} />
+                Ofrecer «Envío por Shalom» al hacer el pedido
+              </label>
+              <p className="muted" style={{ margin: 0, fontSize: 11.5 }}>El cliente escribe la oficina de destino. Sale en la orden, el ticket y la venta.</p>
+            </div>
+          )}
         </div>
 
         {/* ── La puerta: enlace + QR ── */}

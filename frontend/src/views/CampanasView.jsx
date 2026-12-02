@@ -92,16 +92,19 @@ export default function CampanasView({ toast: toastProp, currentUser }) {
   };
 
   // ── Asignación masiva ──
+  const marcaDe = (id) => (items.find((c) => String(c.id) === String(id))?.marca || '').trim();
   const abrirAsignar = (c = null) => {
     setPrevia(null);
-    setAsignar({ campana_id: c ? String(c.id) : (abiertas[0] ? String(abiertas[0].id) : ''), desde: '', hasta: '', solo_sin_campana: true });
+    const campana_id = c ? String(c.id) : (abiertas[0] ? String(abiertas[0].id) : '');
+    setAsignar({ campana_id, por_marca: !!marcaDe(campana_id), desde: '', hasta: '', solo_sin_campana: true });
   };
   const cuerpoAsignar = () => ({
     campana_id: asignar.campana_id === '' ? null : Number(asignar.campana_id),
+    por_marca: !!asignar.por_marca,
     desde: asignar.desde || '', hasta: asignar.hasta || '', solo_sin_campana: !!asignar.solo_sin_campana,
   });
   const verPrevia = async () => {
-    if (!asignar.desde && !asignar.hasta && !asignar.solo_sin_campana) { aviso('Elige un rango de fechas o marca «solo las órdenes sin campaña».', 'warning'); return; }
+    if (!asignar.por_marca && !asignar.desde && !asignar.hasta && !asignar.solo_sin_campana) { aviso('Elige un rango de fechas o marca «solo las órdenes sin campaña».', 'warning'); return; }
     try { setPrevia(await apiFetch('/botica/campanas/asignar', { method: 'POST', body: { ...cuerpoAsignar(), previa: true } })); }
     catch (e) { aviso(e.message || 'No se pudo calcular.', 'danger'); }
   };
@@ -291,11 +294,17 @@ export default function CampanasView({ toast: toastProp, currentUser }) {
         {asignar && (
           <div className="cmp-form">
             <Field label="Campaña de destino">
-              <select value={asignar.campana_id} onChange={(e) => { setAsignar({ ...asignar, campana_id: e.target.value }); setPrevia(null); }} aria-label="Campaña de destino">
+              <select value={asignar.campana_id} onChange={(e) => { setAsignar({ ...asignar, campana_id: e.target.value, por_marca: !!marcaDe(e.target.value) }); setPrevia(null); }} aria-label="Campaña de destino">
                 <option value="">Quitar la campaña (dejarlas sin campaña)</option>
                 {items.map((c) => <option key={c.id} value={String(c.id)}>{etiquetaOpcion(c)}</option>)}
               </select>
             </Field>
+            {!!marcaDe(asignar.campana_id) && (
+              <label className="cmp-check">
+                <input type="checkbox" checked={!!asignar.por_marca} onChange={(e) => { setAsignar({ ...asignar, por_marca: e.target.checked }); setPrevia(null); }} />
+                Solo las órdenes con perfumes de {marcaDe(asignar.campana_id)}
+              </label>
+            )}
             <div className="cmp-form-2">
               <Field label="Órdenes creadas desde"><input type="date" value={asignar.desde} onChange={(e) => { setAsignar({ ...asignar, desde: e.target.value }); setPrevia(null); }} /></Field>
               <Field label="Hasta"><input type="date" value={asignar.hasta} onChange={(e) => { setAsignar({ ...asignar, hasta: e.target.value }); setPrevia(null); }} /></Field>
@@ -308,6 +317,7 @@ export default function CampanasView({ toast: toastProp, currentUser }) {
               <div className="cmp-previa">
                 <b>{previa.n ? `Se moverán ${intFmt(previa.n)} ${previa.n === 1 ? 'orden' : 'órdenes'} por ${money(previa.total)}.` : 'Ninguna orden cumple ese criterio.'}</b>
                 {!!previa.ya_en_otra && <span className="muted">{intFmt(previa.ya_en_otra)} ya están en otra campaña y cambiarán.</span>}
+                {!!previa.mixtas && <span className="muted">{intFmt(previa.mixtas)} llevan también otras marcas y entran completas.</span>}
               </div>
             ) : (
               <p className="muted" style={{ margin: 0, fontSize: 12 }}>Pulsa «Ver cuántas» para saber a cuántas órdenes afecta antes de confirmar. Nada se mueve hasta que confirmes.</p>

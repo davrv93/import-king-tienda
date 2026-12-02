@@ -367,7 +367,7 @@ export function SalesForecastView({ toast, navigate, routeParams }) {
       {loading && <p className="muted" style={{ padding: 16 }}>Calculando el pronóstico…</p>}
       {!loading && error && <div className="state-card danger" style={{ margin: 16 }}>{error}</div>}
       {!loading && data?.insuficiente && (
-        <div className="state-card warning" style={{ margin: 16 }}><strong>Aún no hay historia suficiente</strong><p>{data.mensaje || 'Se necesitan al menos 7 días con ventas en el período elegido.'}</p></div>
+        <div className="state-card warning" style={{ margin: 16 }}><strong>Aún no hay historia suficiente</strong><p>{data.mensaje || 'Se necesitan al menos 5 días con ventas en el período elegido.'}</p></div>
       )}
 
       {!loading && data && !data.insuficiente && tab === 'plan' && (

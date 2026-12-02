@@ -45,7 +45,7 @@ class Config
             // `agente`: false (apagado), true (el agente con herramientas decide) o 'sombra' (corre y deja traza, responde el motor). Ver README «Agente con herramientas».
             // `aprendizaje`: el análisis nocturno con Gemini de lo que el bot no entendió (Bot\Aprendizaje). Apagado por defecto: manda
             // textos enmascarados de clientes a Gemini, así que el dueño lo enciende a propósito.
-            'ia' => ['activa' => true, 'agente' => false, 'aprendizaje' => false],
+            'ia' => ['activa' => true, 'agente' => false, 'aprendizaje' => false, 'conocimiento' => false, 'conocimiento_modo' => 'literal', 'conocimiento_umbral' => 0.72],
             'derivacion' => ['avisar' => true],
         ];
     }
@@ -169,6 +169,8 @@ class Config
             $x = $in[$k];
             if (is_array($v)) { $out[$k] = is_array($x) ? self::limpiar($x, $v) : $v; continue; }
             if ($k === 'agente') { $out[$k] = $x === 'sombra' ? 'sombra' : filter_var($x, FILTER_VALIDATE_BOOLEAN); continue; }   // tres estados
+            if ($k === 'conocimiento_modo') { $out[$k] = in_array($x, ['literal', 'redactado'], true) ? $x : 'literal'; continue; }
+            if ($k === 'conocimiento_umbral') { $out[$k] = max(0.4, min(0.95, (float) $x)); continue; }
             if (is_bool($v)) { $out[$k] = filter_var($x, FILTER_VALIDATE_BOOLEAN); continue; }
             if (is_int($v)) { $out[$k] = max(0, min(1000000, (int) $x)); continue; }
             $t = trim(preg_replace('/\s+/u', ' ', (string) $x));

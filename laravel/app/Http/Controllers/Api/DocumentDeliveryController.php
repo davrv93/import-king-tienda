@@ -342,10 +342,12 @@ class DocumentDeliveryController extends Controller
 
             $quien  = trim((string) ($venta->customer_name ?: ($cli->customer_name ?? '')));
             $primer = $quien !== '' ? explode(' ', $quien)[0] : '';
-            $pie = $marca . "\n"
+            // Plantilla del dueño (Tienda → WhatsApp → Ajustes) o el texto de siempre.
+            $pie = \App\Support\Botica\ComprobanteWhatsApp::pie($this->tenantId(), $venta, $marca, $quien)
+                ?? ($marca . "\n"
                 . ($primer !== '' ? 'Hola ' . $primer . ', adjunto' : 'Adjuntamos') . ' tu comprobante '
                 . ($venta->number ?: '') . ' por ' . self::m($venta->total)
-                . ' del ' . date('d/m/Y', strtotime((string) $venta->created_at)) . '.';
+                . ' del ' . date('d/m/Y', strtotime((string) $venta->created_at)) . '.');
 
             [$ok, $error] = \App\Support\WhatsApp::enviarArchivo(
                 $this->tenantId(), $destino, $pdf, $nombre, $pie
@@ -542,7 +544,7 @@ class DocumentDeliveryController extends Controller
             . '<div style="background:' . e($accent) . ';padding:18px 22px;color:#fff;">'
             . ($logoBin ? '<img src="__LOGO_CID__" alt="" style="height:40px;display:block;margin-bottom:8px;border-radius:6px;background:#fff;padding:3px;">' : '')
             . '<div style="font-size:18px;font-weight:bold;">' . e($marca) . '</div>'
-            . (($co->ruc ?? '') ? '<div style="font-size:11px;opacity:.85;">RUC ' . e($co->ruc) . '</div>' : '')
+            . (($co->ruc ?? '') && ! \App\Support\SunatDocTypes::isNotaVenta($venta->document_type) ? '<div style="font-size:11px;opacity:.85;">RUC ' . e($co->ruc) . '</div>' : '')
             . '</div><div style="padding:20px 22px;">'
             . '<p style="font-size:14px;margin:0 0 6px;">Hola <b>' . e($nombre) . '</b>,</p>'
             . '<p style="font-size:13px;color:#475569;margin:0 0 14px;">Aquí está tu '
@@ -580,7 +582,10 @@ class DocumentDeliveryController extends Controller
         $pdf->Cell(0, 7, $tx($co->nombre_comercial ?? $co->razon_social ?? ''), 0, 1);
         $pdf->SetFont('Arial', '', 9);
         if ($co->razon_social ?? null) $pdf->Cell(0, 5, $tx($co->razon_social), 0, 1);
-        if ($co->ruc ?? null)          $pdf->Cell(0, 5, $tx('RUC ' . $co->ruc), 0, 1);
+        // La nota de venta no es comprobante SUNAT: no lleva el RUC del emisor.
+        if (($co->ruc ?? null) && ! \App\Support\SunatDocTypes::isNotaVenta($venta->document_type)) {
+            $pdf->Cell(0, 5, $tx('RUC ' . $co->ruc), 0, 1);
+        }
         if ($co->direccion ?? null)    $pdf->Cell(0, 5, $tx($co->direccion), 0, 1);
         $pdf->Ln(4);
 

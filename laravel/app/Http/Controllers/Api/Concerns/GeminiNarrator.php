@@ -12,6 +12,11 @@ use Illuminate\Support\Facades\Log;
  * JSON de indicadores ya calculados y redacta; nunca consulta datos ni inventa
  * cifras. Si no hay API key o falla, devuelve null y el caller usa su
  * redacción determinística de respaldo — ninguna app depende de la IA.
+ *
+ * Respaldo por OpenRouter (02-11): si Gemini no responde (503 «high demand»),
+ * se pregunta a OpenRouter ANTES que al modelo de respaldo de Gemini, que en ese
+ * caso solía colgarse 25 s. Clave OPENROUTER_NARRADOR_API_KEY (u OPENROUTER_API_KEY);
+ * modelos en OPENROUTER_NARRADOR_MODELS, separados por coma.
  */
 trait GeminiNarrator
 {
@@ -31,7 +36,7 @@ trait GeminiNarrator
     {
         $this->geminiFallos = [];
         $apiKey = (string) env('GEMINI_API_KEY', '');
-        if ($apiKey === '') return null;
+        if ($apiKey === '' && $this->claveOpenRouter() === '') return null;
 
         $context = json_encode($data, JSON_UNESCAPED_UNICODE);
         if ($context === false || mb_strlen($context) > 10000) return null;
@@ -40,8 +45,9 @@ trait GeminiNarrator
 
         $model = env('GEMINI_MODEL', 'gemini-3.1-flash-lite');
         $fallbackModel = env('GEMINI_FALLBACK_MODEL', 'gemma-4-31b-it');
-        $text = $this->geminiCall($model, $apiKey, $prompt, $maxTokens)
-            ?? $this->geminiCall($fallbackModel, $apiKey, $prompt, $maxTokens);
+        $text = ($apiKey !== '' ? $this->geminiCall($model, $apiKey, $prompt, $maxTokens) : null)
+            ?? $this->openRouterCall($prompt, $maxTokens)
+            ?? ($apiKey !== '' ? $this->geminiCall($fallbackModel, $apiKey, $prompt, $maxTokens) : null);
         if (! $text) {
             $fk = (string) env('GEMINI_API_KEY_FALLBACK', '');
             if ($fk !== '') {
@@ -61,14 +67,15 @@ trait GeminiNarrator
     {
         $this->geminiFallos = [];
         $apiKey = (string) env('GEMINI_API_KEY', '');
-        if ($apiKey === '') { $this->geminiFallos[] = 'sin GEMINI_API_KEY'; return null; }
+        if ($apiKey === '' && $this->claveOpenRouter() === '') { $this->geminiFallos[] = 'sin GEMINI_API_KEY ni OpenRouter'; return null; }
         $context = json_encode($data, JSON_UNESCAPED_UNICODE);
         if ($context === false || mb_strlen($context) > 30000) { $this->geminiFallos[] = 'contexto demasiado grande o no serializable'; return null; }
         $prompt = "Eres {$role}. {$instruction} Responde ÚNICAMENTE con JSON válido, sin texto adicional ni marcadores de código. Datos:\n{$context}";
         $model = env('GEMINI_MODEL', 'gemini-3.1-flash-lite');
         $fallbackModel = env('GEMINI_FALLBACK_MODEL', 'gemma-4-31b-it');
-        $text = $this->geminiCall($model, $apiKey, $prompt, $maxTokens, true)
-            ?? $this->geminiCall($fallbackModel, $apiKey, $prompt, $maxTokens, false);
+        $text = ($apiKey !== '' ? $this->geminiCall($model, $apiKey, $prompt, $maxTokens, true) : null)
+            ?? $this->openRouterCall($prompt, $maxTokens, true)
+            ?? ($apiKey !== '' ? $this->geminiCall($fallbackModel, $apiKey, $prompt, $maxTokens, false) : null);
         if (! $text) {
             $fk = (string) env('GEMINI_API_KEY_FALLBACK', '');
             if ($fk !== '') $text = $this->geminiCall($model, $fk, $prompt, $maxTokens, true);
@@ -106,6 +113,35 @@ trait GeminiNarrator
             $this->geminiFallo($model, $e->getMessage());
             return null;
         }
+    }
+
+    private function claveOpenRouter(): string
+    {
+        return trim((string) (env('OPENROUTER_NARRADOR_API_KEY') ?: env('OPENROUTER_API_KEY', '')));
+    }
+
+    /** Mismo prompt por OpenRouter (formato OpenAI); prueba sus modelos en orden. */
+    private function openRouterCall(string $prompt, int $maxTokens, bool $json = false): ?string
+    {
+        $key = $this->claveOpenRouter();
+        if ($key === '') return null;
+        $env = trim((string) env('OPENROUTER_NARRADOR_MODELS', ''));
+        $modelos = $env !== '' ? array_filter(array_map('trim', explode(',', $env))) : ['anthropic/claude-haiku-5.5', 'openai/gpt-6-luna'];
+        foreach ($modelos as $model) {
+            try {
+                $r = Http::connectTimeout(5)->timeout(15)->withToken($key)
+                    ->withHeaders(['HTTP-Referer' => (string) env('APP_URL', 'https://import-king.org'), 'X-Title' => 'Microapps'])
+                    ->post('https://openrouter.ai/api/v1/chat/completions', array_merge([
+                        'model' => $model, 'temperature' => 0.25, 'max_tokens' => $maxTokens,
+                        'messages' => [['role' => 'user', 'content' => $prompt]],
+                    ], $json ? ['response_format' => ['type' => 'json_object']] : []));
+                if ($r->successful() && ($text = $r->json('choices.0.message.content'))) return (string) $text;
+                $this->geminiFallo("openrouter {$model}", 'HTTP ' . $r->status() . ' ' . mb_substr(preg_replace('/\s+/', ' ', (string) $r->body()), 0, 400));
+            } catch (\Throwable $e) {
+                $this->geminiFallo("openrouter {$model}", $e->getMessage());
+            }
+        }
+        return null;
     }
 
     private function geminiFallo(string $model, string $motivo): void

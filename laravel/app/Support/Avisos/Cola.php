@@ -69,7 +69,7 @@ class Cola
         // (la lista la administra el titular desde el bot). 'bot' queda
         // fuera: es conversación dirigida a una persona, no un aviso.
         $copias = [];
-        if (! self::$enFanout && $aviso !== 'bot' && class_exists(Contactos::class)) {
+        if (! self::$enFanout && ! in_array($aviso, ['bot', \App\Support\Botica\ComprobanteWhatsApp::AVISO], true) && class_exists(Contactos::class)) {
             try {
                 $dest = WhatsApp::destino($companyId);
                 if ($dest && $n === $dest) {
@@ -149,7 +149,15 @@ class Cola
         if (! Schema::hasTable('whatsapp_queue')) return ['enviados' => 0, 'fallidos' => 0];
 
         $filas = DB::table('whatsapp_queue')
-            ->where('intentos', '<', self::MAX_INTENTOS)
+            // El PDF del comprobante aguanta más reintentos que un aviso: una
+            // caída de la sesión dura horas (ComprobanteWhatsApp).
+            ->where(function ($q) {
+                $q->where('intentos', '<', self::MAX_INTENTOS)
+                  ->orWhere(function ($w) {
+                      $w->where('aviso', \App\Support\Botica\ComprobanteWhatsApp::AVISO)
+                        ->where('intentos', '<', \App\Support\Botica\ComprobanteWhatsApp::MAX_INTENTOS);
+                  });
+            })
             ->where(function ($q) {
                 // 'enviando' vencido = un proceso que murió a medio envío. Se
                 // recupera pasada la ventana; antes, no, porque lo más
@@ -245,6 +253,15 @@ class Cola
                 } elseif (! $ok) {
                     $error = 'Archivo del guion no enviado: ' . $error;
                 }
+            } elseif (is_array($inter) && ! empty($inter['comprobante']['sale_id'])) {
+                // PDF de la venta (ComprobanteWhatsApp): si la venta se anuló o el número no sirve, no se reintenta.
+                $r = \App\Support\Botica\ComprobanteWhatsApp::enviar((int) $f->company_id, (string) $f->numero, $inter['comprobante']);
+                if ($r['descartar']) {
+                    DB::table('whatsapp_queue')->where('id', $f->id)
+                        ->update(['estado' => 'descartado', 'error' => substr((string) $r['error'], 0, 300), 'updated_at' => now()]);
+                    continue;
+                }
+                [$ok, $error, $nota] = [$r['ok'], $r['error'], $r['nota']];
             } elseif (is_array($inter)) {
                 // Botones primero; si el servidor los rechaza, el mismo menú
                 // sale numerado en texto — responder «2» funciona igual.
@@ -266,8 +283,10 @@ class Cola
             } else {
                 $fallidos++;
                 $intentos = (int) $f->intentos + 1;
+                $tope = $f->aviso === \App\Support\Botica\ComprobanteWhatsApp::AVISO
+                    ? \App\Support\Botica\ComprobanteWhatsApp::MAX_INTENTOS : self::MAX_INTENTOS;
                 DB::table('whatsapp_queue')->where('id', $f->id)->update([
-                    'estado'   => $intentos >= self::MAX_INTENTOS ? 'error' : 'pendiente',
+                    'estado'   => $intentos >= $tope ? 'error' : 'pendiente',
                     'intentos' => $intentos,
                     'error'    => substr((string) $error, 0, 300),
                     'updated_at' => now(),

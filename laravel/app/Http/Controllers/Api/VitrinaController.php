@@ -135,6 +135,13 @@ class VitrinaController extends Controller
                 $cs = array_values(array_intersect(['nota', 'boleta', 'factura'], (array) $request->input('comprobantes')));
                 $c['comprobantes'] = $cs ?: ['nota'];
             }
+            // Envío a provincia por Shalom en el checkout: interruptor y agencias que se ofrecen
+            // (una por línea; el cliente igual puede escribir otra).
+            if ($request->has('shalom')) $c['shalom'] = $request->boolean('shalom');
+            if ($request->has('shalom_agencias')) {
+                $c['shalom_agencias'] = collect((array) $request->input('shalom_agencias'))
+                    ->map(fn ($a) => mb_substr(trim((string) $a), 0, 160))->filter()->unique()->take(400)->values()->all();
+            }
             // Datos para pagar que muestra el checkout de la tienda web.
             if ($request->has('pagos')) {
                 $pg = (array) $request->input('pagos');
@@ -177,6 +184,8 @@ class VitrinaController extends Controller
                 'mostrar_servicios' => $c['mostrar_servicios'] ?? true,
                 'destacados' => $dest,
                 'comprobantes' => $c['comprobantes'] ?? ['nota'],
+                'shalom' => ! empty($c['shalom']),
+                'shalom_agencias' => array_values((array) ($c['shalom_agencias'] ?? [])),
                 'pagos' => [
                     'yape' => ['numero' => $c['pagos']['yape']['numero'] ?? '', 'titular' => $c['pagos']['yape']['titular'] ?? ''],
                     'transferencia' => array_merge(['banco' => '', 'cuenta' => '', 'cci' => '', 'titular' => ''], (array) ($c['pagos']['transferencia'] ?? [])),

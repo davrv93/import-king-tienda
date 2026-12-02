@@ -7,6 +7,15 @@ import {
 } from './uiBase.jsx';
 
 
+// Ícono de cerrar dibujado: el «×» tipográfico cambia de tamaño y grosor según la
+// fuente del teléfono. Decorativo: el nombre lo lleva el botón (aria-label).
+function IconoCerrar({ tam = 18 }) {
+  return (
+    <svg width={tam} height={tam} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75"
+      strokeLinecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" /></svg>
+  );
+}
+
 export function Badge({ type = 'neutral', children }) {
   return <span className={`badge ${type}`}>{children}</span>;
 }
@@ -104,7 +113,9 @@ export function UxQuickFilters({ children, advanced, onApply, onClear, applyLabe
   );
 }
 
-export function SearchableSelect({ value, onChange, options = [], placeholder = 'Buscar...', emptyLabel = 'Sin resultados', getValue = (row) => row?.id, getLabel = (row) => row?.name, getMeta = () => '', disabled = false, onCreate = null, createLabel = (q) => `➕ Agregar «${q}»`, freeText = false }) {
+// `id` / `ariaLabel` / `ariaLabelledby`: nombre accesible del campo. Sin ninguno, el
+// lector de pantalla usa el placeholder («Buscar…»), que antes no se anunciaba.
+export function SearchableSelect({ value, onChange, options = [], placeholder = 'Buscar...', emptyLabel = 'Sin resultados', getValue = (row) => row?.id, getLabel = (row) => row?.name, getMeta = () => '', disabled = false, onCreate = null, createLabel = (q) => `Agregar «${q}»`, freeText = false, id, ariaLabel, ariaLabelledby }) {
   const rows = asArray(options);
   const selected = rows.find(row => String(getValue(row)) === String(value));
   // freeText: lo tipeado ES el valor (combobox), sin paso de "agregar". Las
@@ -207,6 +218,10 @@ export function SearchableSelect({ value, onChange, options = [], placeholder = 
   return (
     <div className="searchable-select" ref={wrapRef}>
       <input
+        id={id}
+        aria-label={ariaLabelledby ? undefined : (ariaLabel || placeholder)}
+        aria-labelledby={ariaLabelledby}
+        autoComplete="off"
         disabled={disabled}
         value={query}
         onFocus={abrirMenu}
@@ -214,7 +229,7 @@ export function SearchableSelect({ value, onChange, options = [], placeholder = 
         onChange={e => { setQuery(e.target.value); if (!open) abrirMenu(); else setOpen(true); if (freeText) onChange?.(e.target.value, null); else if (!e.target.value) onChange?.('', null); }}
         placeholder={placeholder}
       />
-      {value && <button type="button" className="searchable-select-clear" onClick={() => { onChange?.('', null); setQuery(''); setOpen(false); }}>×</button>}
+      {value && <button type="button" className="searchable-select-clear" aria-label="Borrar selección" onClick={() => { onChange?.('', null); setQuery(''); setOpen(false); }}><IconoCerrar tam={14} /></button>}
       {open && !disabled && (
         <div ref={menuRef} className="searchable-select-menu" style={menuPos ? { position: 'fixed', left: menuPos.left, width: menuPos.width, right: 'auto', ...(menuPos.top != null ? { top: menuPos.top, bottom: 'auto' } : { bottom: menuPos.bottom, top: 'auto' }), maxHeight: menuPos.maxHeight, overflowY: 'auto', zIndex: 5000 } : undefined}>
           {matches.map(row => (
@@ -340,7 +355,7 @@ export function Modal({
       >
         <header className="modal-head">
           <h3 id={titleId}>{displayed.title}</h3>
-          <button className="icon-btn" onClick={() => onCloseRef.current?.()} aria-label="Cerrar">×</button>
+          <button type="button" className="icon-btn" onClick={() => onCloseRef.current?.()} aria-label="Cerrar"><IconoCerrar /></button>
         </header>
         <div className={joinClasses('modal-body', bodyClassName)} style={bodyStyle}>{displayed.children}</div>
         {displayed.footer && <footer className={joinClasses('modal-foot', footerClassName)} style={footerStyle}>{displayed.footer}</footer>}
@@ -366,7 +381,7 @@ export function Drawer({ open, title, width = 'md', children, onClose }) {
       <aside className={`drawer-card drawer-${width}`} role="dialog" aria-modal="true" aria-label={title}>
         <header className="drawer-head">
           <h3>{title}</h3>
-          <button className="icon-btn" onClick={onClose}>×</button>
+          <button type="button" className="icon-btn" onClick={onClose} aria-label="Cerrar"><IconoCerrar /></button>
         </header>
         <div className="drawer-body">{children}</div>
       </aside>
@@ -382,7 +397,7 @@ function InlineEditPanel({ show, children, onClose }) {
         <div className="inline-edit-panel">
           <div className="inline-edit-head">
             <span>Editar registro</span>
-            <button className="icon-btn" onClick={onClose} aria-label="Cerrar edición">×</button>
+            <button type="button" className="icon-btn" onClick={onClose} aria-label="Cerrar edición"><IconoCerrar /></button>
           </div>
           <div className="inline-edit-body">{children}</div>
         </div>
@@ -827,12 +842,12 @@ export function DataTable({ title, rows, columns, pageSize = 10, pageSizeOptions
         <div className="table-actions">
           {searchable && (
             <div className="search-wrap">
-              <input className="search-input" value={query} onChange={handleSearch} placeholder="Buscar..." />
+              <input className="search-input" type="search" value={query} onChange={handleSearch} placeholder="Buscar..." aria-label={typeof title === 'string' && title ? `Buscar en ${title}` : 'Buscar en la tabla'} />
               {query && <button className="search-clear" onClick={() => { setQuery(''); setPage(1); }}>×</button>}
             </div>
           )}
           {!sizeInFooter && (
-            <select value={size} onChange={(e) => { setSize(Number(e.target.value)); setPage(1); }}>
+            <select aria-label="Filas por página" value={size} onChange={(e) => { setSize(Number(e.target.value)); setPage(1); }}>
               {sizeOptions.map((o) => <option key={o} value={o}>{o}</option>)}
             </select>
           )}
@@ -888,7 +903,7 @@ export function DataTable({ title, rows, columns, pageSize = 10, pageSizeOptions
           {sizeInFooter && (
             <label style={{ display: 'inline-flex', alignItems: 'center', gap: 5, marginRight: 8, fontSize: 12, color: 'var(--muted)' }}>
               Filas
-              <select value={size} onChange={(e) => { setSize(Number(e.target.value)); setPage(1); }}>
+              <select aria-label="Filas por página" value={size} onChange={(e) => { setSize(Number(e.target.value)); setPage(1); }}>
                 {sizeOptions.map((o) => <option key={o} value={o}>{o}</option>)}
                 {allowAll && <option value={0}>Todos</option>}
               </select>

@@ -150,6 +150,10 @@ const AvisosWhatsAppView = lazyNamed(
 const PedidosWhatsAppView = lazy(() => import("./views/PedidosWhatsAppView.jsx"));
 // Campañas de marca sobre las órdenes (app «campanas» del Hub).
 const CampanasView = lazy(() => import("./views/CampanasView.jsx"));
+// Inventario por lotes de ingreso con PEPS (docs/PLAN_TRABAJO_LOTES_PEPS.md).
+const LotesView = lazy(() => import("./views/LotesView.jsx"));
+// Pedidos por cliente: órdenes del mismo cliente unidas y reparto del stock.
+const PedidosClienteView = lazy(() => import("./views/PedidosClienteView.jsx"));
 const WhatsAppVentasView = lazy(() => import("./views/WhatsAppVentasView.jsx"));
 const RepartidoresView = lazy(() => import("./views/RepartidoresView.jsx"));
 const AgendaServiciosView = lazy(() => import("./views/AgendaServiciosView.jsx"));
@@ -1839,6 +1843,8 @@ function App() {
           <PedidosWhatsAppView {...sharedProps} />
         ) : logicalView === "campanas" ? (
           <CampanasView {...sharedProps} />
+        ) : logicalView === "pedidos_cliente" ? (
+          <PedidosClienteView {...sharedProps} />
         ) : logicalView === "wa_ventas" ? (
           <WhatsAppVentasView {...sharedProps} />
         ) : logicalView === "wa_repartidores" ? (
@@ -2120,6 +2126,8 @@ function App() {
       <EstadoResultadosView toast={toast} navigate={navigate} routeParams={routeParams} />
     ) : logicalView === 'profitability' ? (
       <ProfitabilityView currentUser={effectiveUser} toast={toast} navigate={navigate} routeParams={routeParams} />
+    ) : logicalView === 'lotes' ? (
+      <LotesView toast={toast} navigate={navigate} routeParams={routeParams} />
     ) : logicalView === 'inventory_guardian' ? (
       <InventoryGuardianView currentUser={effectiveUser} toast={toast} navigate={navigate} routeParams={routeParams} />
     ) : logicalView === 'expiry_guardian' ? (

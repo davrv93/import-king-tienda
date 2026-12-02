@@ -30,6 +30,7 @@ final class MenuFijo
     public const MAX_OPCIONES = 9;
     public const MAX_TEXTO = 1000;
     public const MAX_ETIQUETA = 24;
+    public const MAX_SILENCIO_HORAS = 24;
     public const VARIABLES = ['cliente', 'negocio', 'tienda', 'direccion', 'horario'];
 
     /** Palabras que vuelven al menú (además de «0»). Normalizadas con Texto::norm. */
@@ -46,6 +47,8 @@ final class MenuFijo
             'pie_menu' => 'Responde solo con el número 👆',
             'pie' => "0️⃣ Escribe *0* para volver al menú\n📸 ¿Ya pagaste? Envía aquí la foto de tu voucher",
             'no_entiendo' => 'Mi king, te atiendo por el menú 🙌 Responde con el número de una opción:',
+            // Horas en que, tras mandar el menú, se ignora lo que no sea una opción. 0 = insistir siempre.
+            'silencio_horas' => 2,
             'opciones' => [
                 ['emoji' => '🛍️', 'etiqueta' => 'Ver catálogo', 'tipo' => 'catalogo',
                     'texto' => "Mi king, todo el catálogo con precios está aquí 👇\n{tienda}\n\nArma tu pedido en la web y paga a la cuenta que te aparece."],
@@ -100,6 +103,7 @@ final class MenuFijo
             if ($t === '' && in_array($k, ['saludo', 'no_entiendo'], true)) { $falla("«{$etq}» no puede quedar vacío."); $t = $base[$k]; }
             $m[$k] = $t;
         }
+        $m['silencio_horas'] = max(0, min(self::MAX_SILENCIO_HORAS, (float) ($in['silencio_horas'] ?? $base['silencio_horas'])));
         // El pie es la promesa al dueño: «siempre le da la opción de volver al menú».
         if ($m['pie'] !== '' && ! preg_match('/\b0\b|0️⃣|menu/u', Texto::norm($m['pie']) . $m['pie'])) $falla('El pie de cada respuesta debe decir cómo volver al menú (por ejemplo «Escribe 0»).');
 

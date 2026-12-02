@@ -43,7 +43,8 @@ final class Plantillas
      */
     public static function menu(array $cfg, string $nombre = '', bool $vuelve = false, ?array $guion = null, ?array &$S = null): array
     {
-        $opciones = self::opcionesMenu($guion);
+        $libres = $S && Conocimiento::ajustes($cfg)['activo'] ? MenuLibre::opciones((int) $S['cid']) : [];
+        $opciones = $libres ? array_merge(self::OPCIONES_MENU, $libres) : self::opcionesMenu($guion);
         $negocio = trim((string) ($cfg['negocio']['nombre'] ?? '')) ?: 'Imports King';
         $nombre = trim(preg_replace('/[^\p{L}\s]/u', '', $nombre));
         $nombre = $nombre !== '' ? ' ' . mb_convert_case(mb_strtolower(explode(' ', $nombre)[0]), MB_CASE_TITLE) : '';

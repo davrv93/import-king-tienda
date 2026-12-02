@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Manual de uso · Lotes con PEPS · Import King</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400..700&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+  @page { size: A4; margin: 13mm 14mm 15mm; }
+  :root { --tinta:#1d160e; --gris:#6f6455; --oro:#9a7836; --oro-suave:#f5ecdb; --linea:#e6dccb; --verde:#0b7a55; --azul:#1d4ed8; --ambar:#b7791f; --rojo:#b42318; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:400 10.5pt/1.5 Inter, system-ui, sans-serif; color:var(--tinta); }
+  h1,h2,h3 { font-family:'Bodoni Moda', Georgia, serif; font-weight:500; margin:0; }
+  b, strong { font-weight:600; }
+  .portada { height: 266mm; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; gap:9mm; break-after: page;
+    background: linear-gradient(175deg,#faf4e9 0%,#f3e8d4 55%,#ecdcbd 100%); border:1px solid var(--linea); padding: 0 18mm; }
+  .portada img { width: 40mm; }
+  .portada h1 { font-size: 33pt; line-height:1.05; }
+  .portada .sub { font-size: 11.5pt; color: var(--gris); max-width: 135mm; margin:0; }
+  .portada .ruta { font-size: 10pt; display:grid; gap:1.5mm; }
+  .portada .ruta b { color: var(--oro); font-weight:600; letter-spacing:.06em; text-transform:uppercase; font-size:8.5pt; }
+  .eyebrow { font: 600 8.5pt/1 Inter; letter-spacing:.22em; text-transform:uppercase; color:var(--oro); }
+  .indice { list-style:none; padding:0; margin:0; display:grid; gap:1.5mm; text-align:left; font-size:10pt; }
+  .indice li span { display:inline-block; width:9mm; color:var(--oro); font-weight:600; }
+  .parte { break-before: page; }
+  .parte > header { border-bottom: 2px solid var(--tinta); padding-bottom: 3mm; margin-bottom: 5mm; }
+  .parte > header h2 { font-size: 23pt; margin-top: 2mm; }
+  .parte > header p { margin: 2mm 0 0; color: var(--gris); }
+  .paso { margin-bottom: 5mm; break-inside: avoid; }
+  .paso .cab { display:flex; align-items:baseline; gap:3mm; margin-bottom:1.5mm; }
+  .paso .num { flex:none; display:inline-grid; place-items:center; width:7.5mm; height:7.5mm; border-radius:50%; background:var(--tinta); color:#fff; font:600 9.5pt Inter; }
+  .paso h3 { font-size: 14.5pt; }
+  .paso p { margin: 0 0 2mm; }
+  .paso ul, .paso ol { margin: 0 0 2mm; padding-left: 5mm; }
+  .paso li { margin-bottom: .8mm; }
+  .foto { display:block; width:100%; max-width:158mm; margin: 1mm auto 0; border:1px solid var(--linea); border-radius: 2mm; }
+  .dos .foto { max-width:none; }
+  .fotos { display:flex; gap:4mm; justify-content:center; align-items:flex-start; }
+  .fotos img.cel { width: 40mm; border:1px solid var(--linea); border-radius: 4mm; }
+  .fotos figure { margin:0; text-align:center; }
+  .fotos figcaption { font-size: 8.5pt; color: var(--gris); margin-top: 1.5mm; }
+  .dos { display:grid; grid-template-columns: 1fr 1fr; gap: 5mm; align-items:start; }
+  .nota { background: var(--oro-suave); border-left: 3px solid var(--oro); padding: 2.5mm 4mm; font-size: 9.5pt; margin: 2mm 0; break-inside: avoid; }
+  .nota.verde { background:#e8f4ee; border-color: var(--verde); }
+  .nota.ambar { background:#fbf1de; border-color: var(--ambar); }
+  .btn { display:inline-block; padding: 0 2mm; border:1px solid #cdbfa8; border-radius: 1.5mm; background:#fff; font: 600 9pt/1.6 Inter; white-space:nowrap; }
+  .btn.p { background:#067a6f; border-color:#067a6f; color:#fff; }
+  table.t { width:100%; border-collapse:collapse; font-size:9.5pt; margin: 2mm 0; }
+  table.t th { text-align:left; font: 600 8pt Inter; letter-spacing:.06em; text-transform:uppercase; color:var(--gris); border-bottom:1.5px solid var(--tinta); padding: 1.5mm 2mm; }
+  table.t td { border-bottom:1px solid var(--linea); padding: 2mm; vertical-align: top; }
+  table.t td:first-child { font-weight:600; width: 46mm; }
+  .peps { display:grid; grid-template-columns: 1fr auto 1fr; gap: 3mm; align-items:center; margin: 3mm 0; }
+  .caja { border:1.5px solid var(--linea); border-radius: 3mm; padding: 3mm 4mm; background:#fff; }
+  .caja b { display:block; font-family:'Bodoni Moda',Georgia,serif; font-size: 13pt; font-weight:600; }
+  .caja small { color: var(--gris); }
+  .caja.vieja { border-color: var(--verde); }
+  .flecha { font-size: 18pt; color: var(--oro); }
+  .pie { margin-top: 6mm; padding-top: 3mm; border-top: 1px solid var(--linea); color: var(--gris); font-size: 8.5pt; text-align:center; }
+</style>
+</head>
+<body>
+
+<section class="portada">
+  <img src="img/logo.png" alt="Import King">
+  <div>
+    <div class="eyebrow">Manual de uso</div>
+    <h1>Inventario por lotes<br>con PEPS</h1>
+  </div>
+  <p class="sub">Cada compra es un lote con sus perfumes. El sistema vende primero lo que entró primero, y te dice cuánto invertiste, cuánto vendiste, cuánto cobraste, cuánto te queda y cuánto estás ganando en cada lote.</p>
+  <ol class="indice">
+    <li><span>1</span>Cómo funciona</li>
+    <li><span>2</span>Registrar una compra (lote nuevo)</li>
+    <li><span>3</span>Ver cómo va cada lote</li>
+    <li><span>4</span>Vender</li>
+    <li><span>5</span>Entradas, salidas, ajustes, gastos y metas</li>
+    <li><span>6</span>Desde el celular</li>
+    <li><span>7</span>Preguntas frecuentes</li>
+  </ol>
+  <div class="ruta">
+    <div><b>Dónde está</b><br>import-king.org/sistema → Catálogo → Lotes</div>
+  </div>
+  <p class="sub" style="font-size:9pt">Noviembre 2026 · versión para revisión · las cifras de las pantallas son de ejemplo</p>
+</section>
+
+<!-- ───────────────────────── 1 ───────────────────────── -->
+<section class="parte">
+  <header>
+    <div class="eyebrow">Parte 1</div>
+    <h2>Cómo funciona</h2>
+    <p>Tres ideas y ya puedes usarlo.</p>
+  </header>
+
+  <div class="paso">
+    <div class="cab"><span class="num">A</span><h3>Un lote es una compra completa</h3></div>
+    <p>Cuando llega una importación o una compra a un proveedor, la registras como <b>un lote</b>: le pones nombre, fecha, proveedor, factura, y adentro los perfumes que llegaron, cuántos y a qué costo. Cada lote lleva un código: L-0001, L-0002…</p>
+  </div>
+
+  <div class="paso">
+    <div class="cab"><span class="num">B</span><h3>PEPS: lo que entró primero, sale primero</h3></div>
+    <p>Cuando vendes, el sistema descuenta solo del lote más antiguo que todavía tiene ese perfume. Si no alcanza, sigue con el siguiente. Así cada lote muestra su ganancia real, con su propio costo.</p>
+    <div class="peps">
+      <div class="caja vieja"><b>L-0001 · 5 oct</b>Beach Party: 12 frascos a S/ 55<br><small>sale primero</small></div>
+      <div class="flecha">→</div>
+      <div class="caja"><b>L-0002 · 10 nov</b>Beach Party: 20 frascos a S/ 58<br><small>sale después</small></div>
+    </div>
+    <p>Ejemplo: vendes <b>15 Beach Party</b>. Salen los <b>12</b> del L-0001 (costo S/ 55) y <b>3</b> del L-0002 (costo S/ 58). El L-0001 queda agotado y el L-0002 se queda con 17.</p>
+  </div>
+
+  <div class="paso">
+    <div class="cab"><span class="num">C</span><h3>Nada se borra</h3></div>
+    <p>El stock no se edita a mano. Todo cambio entra por un movimiento con fecha, responsable y motivo: venta, merma, ajuste o devolución. Si te equivocas, <b>anulas</b> el movimiento y queda tachado en el historial.</p>
+  </div>
+
+  <table class="t">
+    <tr><th>Palabra</th><th>Qué significa</th></tr>
+    <tr><td>Borrador</td><td>Un lote que aún no confirmas. Su stock todavía no está a la venta.</td></tr>
+    <tr><td>Capa</td><td>Cada ingreso de un perfume, con su propio costo y su fecha. Un perfume puede tener varias capas dentro de un lote si le agregaste stock después.</td></tr>
+    <tr><td>Merma</td><td>Unidades que se pierden: rotura, filtración, robo, extravío… No cuentan como venta.</td></tr>
+    <tr><td>Recuperado</td><td>El dinero que ya cobraste frente a lo que invertiste. No es lo mismo que la ganancia.</td></tr>
+    <tr><td>Meta</td><td>La ganancia que esperabas al comprar: precio esperado × cantidad − inversión. Se guarda al confirmar el lote y no se borra.</td></tr>
+  </table>
+</section>
+
+<!-- ───────────────────────── 2 ───────────────────────── -->
+<section class="parte">
+  <header>
+    <div class="eyebrow">Parte 2</div>
+    <h2>Registrar una compra</h2>
+    <p>Cuatro pasos: abrir Lotes, crear el lote, revisarlo y confirmarlo.</p>
+  </header>
+
+  <div class="paso">
+    <div class="cab"><span class="num">1</span><h3>Abre Catálogo → Lotes</h3></div>
+    <p>Arriba ves el tablero con seis cuadros: cada uno responde una pregunta (¿cuánto invertí?, ¿cuánto vendí y cobré?, ¿cuánta mercadería me queda?…). Para registrar la compra, pulsa <span class="btn p">Nuevo lote</span>.</p>
+    <img class="foto" src="img-pdf/01-tablero.jpg" alt="Tablero de lotes">
+  </div>
+
+  <div class="paso">
+    <div class="cab"><span class="num">2</span><h3>Llena el lote</h3></div>
+    <ul>
+      <li><b>Nombre</b> (por ejemplo «Importación diciembre»), <b>fecha de ingreso</b>, <b>proveedor</b> y <b>documento</b> (factura, DUA, invoice).</li>
+      <li>En <b>Perfumes del lote</b>, busca cada perfume y escribe la <b>cantidad</b>, el <b>costo unitario</b> y el <b>precio de venta esperado</b>. Con <span class="btn">+ Otro perfume</span> agregas más. Si el perfume no existe en el catálogo, escríbelo y elige «Crear… en el catálogo». Los decimales se pueden escribir con coma o con punto.</li>
+      <li>En <b>Gastos de la compra</b>, agrega el transporte, el courier o la aduana.</li>
+    </ul>
+    <p>Pulsa <span class="btn p">Guardar borrador</span>. Si falta algo, el sistema te dice qué es (por ejemplo «la cantidad de Odyssey Mega») y marca el campo en rojo.</p>
+    <img class="foto" src="img-pdf/03-nuevo-lote.jpg" alt="Formulario de nuevo lote">
+  </div>
+
+  <div class="paso">
+    <div class="cab"><span class="num">3</span><h3>Revisa el borrador</h3></div>
+    <p>El lote queda como <b>Borrador</b>: todavía no está a la venta. Arriba ves la inversión, las unidades, la venta esperada y la ganancia esperada. Mientras sea borrador no puedes registrar entradas ni salidas. Si algo está mal, usa <span class="btn">Editar</span> o <span class="btn">Quitar</span> en cada perfume, o <span class="btn">+ Perfume</span> para agregar uno.</p>
+    <img class="foto" src="img-pdf/04-borrador.jpg" alt="Lote en borrador">
+  </div>
+
+  <div class="paso">
+    <div class="cab"><span class="num">4</span><h3>Confirma el ingreso</h3></div>
+    <p>Pulsa <span class="btn p">Confirmar ingreso</span>. El sistema te avisa cuántas unidades entran y cuál será la meta de ganancia. Al confirmar:</p>
+    <ul>
+      <li>el stock ya se puede vender en el Punto de venta, la tienda web y el WhatsApp;</li>
+      <li>se guarda la <b>meta original</b> del lote;</li>
+      <li>la fecha y los costos quedan fijos. Desde ahora, las cantidades solo cambian con movimientos.</li>
+    </ul>
+    <div class="dos">
+      <img class="foto" src="img-pdf/05-confirmar.jpg" alt="Confirmar ingreso">
+      <img class="foto" src="img-pdf/06-activo.jpg" alt="Lote activo">
+    </div>
+    <div class="nota verde">Un lote recién comprado no aparece «en pérdida» por su flete: el gasto de la compra se descuenta de a poco, por cada frasco que sale.</div>
+  </div>
+</section>
+
+<!-- ───────────────────────── 3 ───────────────────────── -->
+<section class="parte">
+  <header>
+    <div class="eyebrow">Parte 3</div>
+    <h2>Ver cómo va cada lote</h2>
+    <p>Desde la lista entras al lote y ves todos sus perfumes.</p>
+  </header>
+
+  <div class="paso">
+    <div class="cab"><span class="num">5</span><h3>La lista de lotes</h3></div>
+    <p>Debajo del tablero están los lotes. Cada tarjeta muestra cuánto <b>ingresó</b>, cuánto se <b>vendió</b>, cuánto <b>queda</b> y la <b>ganancia</b>, con dos barras: cuánto vendiste y cuánto recuperaste. Puedes filtrar por estado (activos, agotados, borradores, cerrados), por fecha o buscar por perfume o proveedor. Más abajo, <b>Por perfume</b> ordena los más vendidos, los más rentables, los de baja rotación y los que llevan más tiempo en stock.</p>
+    <img class="foto" src="img-pdf/02-lista.jpg" alt="Lista de lotes y ranking por perfume">
+  </div>
+
+  <div class="paso">
+    <div class="cab"><span class="num">6</span><h3>El detalle del lote</h3></div>
+    <p>Toca una tarjeta para entrar. Arriba están las acciones y ocho cifras: inversión total, ventas, dinero cobrado, ganancia neta, stock disponible, valor del stock, merma y venta pendiente. Toca el ícono <b>ⓘ</b> para ver qué significa cada una.</p>
+    <img class="foto" src="img-pdf/07-detalle.jpg" alt="Detalle del lote">
+  </div>
+
+  <div class="paso">
+    <div class="cab"><span class="num">7</span><h3>¿Ya recuperé lo que invertí? ¿Estoy ganando lo que esperaba?</h3></div>
+    <ul>
+      <li><b>Izquierda:</b> el capital invertido, lo recuperado (solo lo cobrado: una venta a crédito cuenta cuando te pagan) y lo que falta recuperar.</li>
+      <li><b>Derecha:</b> la meta, lo que ya ganaste, lo que <b>falta para la meta</b>, la <b>ganancia potencial</b> de lo que queda y la <b>ganancia final proyectada</b> si vendes todo a tu precio esperado.</li>
+    </ul>
+    <img class="foto" src="img-pdf/08-objetivos.jpg" alt="Recuperación y objetivo de ganancia">
+  </div>
+
+  <div class="paso">
+    <div class="cab"><span class="num">8</span><h3>Los perfumes del lote</h3></div>
+    <p>En la pestaña <b>Perfumes</b> ves cada ítem: cuánto ingresó, cuánto se vendió (unidades y soles), merma, cuánto queda (unidades y valor), costo, precio esperado y ganancia. En el celular cada perfume es una tarjeta: arriba lo que queda y lo vendido; debajo, ingreso, venta y merma. Usa los filtros (con stock, agotados, con merma) y <b>Ordenar por</b>. Desde cada fila: <span class="btn">+ Entrada</span> <span class="btn">Salida</span> <span class="btn">Ajuste</span> <span class="btn">Ver</span>.</p>
+    <img class="foto" src="img-pdf/09-perfumes.jpg" alt="Perfumes del lote">
+  </div>
+
+  <div class="paso">
+    <div class="cab"><span class="num">9</span><h3>La ficha y el kardex de un perfume</h3></div>
+    <p><span class="btn">Ver</span> abre la ficha del perfume: arriba las cuatro cantidades en grande; debajo, ordenado en <b>Dinero</b> y <b>Ganancia</b>, el costo, lo vendido, lo que queda, la merma y lo que falta ganar; al final, sus ingresos (capas PEPS: de qué ingreso viene cada frasco y a qué costo). <span class="btn">Kardex</span> muestra cada entrada y salida con su costo y el saldo, y se descarga en Excel para tu contador.</p>
+    <div class="dos">
+      <img class="foto" src="img-pdf/10-ficha.jpg" alt="Ficha del perfume">
+      <img class="foto" src="img-pdf/18-kardex.jpg" alt="Kardex PEPS">
+    </div>
+  </div>
+
+  <div class="paso">
+    <div class="cab"><span class="num">10</span><h3>El historial</h3></div>
+    <p>La pestaña <b>Historial</b> lista, en orden, todo lo que pasó en el lote: ingresos, ventas (con el número de comprobante), anulaciones, mermas, ajustes, gastos y metas, con su fecha, cantidad, importe, responsable y motivo.</p>
+    <img class="foto" src="img-pdf/16-historial.jpg" alt="Historial del lote">
+    <div class="nota">Botones <span class="btn">Excel</span> y <span class="btn">PDF</span> del lote: el Excel trae el resumen, los perfumes, las capas y el historial; el PDF imprime la pantalla.</div>
+  </div>
+</section>
+
+<!-- ───────────────────────── 4 ───────────────────────── -->
+<section class="parte">
+  <header>
+    <div class="eyebrow">Parte 4</div>
+    <h2>Vender</h2>
+    <p>Se vende como siempre. El sistema hace el PEPS solo.</p>
+  </header>
+
+  <div class="paso">
+    <div class="cab"><span class="num">11</span><h3>Vende en el Punto de venta, la tienda web o el WhatsApp</h3></div>
+    <p>No hay que elegir el lote: al cobrar, el sistema toma el más antiguo. La boleta, la caja y el crédito funcionan igual que hoy. Si anulas una venta o emites una nota de crédito, los frascos vuelven a <b>su</b> lote, con su costo.</p>
+  </div>
+
+  <div class="paso">
+    <div class="cab"><span class="num">12</span><h3>Antes de vender: Simular venta</h3></div>
+    <p>En la pantalla de Lotes, <span class="btn">Simular venta</span> te muestra, sin vender nada, de qué lote saldrá cada frasco, el costo, la ganancia y el margen. Puedes probar un precio o un descuento. Para cobrar, pulsa <span class="btn p">Ir al Punto de venta</span>.</p>
+    <img class="foto" src="img-pdf/11-simular.jpg" alt="Simular venta">
+  </div>
+</section>
+
+<!-- ───────────────────────── 5 ───────────────────────── -->
+<section class="parte">
+  <header>
+    <div class="eyebrow">Parte 5</div>
+    <h2>Entradas, salidas, ajustes, gastos y metas</h2>
+    <p>Cada formulario muestra a la derecha una <b>vista previa</b> con el resultado antes de guardar, y te pide confirmar.</p>
+  </header>
+
+  <div class="paso">
+    <div class="cab"><span class="num">13</span><h3>Registrar una entrada</h3></div>
+    <p>Para sumar unidades a un lote ya confirmado, pulsa <span class="btn">+ Entrada</span>: elige el perfume, la cantidad, el costo por unidad y el precio de venta. Entra como un <b>ingreso aparte</b> con su propio costo: las unidades que ya tenías conservan el suyo y se venden primero. La vista previa te dice el nuevo stock, la nueva inversión y la ganancia potencial.</p>
+    <p><b>¿Te subieron el precio?</b> Escribe el costo nuevo y el precio de venta nuevo. Si el precio es distinto del que cobras hoy, aparece la casilla <b>«Cobrar desde hoy…»</b>: márcala y el Punto de venta y la tienda web cobran el precio nuevo desde ese momento, para todas las unidades del perfume.</p>
+    <img class="foto" src="img-pdf/12-agregar-stock.jpg" alt="Registrar entrada">
+    <div class="nota ambar">Si la fecha está a más de una semana de la del lote, el sistema te sugiere crear un <b>lote nuevo</b>: cada compra aparte debe mostrar su propia ganancia.</div>
+  </div>
+
+  <div class="paso">
+    <div class="cab"><span class="num">14</span><h3>Registrar una salida</h3></div>
+    <p>Para sacar unidades sin venderlas, pulsa <span class="btn">Salida</span> y elige el tipo:</p>
+    <ul>
+      <li><b>Merma o pérdida:</b> frascos rotos, con filtración, robados, extraviados o faltantes. Puedes adjuntar una foto.</li>
+      <li><b>Muestra o regalo:</b> frascos que salen sin cobro. Su costo cuenta como merma.</li>
+      <li><b>Devolución al proveedor:</b> frascos que regresan. No es una pérdida: reduce la inversión del lote.</li>
+    </ul>
+    <p>La vista previa muestra el costo, la venta que se pierde y el stock que queda. Si no sabes de qué ingreso era el frasco, se toma el más antiguo.</p>
+    <img class="foto" src="img-pdf/13-merma.jpg" alt="Registrar salida">
+  </div>
+
+  <div class="paso">
+    <div class="cab"><span class="num">15</span><h3>Corregir el conteo</h3></div>
+    <p>Con <span class="btn">Ajuste</span>: cuenta los frascos y escribe lo que encontraste. El sistema calcula la diferencia (sobrante o faltante), te pide explicar el motivo y lo deja en el historial. El stock nunca se edita a mano.</p>
+    <img class="foto" src="img-pdf/14-ajuste.jpg" alt="Corregir conteo">
+  </div>
+
+  <div class="paso">
+    <div class="cab"><span class="num">16</span><h3>Gastos</h3></div>
+    <p>Transporte, courier, comisiones o aduana. Deja marcado <b>«Es parte de la compra»</b> si el gasto fue para traer la mercadería: suma a la inversión. Desmárcalo si es un gasto de venta (publicidad, comisión): no suma a la inversión, pero resta de la ganancia.</p>
+    <img class="foto" src="img-pdf/15-gasto.jpg" alt="Gasto del lote">
+  </div>
+
+  <div class="paso">
+    <div class="cab"><span class="num">17</span><h3>Nueva meta</h3></div>
+    <p>Si cambias tus precios o tu plan, guarda una nueva proyección. <b>La meta original no se borra</b>: siempre puedes comparar lo que esperabas al comprar con lo que esperas hoy.</p>
+    <img class="foto" src="img-pdf/17-meta.jpg" alt="Nueva meta">
+  </div>
+
+  <div class="paso">
+    <div class="cab"><span class="num">18</span><h3>Cerrar el lote</h3></div>
+    <p>Cuando ya no queda nada, pulsa <span class="btn">Cerrar</span>. Si aún quedan unidades, el sistema te avisa: véndelas o regístralas como merma. Un lote cerrado no admite movimientos, pero su historial se conserva y lo puedes <b>reabrir</b>.</p>
+    <img class="foto" src="img-pdf/19-cerrar.jpg" alt="Cerrar lote">
+    <div class="nota">¿Te equivocaste en una merma, un ajuste o un gasto? En las pestañas <b>Salidas y ajustes</b> o <b>Gastos</b>, pulsa <span class="btn">Anular</span> y escribe el motivo. Las unidades vuelven y el registro queda tachado en el historial.</div>
+  </div>
+</section>
+
+<!-- ───────────────────────── 6 ───────────────────────── -->
+<section class="parte">
+  <header>
+    <div class="eyebrow">Parte 6</div>
+    <h2>Desde el celular</h2>
+    <p>Todo lo anterior funciona igual en el teléfono: Más → Lotes.</p>
+  </header>
+  <div class="fotos">
+    <figure><img class="cel" src="img-pdf/20-cel-tablero.jpg" alt=""><figcaption>Tablero</figcaption></figure>
+    <figure><img class="cel" src="img-pdf/21-cel-lotes.jpg" alt=""><figcaption>Lista de lotes</figcaption></figure>
+    <figure><img class="cel" src="img-pdf/22-cel-detalle.jpg" alt=""><figcaption>Detalle del lote</figcaption></figure>
+    <figure><img class="cel" src="img-pdf/26-cel-ficha.jpg" alt=""><figcaption>Detalle del perfume</figcaption></figure>
+  </div>
+  <div class="fotos" style="margin-top:6mm">
+    <figure><img class="cel" src="img-pdf/22c-cel-perfumes.jpg" alt=""><figcaption>Perfumes del lote</figcaption></figure>
+    <figure><img class="cel" src="img-pdf/23-cel-merma.jpg" alt=""><figcaption>Registrar merma</figcaption></figure>
+    <figure><img class="cel" src="img-pdf/24-cel-nuevo-lote.jpg" alt=""><figcaption>Nuevo lote: cada campo con su nombre</figcaption></figure>
+    <figure><img class="cel" src="img-pdf/25-cel-falta.jpg" alt=""><figcaption>Si falta un dato, te dice cuál</figcaption></figure>
+  </div>
+</section>
+
+<!-- ───────────────────────── 7 ───────────────────────── -->
+<section class="parte">
+  <header>
+    <div class="eyebrow">Parte 7</div>
+    <h2>Preguntas frecuentes</h2>
+  </header>
+  <table class="t">
+    <tr><td>¿Tengo que elegir el lote al vender?</td><td>No. El sistema toma siempre el más antiguo que tenga ese perfume.</td></tr>
+    <tr><td>¿Y si me suben el precio de un perfume que todavía tengo?</td><td>Registra una <b>Entrada</b> con el costo nuevo y el precio de venta nuevo. Las unidades que te quedan conservan su costo y se venden primero; las nuevas entran con el suyo. Marca «Cobrar desde hoy…» para que el Punto de venta y la tienda cobren el precio nuevo.</td></tr>
+    <tr><td>¿Puedo cambiar el costo de un perfume?</td><td>En el borrador, sí. En un lote confirmado, no: el costo es historia. Si compraste más a otro precio, registra una «Entrada»: entra como un ingreso aparte con su propio costo.</td></tr>
+    <tr><td>¿Recuperado y ganancia son lo mismo?</td><td>No. Recuperado es el dinero cobrado frente a lo invertido. La ganancia es lo vendido menos lo que costó lo vendido, las mermas y los gastos. Puedes haber recuperado el 90 % y aún no ganar, o ganar sin haber cobrado todo.</td></tr>
+    <tr><td>¿Una venta a crédito cuenta como recuperada?</td><td>Cuenta como venta, pero como recuperada solo cuando registras el pago.</td></tr>
+    <tr><td>¿Qué pasa si anulo una venta?</td><td>Los frascos vuelven a su lote y la venta deja de sumar. La venta anulada sigue en el historial.</td></tr>
+    <tr><td>¿Qué significa «Descuadre»?</td><td>Que el stock guardado no coincide con ingresos − ventas − mermas − ajustes. Pasa si alguien movió stock por otra pantalla. Revisa el historial y corrígelo con un ajuste.</td></tr>
+    <tr><td>¿Cómo se reparte el flete?</td><td>El gasto de la compra se descuenta de la ganancia por cada frasco que sale. Cuando vendes todo, se descontó completo, una sola vez.</td></tr>
+    <tr><td>¿Quién puede usar Lotes?</td><td>Por ahora solo el administrador. Puedes dar permiso de «ver» o de «gestionar» a otro rol en Equipo y accesos.</td></tr>
+    <tr><td>¿Qué pasa con el stock que tengo hoy?</td><td>Antes de empezar se hace un conteo físico: con esas cantidades y costos se crea el lote «Inventario inicial». Desde ahí todo funciona por lotes.</td></tr>
+  </table>
+  <div class="pie">Import King · Inventario por lotes con PEPS · noviembre 2026 · pantallas con datos de ejemplo</div>
+</section>
+
+</body>
+</html>

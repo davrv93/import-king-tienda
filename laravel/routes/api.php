@@ -592,6 +592,9 @@ Route::middleware(['tenant'])->group(function () {
     Route::get('/public/tienda', 'Api\TiendaController@inicio');
     Route::get('/public/tienda/productos', 'Api\TiendaController@productos');
     Route::get('/public/tienda/productos/{id}', 'Api\TiendaController@producto')->where('id', '[0-9]+');
+    // Envío por Shalom: sedes cerca de la ciudad o de la ubicación del cliente, y su mapa.
+    Route::get('/public/tienda/agencias', 'Api\TiendaController@agencias');
+    Route::get('/public/tienda/agencias/mapa', 'Api\TiendaController@agenciasMapa');
     // Sin throttle:N,1 aquí: compartiría contador con el throttle global del
     // grupo api y las fotos de la tienda lo agotarían. El freno va en el
     // controlador con clave propia.
@@ -964,9 +967,34 @@ Route::middleware(['oauth', 'tenant', 'branch'])->group(function () {
     Route::get('/products/{productId}/lots/{id}/receipt',      'Api\ProductLotController@receipt');
     Route::delete('/products/{productId}/lots/{id}/receipt',   'Api\ProductLotController@deleteReceipt');
 
+    // ── Lotes de ingreso con PEPS (docs/PLAN_TRABAJO_LOTES_PEPS.md) ─────────
+    // Permisos dentro del controlador: lotes:ver / lotes:gestionar (admin: todo).
+    Route::get('/lotes-ingreso',                              'Api\LoteIngresoController@index');
+    Route::post('/lotes-ingreso',                             'Api\LoteIngresoController@store');
+    Route::post('/lotes-ingreso/simular',                     'Api\LoteIngresoController@simular');
+    Route::get('/lotes-ingreso/kardex/{productId}',           'Api\LoteIngresoController@kardex');
+    Route::get('/lotes-ingreso/{id}',                         'Api\LoteIngresoController@show');
+    Route::put('/lotes-ingreso/{id}',                         'Api\LoteIngresoController@update');
+    Route::delete('/lotes-ingreso/{id}',                      'Api\LoteIngresoController@destroy');
+    Route::get('/lotes-ingreso/{id}/movimientos',             'Api\LoteIngresoController@movimientos');
+    Route::post('/lotes-ingreso/{id}/confirmar',              'Api\LoteIngresoController@confirmar');
+    Route::post('/lotes-ingreso/{id}/cerrar',                 'Api\LoteIngresoController@cerrar');
+    Route::post('/lotes-ingreso/{id}/reabrir',                'Api\LoteIngresoController@reabrir');
+    Route::post('/lotes-ingreso/{id}/stock',                  'Api\LoteIngresoController@agregarStock');
+    Route::put('/lotes-ingreso/{id}/capas/{capaId}',          'Api\LoteIngresoController@editarCapa');
+    Route::delete('/lotes-ingreso/{id}/capas/{capaId}',       'Api\LoteIngresoController@quitarCapa');
+    Route::post('/lotes-ingreso/{id}/ajustes',                'Api\LoteIngresoController@ajustar');
+    Route::get('/lotes-ingreso/{id}/ajustes/{ajusteId}/evidencia', 'Api\LoteIngresoController@evidencia');
+    Route::post('/lotes-ingreso/{id}/ajustes/{ajusteId}/anular',   'Api\LoteIngresoController@anularAjuste');
+    Route::post('/lotes-ingreso/{id}/gastos',                 'Api\LoteIngresoController@agregarGasto');
+    Route::post('/lotes-ingreso/{id}/gastos/{gastoId}/anular', 'Api\LoteIngresoController@anularGasto');
+    Route::post('/lotes-ingreso/{id}/metas',                  'Api\LoteIngresoController@nuevaMeta');
+
 
     // ── Inventario / Logística / Almacén producción ─────────────────────────
     Route::get('/inventory/advanced',                 'Api\InventoryAdvancedController@dashboard');
+    Route::get('/inventory/kardex-regularizacion',    'Api\InventoryAdvancedController@regularizacion')->middleware('role:admin');
+    Route::delete('/inventory/kardex-regularizacion', 'Api\InventoryAdvancedController@borrarRegularizacion')->middleware('role:admin');
     Route::post('/inventory/warehouses',              'Api\InventoryAdvancedController@storeWarehouse');
     Route::put('/inventory/warehouses/{id}',         'Api\InventoryAdvancedController@updateWarehouse');
     Route::get('/inventory/locations',                 'Api\ProductController@locations');
@@ -1822,6 +1850,30 @@ Route::middleware(['oauth', 'tenant'])->group(function () {
         Route::get('/bot',                                   'Api\WhatsAppVentasController@bot');
         Route::put('/bot',                                   'Api\WhatsAppVentasController@botGuardar');
         Route::post('/bot/simular',                          'Api\WhatsAppVentasController@botSimular');
+        Route::prefix('/bot/conocimiento')->group(function () {
+            Route::post('/huecos/{id}/responder', 'Api\\WhatsAppConocimientoController@responderHueco');
+            Route::get('', 'Api\\WhatsAppConocimientoController@lista');
+            Route::post('/preguntas', 'Api\\WhatsAppConocimientoController@pregunta');
+            Route::put('/preguntas/{id}', 'Api\\WhatsAppConocimientoController@pregunta');
+            Route::delete('/preguntas/{id}', 'Api\\WhatsAppConocimientoController@borrarPregunta');
+            Route::post('/importar', 'Api\\WhatsAppConocimientoController@importar');
+            Route::post('/aprobar', 'Api\\WhatsAppConocimientoController@aprobar');
+            Route::post('/adjunto', 'Api\\WhatsAppConocimientoController@adjunto');
+            Route::post('/documentos', 'Api\\WhatsAppConocimientoController@subir');
+            Route::get('/documentos/{id}', 'Api\\WhatsAppConocimientoController@documento');
+            Route::put('/documentos/{id}', 'Api\\WhatsAppConocimientoController@editarDocumento');
+            Route::delete('/documentos/{id}', 'Api\\WhatsAppConocimientoController@borrarDocumento');
+            Route::post('/documentos/{id}/reprocesar', 'Api\\WhatsAppConocimientoController@reprocesar');
+            Route::post('/documentos/{id}/sugerir', 'Api\\WhatsAppConocimientoController@sugerir');
+            Route::post('/flujos', 'Api\\WhatsAppConocimientoController@flujo');
+            Route::get('/flujos/{clave}', 'Api\\WhatsAppConocimientoController@verFlujo');
+            Route::put('/flujos/{clave}', 'Api\\WhatsAppConocimientoController@flujo');
+            Route::post('/flujos/{clave}/publicar', 'Api\\WhatsAppConocimientoController@publicar');
+            Route::put('/flujos/{clave}/activo', 'Api\\WhatsAppConocimientoController@activarFlujo');
+            Route::delete('/flujos/{clave}', 'Api\\WhatsAppConocimientoController@borrarFlujo');
+            Route::post('/flujos/{clave}/probar', 'Api\\WhatsAppConocimientoController@probarFlujo');
+            Route::put('/menu', 'Api\\WhatsAppConocimientoController@menu');
+        });
         // Modo menú (Bot\MenuFijo, 27-10): el bot solo responde a los números del menú que diseña el dueño. «probar» no envía nada.
         Route::get('/bot/menu-fijo',                         'Api\WhatsAppMenuFijoController@ver');
         Route::put('/bot/menu-fijo',                         'Api\WhatsAppMenuFijoController@guardar');
@@ -1851,6 +1903,8 @@ Route::middleware(['oauth', 'tenant'])->group(function () {
     Route::post('/botica/wa-pedidos/{id}/despachar', 'Api\WaPedidoController@despachar')->middleware('puede:wa:despachar');
     Route::get('/botica/wa-pedidos/{id}/tracking',   'Api\WaPedidoController@tracking');
     Route::post('/botica/wa-pedidos/{id}/entregado', 'Api\WaPedidoController@entregado');
+    // Deshacer la entrega (se marcó por error): vuelve a «pagado». Método en el mismo commit.
+    Route::post('/botica/wa-pedidos/{id}/no-entregado', 'Api\WaPedidoController@noEntregado');
     Route::post('/botica/wa-pedidos/{id}/avisar-eta', 'Api\WaPedidoController@avisarEta');
     Route::get('/botica/repartidores',              'Api\WaPedidoController@repartidores');
     Route::post('/botica/repartidores',             'Api\WaPedidoController@repartidorGuardar')->middleware('puede:wa:repartidores');
@@ -1869,6 +1923,11 @@ Route::middleware(['oauth', 'tenant'])->group(function () {
     Route::post('/botica/campanas/{id}/actual',      'Api\CampanaController@actual')->where('id', '[0-9]+')->middleware('puede:wa:validar');
     Route::delete('/botica/campanas/{id}',           'Api\CampanaController@destroy')->where('id', '[0-9]+')->middleware('puede:wa:validar');
     Route::post('/botica/wa-pedidos/{id}/campana',   'Api\CampanaController@deOrden')->where('id', '[0-9]+')->middleware('puede:wa:validar');
+    // Pedidos por cliente: las órdenes del mismo cliente unidas en un solo pedido
+    // (solo lectura; el reparto del stock lo calcula la pantalla).
+    Route::get('/botica/pedidos-por-cliente',        'Api\PedidosClienteController@index');
+    Route::post('/botica/pedidos-por-cliente/faltante', 'Api\PedidosClienteController@faltante')->middleware('puede:wa:validar');
+    Route::post('/botica/pedidos-por-cliente/stock',    'Api\PedidosClienteController@stock')->middleware('puede:wa:validar');
 
     // Agenda de servicios (citas con recordatorio por WhatsApp).
     Route::get('/botica/agenda',                    'Api\AgendaCitaController@index');

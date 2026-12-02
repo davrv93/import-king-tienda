@@ -213,11 +213,13 @@ class CampanaController extends Controller
     // ═════════════════════════ Asignación ═════════════════════════
 
     /**
-     * POST /botica/campanas/asignar {campana_id|null, desde?, hasta?, solo_sin_campana?, previa?}
+     * POST /botica/campanas/asignar {campana_id|null, por_marca?, desde?, hasta?, solo_sin_campana?, previa?}
      * Pasa a una campaña (o quita la campaña, con null) las órdenes creadas en
      * el rango y/o las que no tienen campaña. Con `previa: true` solo cuenta.
-     * Hace falta al menos un criterio: sin rango y sin «solo sin campaña» no
-     * se toca nada, para que un clic no mueva todas las órdenes de la empresa.
+     * Con `por_marca` solo cuentan las órdenes con algún perfume de la marca de
+     * la campaña, y el rango pasa a ser opcional: en unas mismas fechas se venden
+     * varias marcas. Hace falta al menos un criterio, para que un clic no mueva
+     * todas las órdenes de la empresa.
      */
     public function asignar(Request $request)
     {
@@ -226,7 +228,8 @@ class CampanaController extends Controller
         [$desde, $hasta, $fallo] = $this->rango($request);
         if ($fallo) return response()->json(['message' => $fallo], 422);
         $soloSin = $request->boolean('solo_sin_campana');
-        if (! $desde && ! $hasta && ! $soloSin) {
+        $porMarca = $request->boolean('por_marca');
+        if (! $desde && ! $hasta && ! $soloSin && ! $porMarca) {
             return response()->json(['message' => 'Elige un rango de fechas o marca «solo las órdenes sin campaña».'], 422);
         }
 
@@ -236,6 +239,10 @@ class CampanaController extends Controller
             $campana = $this->campana($tid, $campanaId);
             if (! $campana) return response()->json(['message' => 'Campaña no encontrada.'], 404);
         }
+        $marca = $porMarca ? trim((string) ($campana->marca ?? '')) : '';
+        if ($porMarca && $marca === '') {
+            return response()->json(['message' => 'Esta campaña no tiene marca. Ponle una o elige un rango de fechas.'], 422);
+        }
 
         $q = DB::table('wa_pedidos')->where('company_id', $tid);
         if ($desde) $q->where('created_at', '>=', $desde . ' 00:00:00');
@@ -243,12 +250,19 @@ class CampanaController extends Controller
         if ($soloSin) $q->whereNull('campana_id');
         if ($campana) $q->where(fn ($w) => $w->whereNull('campana_id')->orWhere('campana_id', '<>', $campana->id));
 
+        $mixtas = 0;
+        if ($marca !== '') {
+            [$ids, $mixtas] = $this->ordenesDeMarca(clone $q, $tid, $marca);
+            $q->whereIn('id', $ids);
+        }
+
         if ($request->boolean('previa')) {
             $filas = (clone $q)->get(['id', 'estado', 'total', 'campana_id']);
             return response()->json([
                 'n' => $filas->count(),
                 'total' => round((float) $filas->sum(fn ($p) => (float) ($p->total ?? 0)), 2),
                 'ya_en_otra' => $filas->filter(fn ($p) => $p->campana_id !== null)->count(),
+                'mixtas' => $mixtas,
                 'campana' => $campana ? $this->fila($campana) : null,
             ]);
         }
@@ -274,6 +288,34 @@ class CampanaController extends Controller
         }
         DB::table('wa_pedidos')->where('id', $p->id)->update(['campana_id' => $campana ? (int) $campana->id : null, 'updated_at' => now()]);
         return response()->json(['ok' => true, 'campana' => $campana ? ['id' => (int) $campana->id, 'nombre' => $campana->nombre, 'color' => Campanas::color($campana->color)] : null]);
+    }
+
+    /**
+     * Ids de las órdenes con algún perfume de la marca, y cuántas llevan además
+     * otras marcas. En perfumería la marca es la categoría del producto.
+     *
+     * @return array{0:int[],1:int}
+     */
+    private function ordenesDeMarca($q, int $tid, string $marca): array
+    {
+        $deLaMarca = DB::table('products as p')
+            ->join('categories as c', 'c.id', '=', 'p.category_id')
+            ->where('p.company_id', $tid)
+            ->whereRaw('LOWER(c.name) = ?', [mb_strtolower($marca)])
+            ->pluck('p.id')->map(fn ($id) => (int) $id)->flip();
+
+        $ids = [];
+        $mixtas = 0;
+        foreach ($q->get(['id', 'items']) as $orden) {
+            $lineas = is_string($orden->items) ? json_decode($orden->items, true) : $orden->items;
+            $productos = array_map(fn ($l) => (int) ($l['product_id'] ?? 0), is_array($lineas) ? $lineas : []);
+            $propios = array_filter($productos, fn ($id) => $deLaMarca->has($id));
+            if (! $propios) continue;
+            $ids[] = (int) $orden->id;
+            if (count($propios) < count($productos)) $mixtas++;
+        }
+
+        return [$ids, $mixtas];
     }
 
     // ═════════════════════════ Internos ═════════════════════════

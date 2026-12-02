@@ -85,7 +85,9 @@
 
 /* Ajustes */
 .wv-ajustes { max-width: 720px; }
-.wv-ajuste { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: start; cursor: pointer; }
+/* El checkbox invisible se posiciona dentro de su interruptor. Sin este anclaje
+   aumenta el scroll del documento al abrir secciones largas, fuera de view-body. */
+.wv-ajuste { position: relative; display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: start; cursor: pointer; }
 .wv-ajuste input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .wv-ajuste.off { opacity: .55; cursor: not-allowed; }
 .wv-ajuste > span:last-child { display: grid; gap: 2px; font-size: 13px; }
@@ -304,6 +306,16 @@
 .gu-prueba-chat .gu-img, .gu-prueba-chat .gu-video { max-width: 240px; max-height: 200px; }
 .bk-burbuja .gu-img, .bk-burbuja .gu-video { max-width: 240px; max-height: 200px; }
 
+/* En escritorio, cabecera y entrada quedan visibles aunque se abra un panel largo. */
+@media (min-width: 1101px) {
+  .bk-sim {
+    height: min(760px, calc(100vh - var(--topbar-h) - 48px));
+    height: min(760px, calc(100dvh - var(--topbar-h) - 48px));
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+  }
+  .bk-sim > .bk-chat { height: auto; min-height: 0; }
+}
+
 @media (max-width: 1100px) {
   .bk-cuerpo { grid-template-columns: minmax(0, 1fr); }
   .bk-sim { position: static; }
@@ -322,4 +334,72 @@
   .gu-pie-botones .btn { flex: 1; }
   .gu-ico { width: 44px; height: 44px; }
   .gu-ver-btn { min-height: 44px; flex: 1 1 auto; }
+}
+
+/* ── Conocimiento del bot (BotConocimiento) · prefijo kc- ─────────────────── */
+.kc-config { display: grid; gap: 10px; padding: 12px 14px; border: 1.5px solid var(--line); border-radius: var(--radius-sm); background: var(--panel-2); }
+.kc-uso { margin: 0; font-size: 12px; }
+.kc-error { margin: 0; padding: 8px 12px; border-radius: var(--radius-sm); background: var(--danger-bg); border: 1px solid var(--danger-border); font-size: 12.5px; color: var(--text-2); display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+
+/* Sub-pestañas: distintas de las pestañas de arriba, con contador de pendientes. */
+.kc-subtabs { display: flex; flex-wrap: wrap; gap: 4px; padding: 3px; border: 1.5px solid var(--line); border-radius: var(--radius-sm); background: var(--panel-2); }
+.kc-subtab {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 12px; border: 0; border-radius: var(--radius-xs);
+  background: transparent; color: var(--text-2); font: 600 12.5px/1 var(--font); cursor: pointer; white-space: nowrap;
+}
+.kc-subtab:hover { background: var(--panel); }
+.kc-subtab.on { background: var(--panel); color: var(--primary); box-shadow: var(--shadow-sm); }
+.kc-subtab:focus-visible { outline: none; box-shadow: var(--focus); }
+.kc-subtab.alerta { color: var(--warning); }
+.kc-subtab-n { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--panel-3); color: var(--muted); font-size: 11px; font-weight: 700; display: inline-grid; place-items: center; font-variant-numeric: tabular-nums; }
+.kc-subtab.on .kc-subtab-n { background: var(--primary-bg); color: var(--primary); }
+.kc-subtab.alerta .kc-subtab-n { background: var(--warning-bg); color: var(--warning); }
+
+.kc-barra { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.kc-barra .btn { min-height: 40px; }
+.kc-borradores { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border: 1px solid var(--warning-border); background: var(--warning-bg); border-radius: var(--radius-sm); font-size: 12.5px; color: var(--text-2); }
+
+/* Importar CSV: mismo patrón que un botón, con el input oculto dentro. */
+.kc-file {
+  position: relative; display: inline-grid; place-items: center; min-height: 40px; padding: 0 14px; border: 1.5px solid var(--line);
+  border-radius: var(--radius-sm); background: var(--panel); color: var(--text-2); font: 600 13px/1 var(--font); cursor: pointer;
+}
+.kc-file:hover { border-color: var(--primary-border); background: var(--primary-bg); }
+.kc-file.off { opacity: .55; cursor: not-allowed; }
+.kc-file input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.kc-file:focus-within { box-shadow: var(--focus); }
+
+/* Zona para soltar un documento. */
+.kc-subir {
+  position: relative; display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: center; padding: 16px;
+  border: 1.5px dashed var(--line-strong); border-radius: var(--radius); background: var(--panel-2); cursor: pointer;
+}
+.kc-subir:hover { border-color: var(--primary-border); background: var(--primary-bg); }
+.kc-subir.off { opacity: .55; cursor: not-allowed; }
+.kc-subir-ico { font-size: 22px; line-height: 1; }
+.kc-subir-txt { display: grid; gap: 2px; font-size: 13px; min-width: 0; }
+.kc-subir-txt small { font-size: 12px; }
+.kc-subir input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.kc-subir:focus-within { box-shadow: var(--focus); }
+
+.kc-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.kc-item { display: grid; gap: 6px; padding: 11px 13px; border: 1.5px solid var(--line); border-radius: var(--radius-sm); background: var(--panel); min-width: 0; }
+.kc-item-cab { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.kc-item-titulo { flex: 1; min-width: 0; font-size: 13.5px; overflow-wrap: anywhere; }
+.kc-item-meta { margin: 0; font-size: 12px; }
+.kc-item-texto { margin: 0; font-size: 12.5px; color: var(--text-2); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.kc-item-vars { overflow-wrap: anywhere; }
+.kc-item-acciones { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.kc-item-acciones .btn { min-height: 40px; }
+.kc-spacer { flex: 1 1 auto; }
+.kc-vacio { display: grid; gap: 4px; padding: 20px 16px; text-align: center; border: 1.5px dashed var(--line); border-radius: var(--radius); background: var(--panel); }
+.kc-vacio b { font-size: 13.5px; }
+.kc-vacio p { margin: 0; font-size: 12.5px; }
+.kc-previa { white-space: pre-wrap; margin: 0; overflow-wrap: anywhere; }
+
+@media (max-width: 760px) {
+  .kc-subtab { min-height: 44px; }
+  .kc-item-acciones .btn { flex: 1 1 auto; }
+  .kc-subir { grid-template-columns: minmax(0, 1fr); }
+  .kc-subir-ico { display: none; }
 }

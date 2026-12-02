@@ -245,9 +245,10 @@ class ReportController extends Controller
         $n = count($history);
         $conVenta = count(array_filter($history, fn ($h) => $h['total'] > 0));
         $sumTotal = array_sum(array_column($history, 'total'));
-        if ($conVenta < 7 || $sumTotal <= 0) {
+        // 5 y no 7 (02-11): Import King arrancó el 25-10 y con 6 días ya quería ver la proyección.
+        if ($conVenta < 5 || $sumTotal <= 0) {
             return ['insuficiente' => true, 'dias' => $dias, 'horizonte' => $horizonte, 'history' => $history, 'forecast' => [],
-                'mensaje' => 'Se necesitan al menos 7 días con ventas en el período para proyectar.'];
+                'mensaje' => 'Se necesitan al menos 5 días con ventas en el período para proyectar.'];
         }
 
         // Índice por día de semana (1=lun … 7=dom), acotado.

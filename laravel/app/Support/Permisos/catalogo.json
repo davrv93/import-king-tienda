@@ -597,6 +597,31 @@
           "grupo": "lotes",
           "alcances": [],
           "estado": "vigente"
+        },
+        {
+          "id": "lotes:ver",
+          "icono": "📦",
+          "etiqueta": "Ver lotes de ingreso (inversión, ventas y ganancia)",
+          "superficies": [
+            "pantalla"
+          ],
+          "ubicacion": "Inventario → Lotes: tablero, detalle del lote, historial y kardex PEPS",
+          "grupo": "lotes",
+          "alcances": [],
+          "estado": "vigente"
+        },
+        {
+          "id": "lotes:gestionar",
+          "icono": "🧾",
+          "etiqueta": "Gestionar lotes de ingreso (crear, agregar stock, mermas, ajustes, gastos, cerrar)",
+          "superficies": [
+            "pantalla",
+            "modal"
+          ],
+          "ubicacion": "Inventario → Lotes: Nuevo lote, Agregar stock, Merma, Ajuste, Gasto, Nueva meta, Cerrar",
+          "grupo": "lotes",
+          "alcances": [],
+          "estado": "vigente"
         }
       ],
       "grupos": {

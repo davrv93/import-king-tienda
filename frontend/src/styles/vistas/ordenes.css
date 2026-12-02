@@ -19,6 +19,10 @@
   border: 1.5px solid var(--line); border-radius: var(--radius-sm); background: var(--panel); color: var(--muted);
 }
 .ord-busca:focus-within { border-color: var(--primary); box-shadow: var(--focus); }
+.ord-terminos { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex-basis: 100%; }
+.ord-termino { display: inline-flex; align-items: center; gap: 2px; padding-left: 12px; border: 1.5px solid var(--primary-border); border-radius: 999px; background: var(--primary-bg); color: var(--text); font-size: 12.5px; font-weight: 700; }
+.ord-termino button { width: 34px; height: 34px; border: 0; background: transparent; color: var(--muted); font-size: 17px; cursor: pointer; }
+.ord-terminos-limpiar { min-height: 34px; border: 0; background: transparent; color: var(--primary); font-size: 12.5px; font-weight: 700; cursor: pointer; }
 .ord-busca input { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; padding: 0; height: 100%; font-size: 13.5px; color: var(--text); box-shadow: none; }
 .ord-cuenta { font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .ord-mono { font-family: ui-monospace, Menlo, monospace; font-size: 12px; }
@@ -127,7 +131,9 @@
 
 /* Vista previa del ticket: el papel de 80 mm sobre el fondo del modal. */
 .ord-ticket-vista { display: block; width: 100%; min-height: 360px; max-height: 68vh; border: 1.5px solid var(--line); border-radius: var(--radius-sm); background: #fff; }
-.ord-ticket-pie { display: flex; gap: 8px; justify-content: flex-end; width: 100%; }
+.ord-ticket-pie { display: flex; gap: 8px; justify-content: flex-end; align-items: center; width: 100%; flex-wrap: wrap; }
+.ord-ticket-tam { display: inline-flex; align-items: center; gap: 6px; margin-right: auto; font-size: 12.5px; color: var(--text-2); }
+.ord-ticket-tam select { width: auto; }
 
 /* Anular desde la lista: ícono en rojo, sin relleno, para no competir con la acción principal. */
 .ord-ico.peligro { color: var(--danger); }
@@ -177,3 +183,43 @@
 .ord-trazas { margin-top: 12px; font-size: 12.5px; }
 .ord-trazas > summary { cursor: pointer; font-weight: 700; color: var(--primary); width: max-content; margin-bottom: 8px; }
 .ord-trazas > summary:focus-visible { outline: none; box-shadow: var(--focus); border-radius: var(--radius-xs); }
+
+/* Mismo cliente: órdenes sin despachar de un mismo celular. Cada grupo lleva un
+   color de la paleta de campañas (cmp-color-*: --cmp, --cmp-bg, --cmp-border). */
+.ord-junto > td:first-child { box-shadow: inset 4px 0 0 var(--cmp); }
+.ord-card.ord-junto { border-left: 4px solid var(--cmp); }
+.ord-junto-cab > td { background: var(--cmp-bg); border-top-color: var(--cmp); }
+.cmp-grupo-card.ord-junto-cab { border-top-color: var(--cmp); }
+.ord-junto-muestra { width: 10px; height: 10px; border-radius: 3px; flex: none; background: var(--cmp, var(--info)); }
+.ord-agrupar-cliente { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0 0 10px; font-size: 12px; }
+.ord-junto-pill {
+  margin-top: 4px; padding: 2px 8px; border: 1px solid var(--cmp-border); border-radius: 999px;
+  background: var(--cmp-bg); color: var(--cmp); font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap;
+}
+.ord-junto-pill:hover { border-color: var(--cmp); }
+
+/* ── Envíos Shalom (components/pedidos/EnviosShalom.jsx): rótulos y Excel de las
+   órdenes pagadas que salen por Shalom. ── */
+.shl-intro { margin: 0 0 10px; font-size: 12.5px; }
+.shl-alerta { margin: 0 0 10px; padding: 8px 12px; border: 1.5px solid var(--warning-border); background: var(--warning-bg); color: var(--text); border-radius: var(--radius-sm); font-size: 12.5px; }
+.shl-tabla { max-height: min(60vh, 520px); overflow: auto; border: 1.5px solid var(--line); border-radius: var(--radius-sm); }
+.shl-tabla .std-table { margin: 0; }
+.shl-tabla td { vertical-align: top; }
+.shl-check { width: 34px; }
+.shl-check input { width: auto; }
+.shl-fuera td { opacity: .45; }
+.shl-falta { color: var(--danger); font-weight: 600; }
+.shl-mapa { display: inline-block; margin-top: 3px; font-size: 12px; color: var(--primary); }
+.shl-vacio { border: 1.5px dashed var(--line); border-radius: var(--radius-sm); padding: 22px 18px; text-align: center; }
+.shl-vacio p { margin: 6px 0 0; font-size: 12.5px; }
+.shl-pie { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; width: 100%; }
+.shl-espacio { flex: 1; }
+.shl-accion { width: 1%; white-space: nowrap; text-align: right; }
+.shl-avisar { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--text-2); cursor: pointer; }
+.shl-avisar input { width: auto; }
+.shl-por-hoja { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--text-2); }
+.shl-por-hoja select { width: auto; }
+.shl-tabs { display: inline-flex; gap: 4px; padding: 3px; margin: 0 0 10px; background: var(--panel-2); border: 1.5px solid var(--line); border-radius: var(--radius-sm); }
+.shl-tabs button { border: 0; background: transparent; color: var(--text-2); font: 600 12.5px/1 var(--font); padding: 8px 14px; border-radius: var(--radius-xs); cursor: pointer; }
+.shl-tabs button.on { background: var(--panel); color: var(--text); box-shadow: var(--shadow-sm); }
+.shl-tabs button:disabled { opacity: .55; cursor: default; }

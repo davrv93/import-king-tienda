@@ -42,7 +42,7 @@ const FIJOS = [
   { k: 'saludo', titulo: 'Saludo', ayuda: 'Va arriba de las opciones. Sale con «hola», con «0» y la primera vez que alguien escribe.', filas: 3 },
   { k: 'pie_menu', titulo: 'Debajo de las opciones', ayuda: 'Una línea corta que invita a responder con el número.', filas: 1 },
   { k: 'pie', titulo: 'Al final de cada respuesta', ayuda: 'Siempre sale. Debe decir cómo volver al menú; aprovecha para recordar el voucher.', filas: 2 },
-  { k: 'no_entiendo', titulo: 'Cuando escriben otra cosa', ayuda: 'El bot no improvisa: dice esto y vuelve a mostrar el menú.', filas: 2 },
+  { k: 'no_entiendo', titulo: 'Cuando escriben otra cosa', ayuda: 'El bot no improvisa: dice esto y vuelve a mostrar el menú, solo cuando ya pasó el tiempo de abajo.', filas: 2 },
 ];
 
 const clonar = (o) => JSON.parse(JSON.stringify(o));
@@ -294,6 +294,11 @@ export default function BotMenuFijo({ aviso, dialog, Interruptor }) {
                   <small className="muted">{f.ayuda}</small>
                 </label>
               ))}
+              <label className="mf-campo">
+                <span>Ignorar lo que no sea una opción durante (horas)</span>
+                <input type="number" min="0" max="24" step="0.5" value={b.silencio_horas ?? 2} onChange={(e) => cambiar('silencio_horas', e.target.value)} />
+                <small className="muted">Tras mandar el menú, el bot calla hasta que el cliente elija. Con 0 repite el menú a cada mensaje.</small>
+              </label>
               <p className="muted mf-nota">También vuelven al menú: «0», «menú», «volver», «inicio» y los saludos.</p>
             </div>
           )}

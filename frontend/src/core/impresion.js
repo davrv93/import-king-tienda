@@ -11,7 +11,7 @@ import { isNotaVenta } from './docTypes.js';
 // Logo: base64 (backend viejo) o dataURL guardado de `logoUrl` (plan 2.4),
 // para que el ticket salga con logo también sin red.
 import { logoParaTicket } from './logoEmpresa.js';
-import { API_BASE, sysAlert, _showPharma, apiFetch, htmlEscape, getTicketCfg, ticketCSS, ticketPageSizeScript, formatComprobante, tipoComprobante, codigoTipoDoc, customerDocumentType, labelPago } from './shared.jsx';
+import { API_BASE, sysAlert, _showPharma, apiFetch, htmlEscape, getTicketCfg, ticketCSS, ticketPageSizeScript, esMediaA4, formatComprobante, tipoComprobante, codigoTipoDoc, customerDocumentType, labelPago } from './shared.jsx';
 
 /* ══════════════════════════════════════════════════
    TICKET PRINCIPAL DE VENTA — cumple SUNAT Perú
@@ -330,7 +330,7 @@ function buildTicketHTML(sale, userName, cfg) {
       ${logoParaTicket(cfg) ? `<div class="ticket-logo"><img src="${logoParaTicket(cfg)}" alt="Logo" style="max-width:120px;max-height:60px;object-fit:contain;margin-bottom:4px"></div>` : ''}
       ${cfg.nombreComercial ? `<div class="big">${htmlEscape(cfg.nombreComercial)}</div>` : ''}
       ${cfg.razonSocial ? `<div class="medium">${htmlEscape(cfg.razonSocial)}</div>` : ''}
-      ${cfg.ruc ? `<div class="small">RUC ${htmlEscape(cfg.ruc)}</div>` : ''}
+      ${cfg.ruc && !esNotaVenta ? `<div class="small">RUC ${htmlEscape(cfg.ruc)}</div>` : ''}
       ${cfg.direccion ? `<div class="small">${htmlEscape(cfg.direccion)}</div>` : ''}
       ${!cfg.ruc && !cfg.razonSocial ? '<div class="small">⚠ Empresa no configurada: revisa Configuración → Mi empresa y vuelve a imprimir</div>' : ''}
       ${cfg.telefono ? `<div class="small">Tel: ${htmlEscape(cfg.telefono)}</div>` : ''}
@@ -557,8 +557,8 @@ function buildOrdenTicketHTML(orden, cfg, extra = {}) {
       <tr><td>Cliente</td><td class="right bold">${htmlEscape(orden.nombre || 'Cliente')}</td></tr>
       ${orden.doc_cliente ? `<tr><td>${String(orden.doc_cliente).length === 11 ? 'RUC' : 'DNI'}</td><td class="right">${htmlEscape(orden.doc_cliente)}</td></tr>` : ''}
       ${orden.numero ? `<tr><td>Celular</td><td class="right">${htmlEscape(String(orden.numero).replace(/^51/, ''))}</td></tr>` : ''}
-      <tr><td>Entrega</td><td class="right">${orden.modalidad === 'delivery' ? 'Delivery' : 'Recojo en tienda'}</td></tr>
-      ${orden.modalidad === 'delivery' && orden.direccion_texto ? `<tr><td colspan="2" class="small">${htmlEscape(orden.direccion_texto)}</td></tr>` : ''}
+      <tr><td>Entrega</td><td class="right">${orden.modalidad === 'delivery' ? 'Delivery' : orden.modalidad === 'shalom' ? 'Envío por Shalom' : 'Recojo en tienda'}</td></tr>
+      ${['delivery', 'shalom'].includes(orden.modalidad) && orden.direccion_texto ? `<tr><td colspan="2" class="small">${htmlEscape(orden.direccion_texto)}</td></tr>` : ''}
       ${orden.pago_metodo ? `<tr><td>Pago</td><td class="right">${htmlEscape(pagos[orden.pago_metodo] || orden.pago_metodo)}</td></tr>` : ''}
     </table>
     <hr class="line">
@@ -748,7 +748,8 @@ function buildEstadoCuentaHTML(cli, docs, cfg) {
 
 function openPrintWindow(title, html, cfg, targetWindow = null) {
   const ticketConfig = cfg || getTicketCfg();
-  const w = targetWindow || window.open('', '_blank', 'width=460,height=800');
+  // Media hoja A4: ventana más ancha para ver la hoja con su línea de corte.
+  const w = targetWindow || window.open('', '_blank', esMediaA4(ticketConfig) ? 'width=860,height=900' : 'width=460,height=800');
   if (!w) {
     // Regla del design system: nada de window.alert. openPrintWindow no es un
     // componente y no puede llamar a useDialog(), así que usa el puente que

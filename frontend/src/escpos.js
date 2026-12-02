@@ -243,7 +243,8 @@ export function buildEscPosTicket(sale, cashier, cfg) {
   p(ESCPOS.BOLD_ON);
   t(truncate(cfg.razonSocial || "", cols));
   p(ESCPOS.BOLD_OFF);
-  t(`RUC ${cfg.ruc || "00000000000"}`);
+  // La nota de venta no es comprobante SUNAT: no lleva el RUC del emisor.
+  if (!esNota) t(`RUC ${cfg.ruc || "00000000000"}`);
   t(truncate(cfg.direccion || "", cols));
   if (cfg.telefono) t(`Tel: ${cfg.telefono}`);
   if (cfg.email) t(cfg.email);

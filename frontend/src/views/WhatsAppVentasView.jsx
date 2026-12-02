@@ -336,11 +336,17 @@ function Chat({ numero, onClose, aviso, navigate, canal }) {
 }
 
 // ── Ajustes ─────────────────────────────────────────────────────────────────
+const VARIABLES_PIE = ['nombre', 'comprobante', 'total', 'fecha', 'orden', 'horario', 'tienda'];
+const PIE_POR_DEFECTO = '{tienda}\nHola {nombre}, adjunto tu comprobante {comprobante} por {total} del {fecha}.';
 // (el Interruptor vive en BotKingTab: lo comparten las dos pestañas)
 function Ajustes({ estado, onCambio, aviso, dialog }) {
   const [validador, setValidador] = useState(estado.validador ? String(estado.validador).replace(/^51/, '') : '');
   const [dias, setDias] = useState(estado.perdido_dias || 7);
   const [piloto, setPiloto] = useState(asArray(estado.piloto).map((n) => String(n).replace(/^51/, '')).join(', '));
+  const [pie, setPie] = useState(estado.pie_comprobante || '');
+  // Vista previa con datos de ejemplo: lo mismo que arma ComprobanteWhatsApp::pie() en el servidor.
+  const ejemplo = { nombre: 'Henrry', comprobante: 'NV01-000208', total: 'S/ 600.00', fecha: new Date().toLocaleDateString('es-PE'), orden: 'OV01-000211', horario: estado.horario || '', tienda: 'IMPORT KING' };
+  const previa = (pie.trim() || PIE_POR_DEFECTO).replace(/\{(\w+)\}/g, (m, k) => (k in ejemplo ? ejemplo[k] : m)).replace(/ +([,.!?])/g, '$1');
   const guardar = async (cambios) => {
     try { onCambio(await apiFetch('/botica/whatsapp/ajustes', { method: 'PUT', body: cambios })); aviso('Guardado.', 'success'); }
     catch (e) {
@@ -371,6 +377,17 @@ function Ajustes({ estado, onCambio, aviso, dialog }) {
           <input value={piloto} onChange={(e) => setPiloto(e.target.value)} placeholder="925064242, 986149476" inputMode="numeric" />
         </Field>
         <Button onClick={() => guardar({ piloto })}>Guardar piloto</Button>
+      </div>
+      <div className="wv-ajuste-piloto">
+        <Field label="Mensaje que acompaña al PDF de la nota de venta"
+          hint={`Sale debajo del PDF, al confirmar el pago y al reenviarlo desde Ventas. Puedes usar: ${VARIABLES_PIE.map((v) => `{${v}}`).join(' ')}. {horario} es el de la tienda web («${estado.horario || 'sin horario'}»). Vacío = el mensaje de siempre.`}>
+          <textarea rows={5} maxLength={1000} value={pie} onChange={(e) => setPie(e.target.value)} placeholder={PIE_POR_DEFECTO} />
+        </Field>
+        <Button onClick={() => guardar({ pie_comprobante: pie })}>Guardar mensaje</Button>
+        <div className="wv-msj saliente" aria-label="Vista previa">
+          <small>📄 NV01-000208.pdf · vista previa</small>
+          <span className="wv-msj-texto">{previa}</span>
+        </div>
       </div>
       <div className="wv-ajuste-campos">
         <Field label="Celular del validador">

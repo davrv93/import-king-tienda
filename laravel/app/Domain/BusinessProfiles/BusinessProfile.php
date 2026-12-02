@@ -57,6 +57,15 @@ abstract class BusinessProfile
             : ['bloqueado', 'rechazado', 'agotado'];
     }
 
+    /**
+     * Orden en que una venta consume los lotes: 'fefo' (primero el que vence
+     * antes) o 'peps' (primero el que entró antes). Ver MotorPeps.
+     */
+    public function ordenSalidaLotes(): string
+    {
+        return 'fefo';
+    }
+
     // ── Fábricas ────────────────────────────────────────────────────────────
 
     private const MAP = [

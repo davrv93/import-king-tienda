@@ -7,6 +7,7 @@ use App\Support\Avisos\Cola;
 use App\Support\Botica\Bot\Config as BotConfig;
 use App\Support\Botica\Bot\Memoria;
 use App\Support\Botica\Bot\Motor;
+use App\Support\Botica\ComprobanteWhatsApp;
 use App\Support\Botica\PagoWhatsApp;
 use App\Support\Botica\PedidoCodigo;
 use App\Support\Botica\Prospectos;
@@ -61,6 +62,9 @@ class WhatsAppVentasController extends Controller
             // Piloto: con lista, lo automático solo sale a estos números (y al titular).
             'piloto'       => WhatsApp::piloto($tid),
             'disponible'   => Prospectos::disponible() && PagoWhatsApp::activo($tid),
+            // Texto bajo el PDF de la nota de venta; vacío = el de siempre.
+            'pie_comprobante' => ComprobanteWhatsApp::plantilla($tid),
+            'horario'         => ComprobanteWhatsApp::horario($tid),
         ]);
     }
 
@@ -106,6 +110,11 @@ class WhatsAppVentasController extends Controller
                 $nums[] = $n;
             }
             GlobalSetting::set(WhatsApp::settingKey($tid, 'piloto'), implode(',', array_unique($nums)));
+        }
+        if ($request->has('pie_comprobante')) {
+            $t = trim(str_replace("\r\n", "\n", (string) $request->input('pie_comprobante', '')));
+            if (mb_strlen($t) > 1000) return response()->json(['message' => 'El texto es muy largo (máximo 1000 caracteres).'], 422);
+            GlobalSetting::set(ComprobanteWhatsApp::claveTexto($tid), $t);
         }
         if ($request->has('perdido_dias')) {
             GlobalSetting::set("pago_wa.c{$tid}.perdido_dias", (string) max(1, min(90, (int) $request->input('perdido_dias'))));
@@ -432,7 +441,7 @@ class WhatsAppVentasController extends Controller
         if (mb_strlen($texto) > 1000) return response()->json(['message' => 'El mensaje es muy largo (máximo 1000 caracteres).'], 422);
         $sesion = $request->input('sesion');
         $sesion = is_array($sesion) ? $sesion : [];
-        if (strlen(json_encode($sesion)) > 20000) $sesion = [];
+        if (strlen(json_encode($sesion)) > 100000) $sesion = [];
 
         if (! class_exists(Motor::class)) {
             return response()->json([

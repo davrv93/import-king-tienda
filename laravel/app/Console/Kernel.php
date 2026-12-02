@@ -6,6 +6,7 @@ class Kernel extends ConsoleKernel
 {
     protected $commands = [
         \App\Console\Commands\SendPendingSunatDocuments::class,
+        \App\Console\Commands\KardexRegularizar::class,
         \App\Console\Commands\EuleSyncDuckdb::class,
         \App\Console\Commands\BackupRun::class,
     ];

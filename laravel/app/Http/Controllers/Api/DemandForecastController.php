@@ -24,8 +24,13 @@ use Illuminate\Support\Facades\Schema;
  *
  * 🛑 HONESTIDAD ESTADÍSTICA: un pronóstico malo hace comprar de más o de menos,
  * y eso cuesta plata. Por eso cada producto viaja con su nivel de confianza y
- * su banda (mínimo–máximo), y los que tienen menos de 3 meses con ventas NO se
+ * su banda (mínimo–máximo), y los que no tienen un mes cerrado con ventas NO se
  * pronostican: se marcan "sin historia suficiente" en vez de inventar un número.
+ *
+ * 02-11: Import King vende desde oct-2026 y pidió el pronóstico desde el primer
+ * mes. Con 1–2 meses la confianza es «muy baja» y la banda se abre a ±50 %. La
+ * historia empieza en el mes de la PRIMERA venta de la empresa: antes, los meses
+ * en que el negocio no existía entraban como ceros y hundían el promedio.
  * ══════════════════════════════════════════════════════════════════════════
  */
 class DemandForecastController extends Controller
@@ -39,7 +44,14 @@ class DemandForecastController extends Controller
     /** Meses de historia que se leen para proyectar. */
     private const MESES_HISTORIA = 24;
     /** Mínimo de meses CON ventas para que un pronóstico sea publicable. */
-    private const MIN_MESES_CONFIABLE = 3;
+    private const MIN_MESES_CONFIABLE = 1;
+    /**
+     * Negocio con menos de estos días de historia: se proyecta por ritmo diario
+     * desde la primera venta (un mes incompleto contado como mes entero subestima).
+     */
+    private const DIAS_MODO_RITMO = 90;
+    /** Días CON ventas (de la empresa) para publicar el ritmo diario: mismo mínimo que Forecasting. */
+    private const MIN_DIAS_RITMO = 5;
 
     // ── Endpoints ────────────────────────────────────────────────────────────
 
@@ -54,15 +66,23 @@ class DemandForecastController extends Controller
         $refresh   = (bool) $request->query('refresh', 0);
 
         $key = "df:overview:{$cid}:{$horizonte}:{$colchon}";
-        if ($refresh) Cache::forget($key);
+        if ($refresh) { Cache::forget($key); Cache::forget("{$key}:resumen"); }
 
         $payload = Cache::remember($key, 45 * 60, function () use ($cid, $horizonte, $colchon) {
             return $this->construir($cid, $horizonte, $colchon);
         });
 
-        // La narrativa va fuera del caché pesado: es barata y se apoya en agregados.
-        $payload['resumen'] = $this->narrarResumen($payload, $horizonte);
-        $payload['ai'] = $payload['resumen'] !== null && ($payload['_ai'] ?? false);
+        // La narrativa también se guarda (02-11): con Gemini saturado (503) y el modelo
+        // de respaldo colgado 25 s, cada visita esperaba ~50 s y el navegador se rendía.
+        // Se guarda junto al cálculo que narra; si la IA falló, la plantilla queda 10 min.
+        $resumen = Cache::get("{$key}:resumen");
+        if (! is_array($resumen) || ($resumen['generado_en'] ?? null) !== ($payload['generado_en'] ?? null)) {
+            $texto = $this->narrarResumen($payload, $horizonte);
+            $resumen = ['texto' => $texto, 'ai' => $payload['_ai'] ?? false, 'generado_en' => $payload['generado_en'] ?? null];
+            Cache::put("{$key}:resumen", $resumen, $resumen['ai'] ? 45 * 60 : 10 * 60);
+        }
+        $payload['resumen'] = $resumen['texto'];
+        $payload['ai'] = $resumen['texto'] !== null && $resumen['ai'];
         unset($payload['_ai']);
 
         return response()->json($payload);
@@ -79,7 +99,10 @@ class DemandForecastController extends Controller
         if (! $prod) return response()->json(['message' => 'Producto no encontrado.'], 404);
 
         $serie = $this->serieMensual($cid, (int) $id);
-        $f = $this->proyectar($serie, $horizonte);
+        $ritmo = $this->ritmoReciente($cid);
+        $f = $ritmo
+            ? $this->proyectarRitmo((float) ($ritmo['unidades'][(int) $id] ?? 0), $ritmo['dias'], $horizonte)
+            : $this->proyectar($serie, $horizonte, $this->mesInicio($cid));
 
         return response()->json([
             'producto' => [
@@ -118,6 +141,13 @@ class DemandForecastController extends Controller
             return $this->vacio($horizonte, $colchon, 'Aún no hay ventas suficientes para proyectar.');
         }
 
+        // Negocio nuevo: ritmo diario desde la primera venta válida (02-11, Import King).
+        $ritmo = $this->ritmoReciente($cid);
+        if ($ritmo && $ritmo['dias_con_venta'] < self::MIN_DIAS_RITMO) {
+            return $this->vacio($horizonte, $colchon, "Hay {$ritmo['dias_con_venta']} día(s) con ventas desde el {$ritmo['desde']}: "
+                . 'el pronóstico necesita al menos ' . self::MIN_DIAS_RITMO . '.');
+        }
+
         // Datos de producto (stock, precio, costo) solo de los que tuvieron venta.
         $ids = array_keys($series);
         $prods = DB::table('products')
@@ -129,13 +159,16 @@ class DemandForecastController extends Controller
         $quiebres = [];
         $reposicion = [];
         $sinHistoria = 0;
+        $inicio = $this->mesInicio($cid);
         $ventaEnRiesgo = 0.0;
 
         foreach ($series as $pid => $serie) {
             $p = $prods->get($pid);
             if (! $p) continue;
 
-            $f = $this->proyectar($serie, $horizonte);
+            $f = $ritmo
+                ? $this->proyectarRitmo((float) ($ritmo['unidades'][$pid] ?? 0), $ritmo['dias'], $horizonte)
+                : $this->proyectar($serie, $horizonte, $inicio);
             if (! $f['confiable']) { $sinHistoria++; continue; }
 
             $diarioProy = $f['unidades_periodo'] / max(1, $horizonte);
@@ -173,6 +206,21 @@ class DemandForecastController extends Controller
             }
         }
 
+        // Negocio nuevo (Import King vende desde oct-2026): con todos los productos sin
+        // historia la pantalla salía en ceros sin decir por qué.
+        $nota = null;
+        if ($ritmo) {
+            $nota = "Negocio nuevo: la demanda se proyecta con el ritmo diario de los últimos {$ritmo['dias']} días "
+                . "(desde el {$ritmo['desde']}, {$ritmo['dias_con_venta']} con ventas). Confianza muy baja, rango ±50 %: "
+                . 'el método mensual con estacionalidad entra solo cuando haya ' . intdiv(self::DIAS_MODO_RITMO, 30) . ' meses de historia.';
+        } elseif ($sinHistoria > 0 && $sinHistoria === count($series)) {
+            $primera = DB::table('sales')->where('company_id', $cid)->whereRaw($this->notVoid())->min('created_at');
+            $listo = $primera ? \Carbon\Carbon::parse($primera)->startOfMonth()->addMonths(self::MIN_MESES_CONFIABLE) : null;
+            $nota = 'Hay ventas desde ' . ($primera ? \Carbon\Carbon::parse($primera)->format('d/m/Y') : 'hace poco')
+                . ', pero un pronóstico necesita al menos ' . self::MIN_MESES_CONFIABLE . ' meses cerrados con ventas de cada producto (el mes en curso no cuenta).'
+                . ($listo ? ' Los primeros pronósticos aparecen, como pronto, el ' . $listo->format('d/m/Y') . '.' : '');
+        }
+
         usort($quiebres,   fn ($a, $b) => $b['venta_en_riesgo'] <=> $a['venta_en_riesgo']);
         usort($reposicion, fn ($a, $b) => $b['costo_estimado'] <=> $a['costo_estimado']);
 
@@ -190,21 +238,83 @@ class DemandForecastController extends Controller
             'estacionalidad'       => $this->estacionalidad($cid),
             'parametros'           => ['horizonte_dias' => $horizonte, 'colchon_dias' => $colchon,
                                        'meses_historia' => self::MESES_HISTORIA,
-                                       'min_meses_confiable' => self::MIN_MESES_CONFIABLE],
+                                       'min_meses_confiable' => self::MIN_MESES_CONFIABLE,
+                                       'metodo' => $ritmo ? 'ritmo_diario' : 'mensual'],
             'generado_en'          => now()->toDateTimeString(),
             '_ai'                  => false,
-        ];
+        ] + ($nota ? ['nota' => $nota] : []);
     }
 
     /**
      * Proyección de un producto a partir de su serie mensual.
      * Devuelve unidades esperadas en el horizonte, banda y nivel de confianza.
      */
-    private function proyectar(array $serie, int $horizonte): array
+    /**
+     * Historia corta (< DIAS_MODO_RITMO): unidades por producto desde la primera venta
+     * válida hasta ayer (hoy está a medias). Null si el negocio ya tiene historia larga.
+     */
+    private function ritmoReciente(int $cid): ?array
     {
-        // Rellena los meses sin venta con 0: un mes sin ventas ES información.
+        $primera = DB::table('sales')->where('company_id', $cid)->whereRaw($this->notVoid())->min('created_at');
+        if (! $primera) return null;
+        $desde = \Carbon\Carbon::parse($primera)->startOfDay();
+        $hoy = now()->startOfDay();
+        $dias = (int) floor(abs($desde->diffInDays($hoy)));
+        if ($dias >= self::DIAS_MODO_RITMO) return null;
+        $dias = max(1, $dias);
+
+        $filas = DB::select(
+            "SELECT si.product_id AS pid, COALESCE(SUM(si.qty),0) AS unidades
+               FROM sale_items si JOIN sales s ON s.id = si.sale_id
+              WHERE si.company_id = ? AND {$this->notVoid('s')} AND s.created_at >= ? AND s.created_at < ?
+              GROUP BY 1",
+            [$cid, $desde, $hoy]
+        );
+        $unidades = [];
+        foreach ($filas as $r) $unidades[(int) $r->pid] = (float) $r->unidades;
+        $conVenta = (int) DB::table('sales')->where('company_id', $cid)->whereRaw($this->notVoid())
+            ->where('created_at', '>=', $desde)->where('created_at', '<', $hoy)
+            ->selectRaw('COUNT(DISTINCT DATE(created_at)) AS n')->value('n');
+
+        return ['dias' => $dias, 'dias_con_venta' => $conVenta, 'desde' => $desde->format('d/m/Y'), 'unidades' => $unidades];
+    }
+
+    /** Proyección por ritmo diario (historia corta): unidades del período ÷ días × horizonte, ±50 %. */
+    private function proyectarRitmo(float $unidades, int $dias, int $horizonte): array
+    {
+        if ($unidades <= 0) {
+            return ['confiable' => false, 'confianza' => 'sin historia suficiente',
+                    'unidades_periodo' => 0.0, 'min' => 0.0, 'max' => 0.0,
+                    'nota' => 'Sin ventas desde que empezó a vender la tienda.'];
+        }
+        $periodo = $unidades / max(1, $dias) * $horizonte;
+        return [
+            'confiable'        => true,
+            'confianza'        => 'muy baja',
+            'meses_con_venta'  => 0,
+            'unidades_mes'     => round($unidades / max(1, $dias) * 30, 2),
+            'unidades_periodo' => round($periodo, 2),
+            'min'              => round($periodo * 0.5, 1),
+            'max'              => round($periodo * 1.5, 1),
+            'factor_estacional' => 1.0,
+            'metodo'           => 'ritmo_diario',
+        ];
+    }
+
+    /** Mes ('YYYY-MM') de la primera venta de la empresa: antes no había negocio que medir. */
+    private function mesInicio(int $cid): ?string
+    {
+        $primera = DB::table('sales')->where('company_id', $cid)->whereRaw($this->notVoid())->min('created_at');
+        return $primera ? \Carbon\Carbon::parse($primera)->format('Y-m') : null;
+    }
+
+    private function proyectar(array $serie, int $horizonte, ?string $inicio = null): array
+    {
+        // Rellena los meses sin venta con 0: un mes sin ventas ES información
+        // (desde que la empresa empezó a vender; antes, no).
         $meses = [];
         $cursor = now()->subMonths(self::MESES_HISTORIA)->startOfMonth();
+        if ($inicio && $inicio > $cursor->format('Y-m')) $cursor = \Carbon\Carbon::createFromFormat('Y-m-d', $inicio . '-01')->startOfMonth();
         $fin = now()->startOfMonth();
         while ($cursor <= $fin) {
             $k = $cursor->format('Y-m');
@@ -262,8 +372,10 @@ class DemandForecastController extends Controller
         foreach ($ventana as $v) $var += ($v - $media) ** 2;
         $desv = sqrt($var / max(1, count($ventana)));
         $bandaMes = $desv * ($horizonte / 30.0);
+        // Con 1–2 meses la desviación no dice nada (con un solo mes es 0): banda de ±50 %.
+        if ($conVenta < 3) $bandaMes = max($bandaMes, $periodo * 0.5);
 
-        $confianza = $conVenta >= 12 ? 'alta' : ($conVenta >= 6 ? 'media' : 'baja');
+        $confianza = $conVenta >= 12 ? 'alta' : ($conVenta >= 6 ? 'media' : ($conVenta >= 3 ? 'baja' : 'muy baja'));
 
         return [
             'confiable'        => true,
@@ -323,6 +435,13 @@ class DemandForecastController extends Controller
     private function narrarResumen(array &$payload, int $horizonte): ?string
     {
         $k = $payload['kpis'];
+        $conHistoria = (int) $k['productos_analizados'] - (int) $k['sin_historia'];
+        // Sin un solo producto pronosticable no hay nada que redactar: no se llama a la IA.
+        if ($conHistoria <= 0) {
+            return $k['productos_analizados'] > 0
+                ? "Ningún producto tiene aún " . self::MIN_MESES_CONFIABLE . " meses cerrados con ventas: el pronóstico se activa solo cuando los tenga."
+                : null;
+        }
         $top = array_slice($payload['quiebres_proyectados'], 0, 3);
         $texto = $this->narrate(
             'analista de inventario de una perfumería peruana',

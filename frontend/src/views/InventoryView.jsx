@@ -1,4 +1,5 @@
 import '../styles/vistas/inventory.css';
+import '../styles/vistas/product-catalog.css';
 import * as Shared from '../core/shared.jsx';
 import { PROVIDERS, PRODUCTS_INITIAL } from '../core/datosDemo.js';
 import { exportToCsv } from '../utils/reportExports.js';
@@ -54,6 +55,7 @@ const {
   productToApiPayload,
   normalizeSalePayload,
   apiFetch,
+  useDialog,
   downloadApiFile,
   splitTax,
   normalizeInventoryPayload,
@@ -399,6 +401,14 @@ function InventoryView({ products, setProducts, toast, activeCompany, navigate, 
   const [loading, setLoading] = useState(false);
   const [apiError, setApiError] = useState('');
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const { dialog, dialogEl } = useDialog();
+  // Solo responde a administradores: para el resto el aviso no aparece.
+  const [regularizacion, setRegularizacion] = useState(null);
+  // Perfumería: la categoría es la marca. Mismo filtro que en Perfumes.
+  const simpleForm = !!_caps.simpleProductForm;
+  const [marcas, setMarcas] = useState([]);
+  const [marcaFiltro, setMarcaFiltroEstado] = useState(() => { try { return sessionStorage.getItem('stock:marca') || ''; } catch { return ''; } });
+  const setMarcaFiltro = (v) => { setMarcaFiltroEstado(v); try { sessionStorage.setItem('stock:marca', v); } catch { /* sin almacenamiento */ } };
   // Filtros en la URL ('inventory?status=low&warehouse_id=2&search=…'); `limit` es paginación interna y no viaja.
   const [filters, setFilters] = useRouteQuery({ routeParams, navigate, view: 'inventory', defaults: { search:'', warehouse_id:'', location_id:'', status:'', expiry_days:'', limit:100 }, keys: ['search', 'warehouse_id', 'location_id', 'status', 'expiry_days'] });
   const [exportFilters, setExportFilters] = useState({ cost_min:'', cost_max:'', price_min:'', price_max:'', presentation:'' });
@@ -490,6 +500,7 @@ function InventoryView({ products, setProducts, toast, activeCompany, navigate, 
 
   const fefoLots = useMemo(() => {
     let rows = [...lots];
+    if (marcaFiltro) rows=rows.filter(r=>Number(r.category_id)===Number(marcaFiltro));
     if (filters.search) { const q=filters.search.toLowerCase(); rows=rows.filter(r=>`${r.product} ${r.lot_label||r.lot_number} ${r.location} ${r.warehouse}`.toLowerCase().includes(q)); }
     if (filters.warehouse_id) rows=rows.filter(r=>Number(r.warehouse_id)===Number(filters.warehouse_id));
     if (filters.location_id)  rows=rows.filter(r=>Number(r.location_id)===Number(filters.location_id));
@@ -497,7 +508,36 @@ function InventoryView({ products, setProducts, toast, activeCompany, navigate, 
     if (filters.expiry_days)  rows=rows.filter(r=>daysUntilExpiry(r.expiry_date||r.expiry_label)<=Number(filters.expiry_days));
     rows.sort((a,b)=>daysUntilExpiry(a.expiry_date||a.expiry_label)-daysUntilExpiry(b.expiry_date||b.expiry_label));
     return rows;
-  }, [lots, filters]);
+  }, [lots, filters, marcaFiltro]);
+
+  useEffect(() => {
+    if (!simpleForm) return;
+    apiFetch('/categories').then(r => setMarcas(asArray(r?.data ?? r))).catch(() => {});
+  }, [simpleForm]);
+  useEffect(() => {
+    apiFetch('/inventory/kardex-regularizacion').then(setRegularizacion).catch(() => {});
+  }, [tenantKey]);
+  const borrarRegularizacion = async () => {
+    const ok = await dialog.confirm({
+      title: '¿Borrar la regularización del kardex?',
+      text: `Se quitan ${intFmt(regularizacion.n)} entradas (${intFmt(regularizacion.unidades)} unidades) del historial. El stock no cambia.`,
+      danger: true,
+    });
+    if (!ok) return;
+    try {
+      await apiFetch('/inventory/kardex-regularizacion', { method: 'DELETE' });
+      setRegularizacion(null);
+      toast?.('Regularización borrada del kardex.');
+    } catch (err) {
+      toast?.(err.message || 'No se pudo borrar la regularización.', 'warning');
+    }
+  };
+  const marcasConLotes = useMemo(() => {
+    const cuenta = new Map();
+    lots.forEach(l => { const id = Number(l.category_id || 0); if (id) cuenta.set(id, (cuenta.get(id) || 0) + 1); });
+    return marcas.filter(c => cuenta.has(Number(c.id))).map(c => ({ ...c, n: cuenta.get(Number(c.id)) }))
+      .sort((a, b) => b.n - a.n || String(a.name).localeCompare(String(b.name), 'es'));
+  }, [marcas, lots]);
 
   const filteredKardex = useMemo(() => {
     let rows=[...movements];
@@ -741,6 +781,26 @@ function InventoryView({ products, setProducts, toast, activeCompany, navigate, 
         </section>
       )}
 
+      {dialogEl}
+      {regularizacion?.n > 0 && (
+        <div className="state-card info" style={{ display:'flex', flexWrap:'wrap', alignItems:'center', justifyContent:'space-between', gap:10, marginBottom:12 }}>
+          <div>
+            <strong>Kardex regularizado</strong>
+            <p>{intFmt(regularizacion.n)} entradas ({intFmt(regularizacion.unidades)} unidades) agregadas por stock inicial sin registrar.</p>
+          </div>
+          <Button size="sm" variant="danger" onClick={borrarRegularizacion}>Borrar regularización</Button>
+        </div>
+      )}
+      {simpleForm && marcasConLotes.length > 0 && (
+        <div className="catalog-marcas" role="group" aria-label="Filtrar por marca">
+          {[{ id: '', name: 'Todas', n: lots.length }, ...marcasConLotes].map(m => (
+            <button key={m.id || 'todas'} type="button" aria-pressed={String(marcaFiltro) === String(m.id)}
+              className={String(marcaFiltro) === String(m.id) ? 'on' : ''} onClick={() => setMarcaFiltro(String(m.id))}>
+              <b>{m.name}</b><small>{m.n} {m.n === 1 ? 'lote' : 'lotes'}</small>
+            </button>
+          ))}
+        </div>
+      )}
       {/* Barra de filtros — misma identidad que Items POS / Reportes */}
       <section className="rpt-toolbar">
         <Field label="Buscar">

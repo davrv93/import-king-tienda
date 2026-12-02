@@ -42,7 +42,7 @@ final class Variantes
         'dir' => 'Jr. Falsa 123, Lima', 'recojo' => ' o lo recoges en Jr. Falsa 123, Lima.', 'min' => '6', 'monto' => 'S/ 10000', 'por' => '4',
         'need' => '3', 'tiene' => '3', 'u' => '12', 'a' => '4', 'b' => '5', 'etq' => 'Plin', 'otro' => 'Yape', 'numero' => '900000000',
         'cuenta' => '000-000-000', 'abierta' => 'abierta', 'cerrada' => 'cerrada', 'campana' => 'preventa', 'porcentaje' => '30',
-        'fecha' => '5 de noviembre', 'desde_dia' => 'viernes', 'desde_hora' => '18:00', 'hasta_dia' => 'sábado', 'hasta_hora' => '18:00',
+        'fecha' => '5 de noviembre', 'pide' => 'un número de celular válido', 'desde_dia' => 'viernes', 'desde_hora' => '18:00', 'hasta_dia' => 'sábado', 'hasta_hora' => '18:00',
     ];
 
     /**
@@ -897,6 +897,70 @@ final class Variantes
             'Aquí lo tienes mi king 👇',
             'Mira mi king 👇',
             'Mi king, aquí va 👇',
+        ],
+
+        // ── Fallo interno del motor: nunca se muestra el error al cliente (Motor::falloInterno) ────────────────────
+        'error.reintenta' => [
+            'Uy mi king, se me cruzaron los cables un momento 😅 ¿Me repites lo que necesitas?',
+            'Perdona mi king, tuve un problema técnico un segundo 🙏 ¿Me lo escribes otra vez?',
+            'Mi king, se me complicó algo de mi lado 🤔 ¿Me repites tu mensaje?',
+            'Disculpa mi king, algo falló aquí 🙏 ¿Me lo dices de nuevo?',
+        ],
+
+        // ── Conocimiento del bot: preguntas del dueño, flujos y menú libre (21-10) ───────────────────────────────
+        'conocimiento.apertura' => [
+            'Mi king 👑',
+            'Te cuento mi king 🙌',
+            'Mira mi king 👇',
+            'Sobre eso, mi king 👇',
+        ],
+        'conocimiento.elegir_intro' => [
+            '¿Te refieres a alguna de estas, mi king? 👇',
+            '¿Cuál de estas es la que buscas, mi king? 👇',
+            'Mi king, ¿te refieres a una de estas? 👇',
+            '¿Es alguna de estas, mi king? 👇',
+        ],
+        'conocimiento.elegir_cierre' => [
+            'Responde con el número 🙌',
+            'Dime el número de la que buscas 🙌',
+            'Respóndeme con el número 🙌',
+            'Escríbeme el número y te ayudo 🙌',
+        ],
+        'conocimiento.documento_mas' => [
+            '¿Qué quieres saber de este tema? Escríbeme tu pregunta mi king 🙌',
+            '¿Qué más quieres saber de este tema? Escríbeme tu pregunta mi king 🙌',
+            'Mi king, ¿qué quieres saber de este tema? Escríbeme tu pregunta 🙌',
+            'Si tienes una duda de este tema, escríbeme tu pregunta mi king 🙌',
+        ],
+        'flujo.elige' => [
+            'Responde con el número de tu opción, mi king 👇',
+            'Elige respondiendo con el número, mi king 👇',
+            'Dime el número de la opción, mi king 👇',
+            'Mi king, responde con el número que prefieras 👇',
+        ],
+        'flujo.no_entendi' => [
+            'No te entendí mi king 😅 Responde con el número de la opción 👇',
+            'Mi king, no te entendí 😅 Dime el número de la opción 👇',
+            'Uy mi king, no te entendí 🙏 Responde con el número de una opción 👇',
+            'No pude entenderte mi king 😅 Escribe el número de la opción 👇',
+        ],
+        'flujo.dato_invalido' => [
+            'No me quedó claro mi king 😅 Necesito {pide}. ¿Me lo escribes de nuevo?',
+            'Mi king, no pude leerlo bien 😅 Necesito {pide}. ¿Me lo escribes otra vez?',
+            'Casi mi king 🙏 Necesito {pide}. ¿Me lo escribes de nuevo?',
+            'No lo entendí bien mi king 😅 Necesito {pide}. ¿Lo escribes otra vez?',
+        ],
+        'flujo.salida' => [
+            'Listo mi king, lo dejamos aquí 🙌 Escribe *menú* cuando quieras seguir.',
+            'Dale mi king, lo dejamos aquí 🙌 Escribe *menú* cuando quieras continuar.',
+            'Ok mi king, lo dejamos aquí 👌 Escribe *menú* cuando quieras seguir.',
+            'Listo mi king, cancelamos esto 🙌 Escribe *menú* para ver las opciones.',
+        ],
+        'menu.libre_no_disponible' => [
+            'Esa opción no está disponible por ahora mi king 😔',
+            'Mi king, esa opción no está disponible por ahora 😔',
+            'Ahorita esa opción no está disponible mi king 😔',
+            'Por ahora esa opción no está disponible mi king 😔',
         ],
 
         // ── Guion «evidencia»: lo que pone el sistema alrededor de los pasos del dueño ────────────────────────────

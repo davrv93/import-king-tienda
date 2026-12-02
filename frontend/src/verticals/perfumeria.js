@@ -38,9 +38,13 @@ export const PERFUMERIA = {
     { id: 'pf_orders',    view: 'wa_pedidos',         icon: '📦', label: 'Órdenes',             group: 'Tienda' },
     // Solo con la app «Campañas» instalada (gating estándar de microapp del sidebar).
     { id: 'pf_campanas',  view: 'campanas',           icon: '📣', label: 'Campañas',            group: 'Tienda', microapp: 'campanas' },
+    // Las órdenes del mismo cliente unidas en un pedido, con el reparto del stock (hoja tipo Excel).
+    { id: 'pf_por_cliente', view: 'pedidos_cliente',  icon: '🧮', label: 'Pedidos por cliente', group: 'Tienda' },
     { id: 'pf_whatsapp',  view: 'wa_ventas',          icon: '💬', label: 'WhatsApp',            group: 'Tienda' },
     { id: 'pf_vitrina',   view: 'vitrina_web',        icon: '🪞', label: 'Tienda web',          group: 'Tienda' },
     { id: 'pf_products',  view: 'catalog',            icon: '🧴', label: 'Perfumes',            group: 'Catálogo' },
+    // Lotes de ingreso con PEPS: cada compra con sus perfumes, inversión, ventas y ganancia.
+    { id: 'pf_lotes',     view: 'lotes',              icon: '📦', label: 'Lotes',               group: 'Catálogo' },
     { id: 'pf_inventory', view: 'inventory',          icon: '🗃️', label: 'Stock',               group: 'Catálogo' },
     { id: 'pf_promos',    view: 'sales_loyalty',      icon: '🎁', label: 'Promociones',         group: 'Catálogo' },
     { id: 'pf_purchases', view: 'purchases',          icon: '🚚', label: 'Compras',             group: 'Abastecimiento' },

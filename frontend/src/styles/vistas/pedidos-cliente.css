@@ -1,0 +1,113 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   Pedidos por cliente (views/PedidosClienteView.jsx) — prefijo pxc-.
+   Grilla con aspecto de hoja de cálculo: letras de columna, números de fila,
+   filtro por columna, fila de totales pegada abajo y pestañas de hoja.
+   Solo tokens: tiene que verse bien en los cinco temas y en 390px.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* minmax(0, 1fr): sin esto la tabla ensancha la columna y toda la pantalla se sale por la derecha. */
+.pxc { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; }
+
+.pxc-cab { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-start; justify-content: space-between; }
+.pxc-cab h2 { margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -.01em; }
+.pxc-cab p { margin: 2px 0 0; max-width: 74ch; color: var(--muted); font-size: 12.5px; }
+.pxc-acciones { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* Barra de filtros: campañas, qué órdenes entran y orden de reparto. */
+.pxc-barra { display: grid; gap: 8px; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: var(--radius); background: var(--panel); }
+.pxc-linea { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-width: 0; }
+.pxc-rotulo { min-width: 74px; color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.pxc-chip {
+  height: 30px; padding: 0 12px; border: 1.5px solid var(--line); border-radius: 999px;
+  background: var(--panel); color: var(--text-2); font: inherit; font-size: 12.5px; font-weight: 600;
+  white-space: nowrap; cursor: pointer;
+}
+.pxc-chip:hover { border-color: var(--primary-border); }
+.pxc-chip:focus-visible { outline: none; box-shadow: var(--focus); }
+.pxc-chip[aria-pressed="true"] { border-color: var(--primary); background: var(--primary); color: var(--panel); }
+.pxc-chip small { margin-left: 6px; font-size: 11px; font-weight: 800; opacity: .8; }
+/* La hoja global pone width:100% a todo input y select: aquí miden lo suyo. */
+.pxc-linea select { width: auto; min-height: 30px; padding: 4px 8px; font-size: 12.5px; }
+.pxc-linea .pxc-busca { flex: 1 1 220px; width: auto; min-width: 0; min-height: 30px; padding: 4px 10px; font-size: 12.5px; }
+
+.pxc-kpis { margin: 0; }
+
+.pxc-vacio { display: grid; gap: 4px; padding: 28px 16px; border: 1.5px dashed var(--line-strong); border-radius: var(--radius); color: var(--muted); text-align: center; }
+.pxc-vacio b { color: var(--text); font-size: 14px; }
+
+/* ── La grilla ── */
+.pxc-grilla {
+  overflow: auto; min-height: 240px; max-height: max(360px, calc(100vh - var(--topbar-h, 64px) - 190px));
+  border: 1.5px solid var(--line-strong); border-radius: var(--radius-sm) var(--radius-sm) 0 0; background: var(--panel);
+}
+.pxc-grilla:focus-visible { outline: none; box-shadow: var(--focus); }
+.pxc-tabla { min-width: 100%; border-collapse: separate; border-spacing: 0; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.pxc-tabla th, .pxc-tabla td { height: 26px; padding: 3px 8px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); white-space: nowrap; text-align: left; }
+.pxc-tabla td { background: var(--panel); color: var(--text); }
+.pxc-tabla .pxc-der { text-align: right; }
+
+/* Tres filas de cabecera pegadas: letras (22px), títulos (30px) y filtros. */
+.pxc-tabla thead th { position: sticky; z-index: 3; background: var(--panel-2); color: var(--muted); font-weight: 600; }
+.pxc-letras th { top: 0; height: 22px; padding: 0 8px; font-size: 11px; text-align: center; }
+.pxc-titulos th { top: 22px; height: 30px; padding: 0; border-bottom-color: var(--line-strong); color: var(--text); }
+.pxc-titulos th button { display: block; width: 100%; height: 30px; padding: 0 8px; border: 0; background: transparent; color: inherit; font: inherit; font-size: 11.5px; font-weight: 800; letter-spacing: .02em; text-align: left; white-space: nowrap; cursor: pointer; }
+.pxc-titulos th button:hover { background: var(--primary-bg); }
+.pxc-titulos th button:focus-visible { outline: none; box-shadow: inset var(--focus); }
+.pxc-filtra th { top: 52px; height: 30px; padding: 3px 4px; border-bottom: 1.5px solid var(--line-strong); }
+/* !important: la hoja global fuerza `padding: 7px 9px !important`, radio y cuerpo en todo input/select
+   (styles.css, «Formularios: menos altura…»). En una celda de 24px ese relleno corta el texto del select. */
+.pxc-filtra input, .pxc-filtra select, .pxc-tabla .pxc-edit { padding: 0 6px !important; border-radius: var(--radius-xs) !important; font-size: 12px !important; }
+.pxc-filtra input, .pxc-filtra select { width: 100%; min-width: 64px; height: 24px; min-height: 0; padding: 0 6px; border: 1px solid var(--line); border-radius: var(--radius-xs); background: var(--panel); color: var(--text); font-size: 12px; line-height: 22px; }
+
+/* Columna de números de fila, pegada a la izquierda. */
+.pxc-tabla .pxc-num { position: sticky; left: 0; z-index: 2; width: 44px; min-width: 44px; padding: 0 6px; background: var(--panel-2); color: var(--muted); font-size: 11px; font-weight: 600; text-align: center; }
+.pxc-tabla thead .pxc-num { z-index: 4; }
+.pxc-titulos .pxc-num { height: 30px; }
+
+.pxc-tabla tbody tr:hover td { background: var(--panel-2); }
+/* Primer renglón de cada cliente: una raya más fuerte, como el bloque del Excel. */
+.pxc-tabla tbody tr.pxc-primera td, .pxc-tabla tbody tr.pxc-primera th { border-top: 1.5px solid var(--line-strong); }
+/* Va después del hover y con la misma especificidad: lo que falta no se apaga al pasar el ratón. */
+.pxc-tabla tbody tr td.pxc-alerta { background: var(--danger-bg); color: var(--danger); font-weight: 800; }
+.pxc-sin-filas { padding: 18px 12px; color: var(--muted); text-align: center; }
+
+.pxc-tabla tfoot td, .pxc-tabla tfoot th { position: sticky; bottom: 0; z-index: 3; border-top: 1.5px solid var(--line-strong); border-bottom: 0; background: var(--panel-2); color: var(--text); font-weight: 800; }
+.pxc-tabla tfoot .pxc-num { z-index: 4; }
+
+.pxc-pill { display: inline-block; padding: 0 8px; border: 1px solid transparent; border-radius: 999px; font-size: 11px; font-weight: 800; line-height: 18px; }
+.pxc-ok { border-color: var(--success-border); background: var(--success-bg); color: var(--success); }
+.pxc-parcial { border-color: var(--warning-border); background: var(--warning-bg); color: var(--warning); }
+.pxc-nada { border-color: var(--danger-border); background: var(--danger-bg); color: var(--danger); }
+
+.pxc-tabla .pxc-edit { width: 92px; height: 24px; min-height: 0; padding: 1px 6px; border: 1.5px solid var(--primary-border); border-radius: var(--radius-xs); background: var(--primary-bg); color: var(--text); font: inherit; font-weight: 800; text-align: right; }
+.pxc-tabla .pxc-edit:focus { border-color: var(--primary); box-shadow: var(--focus); outline: none; }
+
+/* Columna «Qué hacer»: selector por cada perfume que falta. */
+.pxc-decide { display: inline-flex; align-items: center; gap: 6px; }
+.pxc-tabla .pxc-decide select { width: auto; min-width: 150px; height: 24px; min-height: 0; border: 1px solid var(--line); background: var(--panel); color: var(--text); line-height: 22px;
+  /* !important: misma pelea que los filtros con el relleno global de los select. */
+  padding: 0 6px !important; border-radius: var(--radius-xs) !important; font-size: 12px !important; }
+.pxc-tabla .pxc-decide select.pxc-sin-decidir, span.pxc-sin-decidir { border-color: var(--warning-border); background: var(--warning-bg); color: var(--warning); font-weight: 800; }
+.pxc-enlace { padding: 0; border: 0; background: transparent; color: var(--primary); font: inherit; font-size: 12px; font-weight: 700; text-decoration: underline; cursor: pointer; }
+.pxc-enlace:focus-visible { outline: none; box-shadow: var(--focus); border-radius: var(--radius-xs); }
+.pxc-monto { color: var(--muted); font-size: 12px; font-weight: 700; }
+.pxc-modal { display: grid; gap: 10px; }
+.pxc-modal p { margin: 0; }
+.pxc-modal-pie { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; width: 100%; }
+
+/* Pestañas de hoja, abajo, como en Excel. */
+.pxc-pestanas { display: flex; align-items: stretch; gap: 2px; overflow-x: auto; padding: 0 6px; border: 1.5px solid var(--line-strong); border-top: 0; border-radius: 0 0 var(--radius-sm) var(--radius-sm); background: var(--panel-2); }
+.pxc-pestana { height: 32px; padding: 0 16px; border: 0; border-bottom: 3px solid transparent; background: transparent; color: var(--muted); font: inherit; font-size: 12.5px; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.pxc-pestana:hover { color: var(--text); }
+.pxc-pestana:focus-visible { outline: none; box-shadow: inset var(--focus); }
+.pxc-pestana[aria-selected="true"] { border-bottom-color: var(--primary); background: var(--panel); color: var(--primary); }
+.pxc-cuenta { align-self: center; margin-left: auto; padding: 0 8px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pxc-nota { margin: 8px 2px 0; color: var(--muted); font-size: 12px; }
+
+@media (max-width: 720px) {
+  .pxc-rotulo { min-width: 0; flex-basis: 100%; }
+  .pxc-grilla { max-height: 68vh; }
+  .pxc-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pxc-acciones { width: 100%; }
+  .pxc-acciones > * { flex: 1 1 auto; }
+}

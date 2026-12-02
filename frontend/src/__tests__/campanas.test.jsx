@@ -81,22 +81,26 @@ describe('CampanaPill y CampanaSelector', () => {
     expect(container).toBeTruthy();
   });
 
-  it('el selector ofrece Todas, Sin campaña y cada campaña con su rango, y avisa de agrupar', () => {
+  it('el selector deja marcar varias campañas y avisa de agrupar', () => {
     const onChange = vi.fn();
     const onAgrupar = vi.fn();
-    render(<CampanaSelector campanas={[armaf, hawas]} value="" onChange={onChange} agrupar={false} onAgrupar={onAgrupar} sinCampana={3} />);
-    const sel = screen.getByRole('combobox', { name: 'Campaña' });
-    const textos = [...sel.querySelectorAll('option')].map((o) => o.textContent);
-    expect(textos).toEqual(['Todas', 'Sin campaña (3)', 'Armaf octubre · 12 oct – 19 oct', 'Hawas · desde 20 oct · cerrada']);
-    fireEvent.change(sel, { target: { value: '7' } });
-    expect(onChange).toHaveBeenCalledWith('7');
+    const { rerender } = render(<CampanaSelector campanas={[armaf, hawas]} value={[]} onChange={onChange} agrupar={false} onAgrupar={onAgrupar} sinCampana={3} />);
+    expect(screen.getByRole('button', { name: 'Todas' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('button', { name: 'Sin campaña (3)' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: armaf.nombre }));
+    expect(onChange).toHaveBeenCalledWith(['7']);
+    rerender(<CampanaSelector campanas={[armaf, hawas]} value={['7']} onChange={onChange} agrupar={false} onAgrupar={onAgrupar} sinCampana={3} />);
+    fireEvent.click(screen.getByRole('button', { name: hawas.nombre }));
+    expect(onChange).toHaveBeenLastCalledWith(['7', String(hawas.id)]);
+    fireEvent.click(screen.getByRole('button', { name: 'Todas' }));
+    expect(onChange).toHaveBeenLastCalledWith([]);
     fireEvent.click(screen.getByRole('checkbox', { name: 'Agrupar por campaña' }));
     expect(onAgrupar).toHaveBeenCalledWith(true);
     expect(screen.queryByText(/Aún no hay campañas/)).toBeNull();
   });
 
   it('sin campañas, el selector explica dónde crearlas', () => {
-    render(<CampanaSelector campanas={[]} value="" onChange={() => {}} />);
+    render(<CampanaSelector campanas={[]} value={[]} onChange={() => {}} />);
     expect(screen.getByText(/Aún no hay campañas/)).toBeTruthy();
   });
 });
@@ -155,6 +159,6 @@ describe('CampanasView', () => {
     await waitFor(() => expect(confirmar).toHaveBeenCalled());
     await waitFor(() => expect(apiFetch.mock.calls.some(([r, o]) => r === '/botica/campanas/asignar' && !o?.body?.previa)).toBe(true));
     const real = apiFetch.mock.calls.find(([r, o]) => r === '/botica/campanas/asignar' && !o?.body?.previa);
-    expect(real[1].body).toEqual({ campana_id: 7, desde: '', hasta: '', solo_sin_campana: true });
+    expect(real[1].body).toEqual({ campana_id: 7, por_marca: true, desde: '', hasta: '', solo_sin_campana: true });
   });
 });

@@ -194,7 +194,7 @@ export function DemandForecastView({ toast: toastProp, navigate }) {
                 formatValue={money}
               />
               <p className="am-pie">
-                La confianza depende de cuántos meses de historia tiene cada producto: con «baja» el pronóstico es apenas una señal.
+                La confianza depende de cuántos meses de historia tiene cada producto: con «baja» o «muy baja» el pronóstico es apenas una señal.
                 {quiebres.length > 12 && ` Se muestran los 12 de mayor riesgo de ${quiebres.length}.`}
               </p>
             </>
@@ -251,8 +251,8 @@ export function DemandForecastView({ toast: toastProp, navigate }) {
         <p>
           El stock es dato real; la demanda proyectada es una <strong>estimación</strong> basada en tu historia,
           ponderando los meses recientes y ajustando por el mismo mes del año pasado. La <strong>confianza</strong> te dice
-          cuánto fiarte: <em>alta</em> = 12+ meses con ventas, <em>media</em> = 6+, <em>baja</em> = 3+. Los productos con menos
-          de 3 meses de ventas <strong>no se pronostican</strong> ({num(k.sin_historia)} en este momento): preferimos no darte un número inventado.
+          cuánto fiarte: <em>alta</em> = 12+ meses con ventas, <em>media</em> = 6+, <em>baja</em> = 3+, <em>muy baja</em> = 1 o 2 (rango ±50 %).
+          Los productos sin un mes cerrado con ventas <strong>no se pronostican</strong> ({num(k.sin_historia)} en este momento): preferimos no darte un número inventado.
         </p>
       </details>
     </div>

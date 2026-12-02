@@ -557,8 +557,53 @@ function setTicketCfg(cfg) {
   saveCompanies(updated);
 }
 
+/* ── Media hoja A4 ──
+   Para imprimir en impresora normal (no ticketera): el ticket ocupa la mitad
+   superior de una hoja A4 (210 × 148,5 mm) con una línea de corte. Antes la
+   página de 80 mm se escalaba a la hoja entera y se gastaba una hoja por
+   ticket (pedido de Import King, 20-11-2026). Se pide con anchoMM =
+   'media-a4'; ESC/POS no lo usa (Number() da NaN y cae a 42 columnas). */
+const MEDIA_A4 = 'media-a4';
+const MEDIA_A4_ANCHO_MM = 150;        // columna del ticket, centrada en 210 mm
+const MEDIA_A4_ANCHO_DOBLE_MM = 194;  // dos columnas de ~93 mm si es muy largo
+const MEDIA_A4_ALTO_MM = 148.5;       // la mitad de 297 mm
+const MEDIA_A4_MARGEN_MM = 8;
+function esMediaA4(cfg) { return String(cfg?.anchoMM || '') === MEDIA_A4; }
+
+function ticketCSSMediaA4(cfg) {
+  const font = cfg.fuenteTicket === 'sans-serif'
+    ? 'ui-sans-serif,system-ui,Arial,sans-serif'
+    : 'ui-monospace,SFMono-Regular,Menlo,Consolas,monospace';
+  return `
+    *{box-sizing:border-box}
+    html,body{margin:0;background:#fff}
+    body{font-family:${font};color:#111;font-size:13px;position:relative;min-height:${MEDIA_A4_ALTO_MM + 2}mm;padding-top:${MEDIA_A4_MARGEN_MM}mm}
+    .ticket{width:${MEDIA_A4_ANCHO_MM}mm;max-width:100%;padding:0;margin:0 auto;zoom:var(--ajuste,1)}
+    .ticket.dos-columnas{width:${MEDIA_A4_ANCHO_DOBLE_MM}mm;column-count:2;column-gap:8mm;column-rule:1px dashed #ccc}
+    .ticket.dos-columnas tr,.ticket.dos-columnas .center{break-inside:avoid}
+    .center{text-align:center}.right{text-align:right}.bold{font-weight:700}
+    .big{font-size:18px;font-weight:800}
+    .medium{font-size:13px;font-weight:700}
+    .small{font-size:11px}
+    .line{border:none;border-top:1px dashed #333;margin:5px 0}
+    .double{border-top:3px double #111}
+    table{width:100%;border-collapse:collapse}
+    td,th{padding:1px 0;vertical-align:top}
+    th{text-align:left;font-weight:700}
+    .items td{padding:2px 0}
+    .total-row td{font-weight:800;font-size:16px;padding-top:3px}
+    .qr-placeholder{border:1px solid #999;width:60px;height:60px;display:inline-block;margin:4px auto;vertical-align:middle}
+    .badge-tipo{display:inline-block;border:1px solid #111;padding:1px 6px;font-weight:800;letter-spacing:.5px;font-size:12px;margin:2px 0}
+    .corte-media-a4{position:absolute;left:0;right:0;top:${MEDIA_A4_ALTO_MM}mm;border-top:1px dashed #999;height:0}
+    .corte-media-a4::after{content:'✂';position:absolute;left:6mm;top:-9px;font-size:12px;color:#999;background:#fff;padding:0 2px}
+    @page{size:A4 portrait;margin:0}
+    @media print{button,.no-print{display:none!important}.ticket{max-width:none}}
+  `;
+}
+
 /* ── Estilos internos del ticket según ancho configurado ── */
 function ticketCSS(cfg) {
+  if (esMediaA4(cfg)) return ticketCSSMediaA4(cfg);
   const w = Number(cfg.anchoMM || 80);
   const font = cfg.fuenteTicket === 'sans-serif'
     ? 'ui-sans-serif,system-ui,Arial,sans-serif'
@@ -590,6 +635,7 @@ function ticketCSS(cfg) {
    Se mide tras pintar y se fija en mm; si el teléfono solo ofrece Carta/A4, Chrome
    escala esa página de 80 mm al papel en vez de dejarla pequeña. */
 function ticketPageSizeScript(cfg) {
+  if (esMediaA4(cfg)) return ticketMediaA4Script();
   const w = Number(cfg.anchoMM || 80);
   return `(function(){
     function fijar(){
@@ -605,6 +651,37 @@ function ticketPageSizeScript(cfg) {
     fijar();
     window.addEventListener('load',fijar);
     window.addEventListener('beforeprint',fijar);
+  })();`;
+}
+
+/* Media hoja A4: dibuja la línea de corte y hace que el ticket quepa en la
+   mitad superior. Si es muy largo lo reparte en dos columnas y, si aún no
+   entra, lo reduce con zoom (mínimo 50 %). Mide con el ancho real de
+   impresión aunque la ventana sea más angosta. */
+function ticketMediaA4Script() {
+  const disponible = MEDIA_A4_ALTO_MM - MEDIA_A4_MARGEN_MM - 6;
+  return `(function(){
+    if(!document.querySelector('.corte-media-a4')){
+      var c=document.createElement('div'); c.className='corte-media-a4'; c.setAttribute('aria-hidden','true');
+      document.body.appendChild(c);
+    }
+    function ajustar(){
+      var t=document.querySelector('.ticket'); if(!t) return;
+      var ocultos=[].slice.call(t.querySelectorAll('button,.no-print')).map(function(b){ var d=b.style.display; b.style.display='none'; return [b,d]; });
+      var mw=t.style.maxWidth;
+      t.style.setProperty('--ajuste','1'); t.style.maxWidth='none';
+      function medir(){ return t.getBoundingClientRect().height*25.4/96; }
+      t.classList.remove('dos-columnas');
+      var mm=medir();
+      if(mm>${disponible}/0.8){ t.classList.add('dos-columnas'); mm=medir(); }
+      t.style.maxWidth=mw;
+      ocultos.forEach(function(x){ x[0].style.display=x[1]; });
+      var z=mm>${disponible}?Math.max(0.5,${disponible}/mm):1;
+      t.style.setProperty('--ajuste',String(Math.floor(z*1000)/1000));
+    }
+    ajustar();
+    window.addEventListener('load',ajustar);
+    window.addEventListener('beforeprint',ajustar);
   })();`;
 }
 
@@ -824,6 +901,8 @@ export {
   setTicketCfg,
   ticketCSS,
   ticketPageSizeScript,
+  esMediaA4,
+  MEDIA_A4,
   parsePresentationModes,
   PRESENTATION_MODE_LABELS,
   summarizePresentationModes,

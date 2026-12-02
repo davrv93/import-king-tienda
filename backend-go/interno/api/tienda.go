@@ -377,6 +377,9 @@ func (a *App) armarInicio(ctx context.Context, tid int64) (any, int, error) {
 		"categorias", cats,
 		"pagos", php.Lista("yape", "transferencia"),
 		"comprobantes", comprobantes,
+		// Envío a provincia por Shalom: `! empty($c['shalom'])` en TiendaController@inicio.
+		// La tienda sólo pinta la opción cuando este campo llega en true.
+		"shalom", php.Verdadero(c.Valor("shalom")),
 		"pago", php.Obj(
 			"yape", interseccionClaves(aArreglo(yape), "numero", "titular"),
 			"transferencia", interseccionClaves(aArreglo(transf), "banco", "cuenta", "cci", "titular"),

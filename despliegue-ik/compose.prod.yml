@@ -106,7 +106,18 @@ services:
       GREENTER_INSTALL: "1"
       # Lectura de vouchers con IA (LectorVoucher): clave de Botica Lima, solo en .env.
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      # Google Maps (clave de Botica Lima, solo en .env): sedes de Shalom y su mapa en el
+      # checkout de la tienda (App\Support\AgenciasShalom). Nunca sale al navegador.
+      GOOGLE_MAPS_API_KEY: ${GOOGLE_MAPS_API_KEY:-}
+      GOOGLE_MAPS_URL_SECRET: ${GOOGLE_MAPS_URL_SECRET:-}
       GEMINI_MODEL: gemini-3.1-flash-lite
+      # Análisis de documentos de conocimiento (Bot\ConocimientoGemini). Con OPENROUTER_API_KEY presente y
+      # CONOCIMIENTO_PROVEEDOR vacío, el conocimiento corre en OpenRouter y el resto del bot sigue en Gemini.
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      OPENROUTER_CONOCIMIENTO_MODEL: ${OPENROUTER_CONOCIMIENTO_MODEL:-openai/gpt-6-luna}
+      # Respaldo de las microapps de análisis (GeminiNarrator) cuando Gemini no responde: clave propia.
+      OPENROUTER_NARRADOR_API_KEY: ${OPENROUTER_NARRADOR_API_KEY:-}
+      CONOCIMIENTO_PROVEEDOR: ${CONOCIMIENTO_PROVEEDOR:-}
       TZ: UTC
     volumes:
       - ./laravel:/var/www/html
@@ -125,8 +136,9 @@ services:
     # ventas ni de viernes 18:00 a sábado 18:00):
     #   1. cambiar la línea `image:` de abajo por  importking/evogo:ligero
     #   2. descomentar las variables marcadas «LIGERO» en `environment:`
-    # Volver atrás = dejar `importking/evogo:latest` y recrear solo ik_evogo.
-    image: importking/evogo:latest
+    # Volver atrás = dejar `importking/evogo:wafix-20261103` y recrear solo ik_evogo.
+    # wafix: :latest envía una versión de WhatsApp que ya se rechaza con 405.
+    image: importking/evogo:wafix-20261103
     # image: importking/evogo:ligero          # LIGERO
     container_name: ik_tienda_evogo
     restart: unless-stopped

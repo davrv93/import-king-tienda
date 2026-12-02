@@ -61,44 +61,57 @@ class WaPedidoController extends Controller
         // Campañas (app del Hub): filtrar por una campaña o por «sin campaña», y
         // ordenar por campaña para que la lista se pueda agrupar con cabeceras.
         $conCampana = \App\Support\Botica\Campanas::disponible();
+        // Buscador: lo que se está escribiendo (`q`) y los chips ya fijados (`terminos[]`).
+        // Basta con que la orden coincida con uno.
+        $terminos = array_values(array_filter(array_map(
+            fn ($t) => mb_substr(trim((string) $t), 0, 80),
+            array_merge([$request->query('q', '')], array_slice((array) $request->query('terminos', []), 0, 20))
+        ), fn ($t) => $t !== ''));
+
         $agruparCampana = false;
+        $deCampanas = fn ($w) => $w;
         if ($conCampana) {
-            if ($request->query('sin_campana') === '1') $q->whereNull('campana_id');
-            elseif (($cid = (int) $request->query('campana_id', 0)) > 0) $q->where('campana_id', $cid);
+            // Buscar un DNI o RUC ignora las campañas elegidas: un cliente puede tener
+            // pedidos en varias y se despachan juntos.
+            $porDocumento = $terminos && ! array_filter($terminos, fn ($t) => ! preg_match('/^\d{8}(\d{3})?$/', $t));
+            $ids = array_filter(array_map('intval', explode(',', (string) $request->query('campana_ids', $request->query('campana_id', '')))));
+            $sinCampana = $request->query('sin_campana') === '1';
+            if (! $porDocumento && ($ids || $sinCampana)) {
+                $deCampanas = fn ($w) => $w->where(function ($x) use ($ids, $sinCampana) {
+                    if ($ids) $x->whereIn('campana_id', $ids);
+                    if ($sinCampana) $x->orWhereNull('campana_id');
+                });
+            }
+            $deCampanas($q);
             $agruparCampana = $request->query('agrupar') === 'campana';
         }
-
-        // Buscador: número de orden (OV01-38, 38, 000038), cliente, teléfono,
-        // DNI/RUC o número de comprobante emitido.
-        $busca = trim((string) $request->query('q', ''));
 
         // Archivadas: fuera de la lista salvo en su filtro; el buscador sin filtro las incluye
         // para poder encontrar cualquier orden. (Mismo criterio en backend-go/…/wapedidos.go.)
         $conArchivo = Schema::hasColumn('wa_pedidos', 'archivado_at');
         if ($conArchivo) {
             if ($estado === 'g_archivado') $q->whereNotNull('archivado_at');
-            elseif (! ($busca !== '' && $estado === '')) $q->whereNull('archivado_at');
+            elseif (! ($terminos && $estado === '')) $q->whereNull('archivado_at');
         }
-        if ($busca !== '') {
-            $dig = preg_replace('/\D/', '', $busca);
+        if ($terminos) {
             $prefijo = strtoupper((string) (DB::table('pedido_secuencias')->where('company_id', $tid)->value('prefijo') ?: 'OV01'));
-            if (preg_match('/^([A-Za-z]{2}\d{2})-0*(\d{1,9})$/', $busca, $m) && strtoupper($m[1]) === $prefijo) {
-                // «OV01-36» → OV01-000036
-                $q->where('codigo', \App\Support\Botica\PedidoCodigo::formato($m[1], (int) $m[2]));
-            } elseif ($dig !== '' && $dig === $busca && strlen($dig) <= 6) {
-                // Número corto: el n.º de orden, no un pedazo de teléfono.
-                $q->where('codigo', 'like', '%-' . str_pad(ltrim($dig, '0') ?: '0', 6, '0', STR_PAD_LEFT));
-            } else {
-                $like = '%' . mb_strtolower($busca) . '%';
-                $q->where(function ($w) use ($like, $dig, $busca) {
-                    $w->whereRaw('LOWER(COALESCE(nombre, \'\')) LIKE ?', [$like])
-                      ->orWhereRaw('LOWER(COALESCE(codigo, \'\')) LIKE ?', [$like])
-                      ->orWhereRaw('LOWER(COALESCE(nota, \'\')) LIKE ?', [$like])
-                      ->orWhereRaw('LOWER(COALESCE(items::text, \'\')) LIKE ?', [$like])
-                      ->orWhereIn('sale_id', DB::table('sales')->whereRaw('LOWER(number) LIKE ?', [$like])->select('id'));
-                    if (strlen($dig) >= 6) $w->orWhere('numero', 'like', "%{$dig}%")->orWhere('doc_cliente', 'like', "%{$dig}%");
-                });
-            }
+            $q->where(function ($w) use ($terminos, $prefijo) {
+                foreach ($terminos as $t) $w->orWhere(fn ($x) => $this->coincide($x, $t, $prefijo));
+            });
+        }
+
+        // Mismo cliente (02-11, Henry): quien compra en la mañana y otra vez en la tarde
+        // deja dos órdenes. Mientras ninguna salió, se marcan como grupo (mismo DNI)
+        // para despacharlas juntas. Solo se agrupan a la vista: cada orden conserva su
+        // pago, su comprobante y su envío.
+        // Se cuentan dentro de las campañas elegidas: «Mismo cliente · N» dice lo que abrirá.
+        $juntos = $this->juntos($tid, $conArchivo, $deCampanas);
+        if ($request->query('juntos') === '1') {
+            $cliente = (string) $request->query('cliente', '');
+            $ordenes = $cliente === '' ? $juntos : array_filter($juntos, fn ($j) => $j['clave'] === $cliente);
+            $q->whereIn('estado', self::SIN_DESPACHAR)->whereIn('id', array_keys($ordenes))
+                ->orderByRaw("COALESCE(NULLIF(doc_cliente, ''), numero)");
+            if ($conArchivo) $q->whereNull('archivado_at');
         }
 
         // Agrupar: las de una misma campaña van juntas (las sin campaña al final), y dentro las más nuevas primero.
@@ -106,8 +119,16 @@ class WaPedidoController extends Controller
         // Hasta 2000 por página: la pantalla ofrece «Mostrar: Todas» sobre una tabla de alto fijo (20-10).
         $pagina = $q->orderByDesc('id')->paginate(min(2000, max(1, (int) $request->query('per_page', 25))));
 
+        // Lo que se decidió en «Pedidos por cliente» para lo que le falta al cliente de cada orden
+        // (cambiar por otro, esperar o devolver). Sin la tabla, lista vacía y nada cambia.
+        $faltantes = \App\Support\Botica\Faltantes::porOrden($tid);
+
         return response()->json([
-            'items' => collect($pagina->items())->map(fn ($p) => $this->fila($p))->all(),
+            'items' => collect($pagina->items())->map(fn ($p) => $this->fila($p) + [
+                'junto' => in_array($p->estado, self::SIN_DESPACHAR, true) && empty($p->archivado_at ?? null) ? ($juntos[(int) $p->id] ?? null) : null,
+                'faltantes' => $faltantes[(int) $p->id] ?? [],
+            ])->all(),
+            'juntos' => count(array_unique(array_column($juntos, 'clave'))),
             'total' => $pagina->total(), 'page' => $pagina->currentPage(), 'last_page' => $pagina->lastPage(),
             'por_validar' => (int) DB::table('wa_pedidos')->where('company_id', $tid)->where('estado', 'por_validar')->count(),
             // Cuántas hay en cada estado: los filtros muestran el número.
@@ -116,6 +137,75 @@ class WaPedidoController extends Controller
                 ->selectRaw('estado, count(*) as n')->pluck('n', 'estado'),
             'archivados' => $conArchivo ? (int) DB::table('wa_pedidos')->where('company_id', $tid)->whereNotNull('archivado_at')->count() : 0,
         ]);
+    }
+
+    /** Un término del buscador: número de orden (OV01-38, 38, 000038), cliente, teléfono, DNI/RUC o comprobante. */
+    private function coincide($q, string $busca, string $prefijo): void
+    {
+        $dig = preg_replace('/\D/', '', $busca);
+        if (preg_match('/^([A-Za-z]{2}\d{2})-0*(\d{1,9})$/', $busca, $m) && strtoupper($m[1]) === $prefijo) {
+            // «OV01-36» → OV01-000036
+            $q->where('codigo', \App\Support\Botica\PedidoCodigo::formato($m[1], (int) $m[2]));
+        } elseif ($dig !== '' && $dig === $busca && strlen($dig) <= 6) {
+            // Número corto: el n.º de orden, no un pedazo de teléfono.
+            $q->where('codigo', 'like', '%-' . str_pad(ltrim($dig, '0') ?: '0', 6, '0', STR_PAD_LEFT));
+        } else {
+            $like = '%' . mb_strtolower($busca) . '%';
+            $q->where(function ($w) use ($like, $dig) {
+                $w->whereRaw('LOWER(COALESCE(nombre, \'\')) LIKE ?', [$like])
+                  ->orWhereRaw('LOWER(COALESCE(codigo, \'\')) LIKE ?', [$like])
+                  ->orWhereRaw('LOWER(COALESCE(nota, \'\')) LIKE ?', [$like])
+                  ->orWhereRaw('LOWER(COALESCE(items::text, \'\')) LIKE ?', [$like])
+                  ->orWhereIn('sale_id', DB::table('sales')->whereRaw('LOWER(number) LIKE ?', [$like])->select('id'));
+                if (strlen($dig) >= 6) $w->orWhere('numero', 'like', "%{$dig}%")->orWhere('doc_cliente', 'like', "%{$dig}%");
+            });
+        }
+    }
+
+    /** Órdenes que aún no salieron (ni en camino ni entregadas): las que se pueden despachar juntas. */
+    private const SIN_DESPACHAR = ['web', 'por_validar', 'pagado', 'preparando', 'por_recoger'];
+
+    /**
+     * Clientes con más de una orden sin despachar: id de orden → {clave, dni, n, total, primero}.
+     *
+     * Manda el DNI: un cliente compra desde varios celulares y con varios nombres.
+     * Una orden sin DNI (las de WhatsApp) se une por celular, siempre que ese
+     * celular tenga un solo DNI: un teléfono compartido no junta a dos personas.
+     */
+    private function juntos(int $tid, bool $conArchivo, callable $deCampanas): array
+    {
+        $filas = $deCampanas(DB::table('wa_pedidos')->where('company_id', $tid))
+            ->whereIn('estado', self::SIN_DESPACHAR)
+            ->when($conArchivo, fn ($w) => $w->whereNull('archivado_at'))
+            ->get(['id', 'numero', 'doc_cliente', 'total']);
+
+        $docDe = fn ($f) => preg_replace('/\D/', '', (string) $f->doc_cliente);
+        $docsDelCelular = [];
+        foreach ($filas as $f) {
+            if ($docDe($f) !== '' && $f->numero) $docsDelCelular[$f->numero][$docDe($f)] = true;
+        }
+
+        $grupos = [];
+        foreach ($filas as $f) {
+            $doc = $docDe($f);
+            if ($doc === '' && count($docsDelCelular[$f->numero] ?? []) === 1) $doc = (string) array_key_first($docsDelCelular[$f->numero]);
+            $clave = $doc !== '' ? "dni:{$doc}" : "cel:{$f->numero}";
+            if ($doc !== '' || $f->numero) $grupos[$clave][] = $f;
+        }
+
+        $out = [];
+        foreach ($grupos as $clave => $ordenes) {
+            if (count($ordenes) < 2) continue;
+            $grupo = [
+                'clave' => $clave,
+                'dni' => str_starts_with($clave, 'dni:') ? substr($clave, 4) : null,
+                'n' => count($ordenes),
+                'total' => round(array_sum(array_map(fn ($o) => (float) $o->total, $ordenes)), 2),
+                'primero' => min(array_map(fn ($o) => (int) $o->id, $ordenes)),
+            ];
+            foreach ($ordenes as $o) $out[(int) $o->id] = $grupo;
+        }
+        return $out;
     }
 
     public function show(Request $request, $id)
@@ -595,10 +685,31 @@ class WaPedidoController extends Controller
             return response()->json(['message' => "Este pedido está «{$p->estado}»."], 422);
         }
         DB::table('wa_pedidos')->where('id', $p->id)->update(['estado' => 'entregado', 'updated_at' => now()]);
-        $this->avisarCliente($tid, $p->numero, $p->modalidad === 'recojo'
+        // `avisar: false` (Envíos Shalom, al cerrar varias órdenes viejas de una vez): sin WhatsApp.
+        // Sin el campo, como siempre: se avisa.
+        if ($request->boolean('avisar', true)) $this->avisarCliente($tid, $p->numero, $p->modalidad === 'recojo'
             ? "✅ Tu pedido *" . \App\Support\Botica\PedidoCodigo::de($p) . "* fue entregado en tienda. ¡Gracias por tu compra! 💚"
             : "✅ Tu pedido *" . \App\Support\Botica\PedidoCodigo::de($p) . "* fue entregado. ¡Gracias por tu compra! 💚");
         return response()->json(['ok' => true, 'estado' => 'entregado']);
+    }
+
+    /**
+     * POST /botica/wa-pedidos/{id}/no-entregado — deshace «entregado» (se marcó por error o el
+     * paquete no salió): la orden vuelve a «pagado», a la lista de despacho y a «Envíos Shalom».
+     * No se le escribe al cliente: el aviso de entrega, si salió, ya no se puede retirar.
+     */
+    public function noEntregado(Request $request, $id)
+    {
+        $tid = $this->tenantId();
+        if (! $tid || ! $this->hay()) return response()->json(['message' => 'No disponible.'], 400);
+        $p = DB::table('wa_pedidos')->where('company_id', $tid)->where('id', (int) $id)->first();
+        if (! $p) return response()->json(['message' => 'Pedido no encontrado.'], 404);
+        if ($p->estado !== 'entregado') {
+            return response()->json(['message' => "Este pedido está «{$p->estado}», no entregado."], 422);
+        }
+        DB::table('wa_pedidos')->where('id', $p->id)->update(['estado' => 'pagado', 'updated_at' => now()]);
+        Log::info('WaPedido no-entregado: pedido ' . $p->id . ' (' . \App\Support\Botica\PedidoCodigo::de($p) . ') vuelve a pagado por el usuario ' . (int) optional($request->user())->id);
+        return response()->json(['ok' => true, 'estado' => 'pagado']);
     }
 
     /** Manda al cliente el tiempo estimado actual. */

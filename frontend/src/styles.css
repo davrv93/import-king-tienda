@@ -15216,3 +15216,17 @@ textarea {
 /* DataTable · registro recién editado: al volver a la lista se resalta un momento. */
 .std-table tr.dt-enfocada td, .mv-tarjeta.dt-enfocada { background: var(--primary-bg); transition: background .6s ease; }
 .mv-tarjeta.dt-enfocada { box-shadow: 0 0 0 2px var(--primary-border); }
+
+/* ── Controles globales: objetivo táctil de 44 px (auditoría impeccable, 26-11-2026) ──
+   El cerrar de modales y paneles y el borrar del buscador se ven igual que antes;
+   en pantallas táctiles su zona de toque llega a 44 px. El hover usaba --surface,
+   un token que no existe: va con --panel-2. */
+.icon-btn svg { display: block; }
+.searchable-select-clear { display: inline-grid; place-items: center; line-height: 1; }
+.searchable-select-clear:hover { background: var(--panel-2); }
+.searchable-select-clear:focus-visible, .icon-btn:focus-visible { outline: none; box-shadow: var(--focus); }
+@media (pointer: coarse) {
+  .modal-head .icon-btn, .drawer-head .icon-btn { width: 44px; height: 44px; }
+  .searchable-select input { padding-right: 46px; }
+  .searchable-select-clear { right: 0; width: 44px; height: 44px; padding: 0; }
+}

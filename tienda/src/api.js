@@ -37,6 +37,8 @@ export const api = {
     return pedir(`/public/tienda/productos${s ? `?${s}` : ''}`);
   },
   producto: (id) => pedir(`/public/tienda/productos/${id}`),
+  // Sedes de Shalom cerca de { q } (ciudad o distrito) o de { lat, lng } (ubicación del cliente).
+  agencias: (params) => pedir(`/public/tienda/agencias?${new URLSearchParams(params)}`),
   // datos + voucher (Blob/File) → multipart: `datos` en JSON y el archivo aparte.
   pedido: (datos, voucher) => {
     const fd = new FormData();

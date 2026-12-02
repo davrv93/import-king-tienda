@@ -48,8 +48,9 @@ class ProductLotController extends Controller
         // reventaba con un 500 de «numeric field overflow» en la cara del
         // boticario en vez de decirle qué pasó. Pasó 4 veces en producción.
         $request->validate([
-            'lot_number'  => 'required|string',
-            'expiry_date' => 'required|date',
+            // Sin código lo genera el servidor; un perfume no vence.
+            'lot_number'  => 'nullable|string',
+            'expiry_date' => 'nullable|date',
             'qty'         => 'required|numeric|min:0|max:999999999',
             'qty_available' => 'nullable|numeric|min:0|max:999999999',
             'cost'        => 'nullable|numeric|min:0|max:99999999',
@@ -63,6 +64,9 @@ class ProductLotController extends Controller
 
         try {
             return DB::transaction(function () use ($request, $productId) {
+                if (trim((string) $request->input('lot_number')) === '') {
+                    $request->merge(['lot_number' => $this->siguienteCodigo($productId)]);
+                }
                 $payload = $this->payload($request, $productId, true);
                 $id = DB::table('product_lots')->insertGetId($payload);
                 $this->syncProductStock($productId);
@@ -115,15 +119,13 @@ class ProductLotController extends Controller
         // dejaría la mitad escrita si no hubiera transacción, y con ella
         // deshace trabajo que ya se sabía inválido desde el principio.
         Validator::make(['lots' => array_values($lotes)], [
-            'lots.*.lot_number'    => 'required|string',
-            'lots.*.expiry_date'   => 'required|date',
+            'lots.*.lot_number'    => 'nullable|string',
+            'lots.*.expiry_date'   => 'nullable|date',
             'lots.*.qty'           => 'required|numeric|min:0|max:999999999',
             'lots.*.qty_available' => 'nullable|numeric|min:0|max:999999999',
             'lots.*.cost'          => 'nullable|numeric|min:0|max:99999999',
             'lots.*.price'         => 'nullable|numeric|min:0|max:99999999',
         ], [
-            'lots.*.lot_number.required'  => 'Hay una fila sin número de lote.',
-            'lots.*.expiry_date.required' => 'Hay una fila sin fecha de vencimiento.',
             'lots.*.qty.max'   => 'La cantidad es demasiado grande. Revisa el número: ¿se coló un código de barras en el campo?',
             'lots.*.cost.max'  => 'El costo es demasiado grande. Revisa el número.',
             'lots.*.price.max' => 'El precio es demasiado grande. Revisa el número.',
@@ -134,6 +136,9 @@ class ProductLotController extends Controller
                 $creados = [];
                 foreach (array_values($lotes) as $fila) {
                     if (! is_array($fila)) continue;
+                    if (trim((string) ($fila['lot_number'] ?? '')) === '') {
+                        $fila['lot_number'] = $this->siguienteCodigo($productId);
+                    }
                     // `replace()` NO basta: con un cuerpo JSON, `input()` lee
                     // del saco `json()` y no del de la petición, así que la
                     // copia se habría quedado con los datos del padre —es
@@ -180,6 +185,18 @@ class ProductLotController extends Controller
     }
 
     /** Qué número de lote provocó el choque: repetido en la lista o ya en la base. */
+    private function siguienteCodigo($productId): string
+    {
+        $usados = DB::table('product_lots')->where('product_id', $productId)->pluck('lot')
+            ->map(fn ($c) => mb_strtoupper((string) $c))->all();
+        // Se salta lo ocupado: borrar un lote deja un hueco y el índice único
+        // (product_id, lot) no admite repetir.
+        $n = count($usados) + 1;
+        while (in_array("LOTE-{$n}", $usados, true)) $n++;
+
+        return "LOTE-{$n}";
+    }
+
     private function loteRepetido($productId, array $lotes): string
     {
         $vistos = [];
@@ -209,6 +226,9 @@ class ProductLotController extends Controller
                     ->where('product_id', $productId)
                     ->lockForUpdate()
                     ->first();
+                if ($bloqueo = $this->capaDeLoteIngreso($old)) {
+                    return $bloqueo;
+                }
                 if (! $old) {
                     return response()->json(['message' => 'Lote no encontrado.'], 404);
                 }
@@ -266,6 +286,18 @@ class ProductLotController extends Controller
 
                 $this->syncProductStock($productId);
 
+                // Sin este movimiento, corregir la cantidad con ✎ cambiaba el
+                // stock sin dejar rastro y el kardex dejaba de cuadrar.
+                $delta = $newAvailable - $oldAvailable;
+                if (abs($delta) >= 0.001) {
+                    $this->inventoryMovement(
+                        $request, 'ajuste_lote', $productId, (int) $id,
+                        $request->input('lot_number') ?: ($old->lot_number ?? $old->lot ?? null),
+                        $delta, (float) ($old->cost ?? 0), 'product_lot', (int) $id,
+                        "Edición del lote: disponible {$oldAvailable} → {$newAvailable}"
+                    );
+                }
+
                 return response()->json(DB::table('product_lots')->where('id', $id)->first());
             });
         } catch (\Illuminate\Database\QueryException $e) {
@@ -282,18 +314,38 @@ class ProductLotController extends Controller
     }
 
     /** DELETE /products/{productId}/lots/{id} */
-    public function destroy($productId, $id)
+    public function destroy(Request $request, $productId, $id)
     {
         $this->assertOwnedProduct($productId);
 
-        DB::table('product_lots')
-            ->where('id', $id)
-            ->where('product_id', $productId)
-            ->delete();
+        return DB::transaction(function () use ($request, $productId, $id) {
+            $lote = DB::table('product_lots')
+                ->where('id', $id)
+                ->where('product_id', $productId)
+                ->lockForUpdate()
+                ->first();
+            if ($bloqueo = $this->capaDeLoteIngreso($lote)) {
+                return $bloqueo;
+            }
 
-        $this->syncProductStock($productId);
+            DB::table('product_lots')
+                ->where('id', $id)
+                ->where('product_id', $productId)
+                ->delete();
 
-        return response()->json(['deleted' => true]);
+            $this->syncProductStock($productId);
+
+            // Lo que quedaba disponible sale del stock: el kardex tiene que verlo.
+            $resto = (float) ($lote->qty_available ?? 0);
+            if ($lote && $resto > 0) {
+                $this->inventoryMovement(
+                    $request, 'ajuste_lote', $productId, null, $lote->lot_number ?? $lote->lot ?? null,
+                    -$resto, (float) ($lote->cost ?? 0), 'product_lot', (int) $id, 'Lote eliminado'
+                );
+            }
+
+            return response()->json(['deleted' => true]);
+        });
     }
 
     /**
@@ -512,7 +564,7 @@ class ProductLotController extends Controller
         // regla del delta — aquí solo importa el alta.
         $qtyAvailable = min(max(0.0, (float) $request->input('qty_available', $qty)), max(0.0, $qty));
         $lotNumber = $request->input('lot_number');
-        $expiryDate = $request->input('expiry_date');
+        $expiryDate = $request->input('expiry_date') ?: null;
         $data = [
             'product_id'           => $productId,
             'lot'                  => $lotNumber,
@@ -589,6 +641,23 @@ class ProductLotController extends Controller
         } catch (\Throwable $e) {
             Log::warning("PrecioUnitario: no se pudo recalcular el producto {$productId}: " . $e->getMessage());
         }
+    }
+
+    /**
+     * Una capa que pertenece a un lote de ingreso (PEPS) no se edita ni se borra
+     * desde aquí: su saldo solo cambia con un movimiento del lote (venta, merma,
+     * ajuste), que deja rastro en el kardex. Ver LoteIngresoController.
+     */
+    private function capaDeLoteIngreso($capa)
+    {
+        if (! $capa || empty($capa->lote_ingreso_id ?? null)) {
+            return null;
+        }
+        $codigo = DB::table('lotes_ingreso')->where('id', $capa->lote_ingreso_id)->value('codigo');
+
+        return response()->json([
+            'message' => "Este stock pertenece al lote {$codigo}. Cambia las cantidades desde Inventario → Lotes (Agregar stock, Merma o Ajuste) para que quede en el historial.",
+        ], 422);
     }
 
     private function syncProductStock($productId): void

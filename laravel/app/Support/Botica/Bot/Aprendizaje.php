@@ -32,7 +32,7 @@ use Illuminate\Support\Facades\Schema;
  */
 final class Aprendizaje
 {
-    public const TIPOS = ['frase_intencion', 'alias_perfume', 'dato_faltante', 'respuesta_mala', 'sin_respuesta', 'regla_nueva'];
+    public const TIPOS = ['frase_intencion', 'alias_perfume', 'dato_faltante', 'respuesta_mala', 'sin_respuesta', 'regla_nueva', 'sin_conocimiento'];
     public const ESTADOS = ['pendiente', 'aprobada', 'descartada', 'aplicada'];
 
     /** Señales que SIEMPRE generan un caso; las blandas solo si Gemini dice que el bot falló. */
@@ -580,6 +580,43 @@ final class Aprendizaje
             'reconducia' => ! empty($h['reconduce']) ? true : null, 'derivo_por' => $h['deriva'] ?? null,
             'el_cliente_despues_dijo' => $h['seguimiento'] ?? null, 'respuesta' => $h['respuesta'] ?? null,
         ], fn ($v) => $v !== null && $v !== '');
+    }
+
+    // ── hueco de conocimiento (Bot\Conocimiento) ──
+
+    /**
+     * Una pregunta que el bot no supo responder con lo que el dueño cargó (preguntas y documentos): queda como caso
+     * `sin_conocimiento` para que la conteste. Solo en vivo. El texto se enmascara (Bot\Enmascarar) ANTES de guardarse; del
+     * cliente solo quedan los 3 últimos dígitos y una huella con sal. El mismo texto suma `veces` (clientes distintos). Nunca lanza.
+     * El caso nace con su sugerencia «mecánica» (no se manda a Gemini): lo que falta es la respuesta del dueño, que se convierte
+     * en una pregunta con «Convertir en pregunta» (Bot\Preguntas::desdeAprendizaje).
+     */
+    public static function sinConocimiento(int $cid, string $texto, string $numero, string $nombre, string $motivo, array $info = []): void
+    {
+        try {
+            if (! self::disponible()) return;
+            $cfg = Config::de($cid);
+            $mask = mb_substr(Enmascarar::texto($texto, ['nombre' => $nombre, 'numero' => $numero, 'tienda_url' => (string) ($cfg['negocio']['tienda_url'] ?? '')]), 0, 500);
+            $norm = Texto::norm($mask);
+            if ($norm === '') return;
+            $motivos = [
+                'no_se' => 'Había texto en tus documentos sobre esto, pero no alcanzó para responder con seguridad.',
+                'verificador' => 'La respuesta redactada traía una cifra o dato que no está en tus documentos y se descartó.',
+                'error_gemini' => 'Gemini no contestó a tiempo.', 'sin_ia' => 'Falta la IA para redactar la respuesta.',
+                'faq_cerca' => 'Se parece a una de tus preguntas, pero no lo suficiente para contestarla sin riesgo.',
+                'contradice_catalogo' => 'El texto habla de precio o stock de un perfume: eso lo da el catálogo.',
+            ];
+            $resumen = $motivos[$motivo] ?? 'No hay nada cargado que lo responda.';
+            self::guardar($cid, [
+                'msg_id' => 'cc:' . sha1(self::clave($numero) . '|' . $norm . '|' . intdiv(time(), 300)), 'cliente' => Enmascarar::huella($cid, $numero), 'fin' => Enmascarar::fin($numero),
+                'at' => time(), 'texto' => $mask, 'hash' => sha1($norm . '|sin_conocimiento'), 'tipo' => 'sin_conocimiento', 'senal' => 'sin_conocimiento', 'modo' => 'clientes',
+                'mecanico' => true, 'contexto' => [], 'lo_que_hizo' => ['motivo' => $motivo, 'detalle' => $resumen, 'respuesta' => null] + array_intersect_key($info, array_flip(['fragmentos', 'faq', 'puntaje'])),
+                'sugerencia' => ['intencion' => null, 'frases' => [], 'motivo' => $resumen, 'respuesta' => null, 'dato_faltante' => null, 'confianza' => 1.0, 'mecanico' => true],
+                'senales' => ['sin_conocimiento'],
+            ]);
+        } catch (\Throwable $e) {
+            Log::info('Aprendizaje sinConocimiento: ' . $e->getMessage());
+        }
     }
 
     // ── persistencia ──

@@ -3,6 +3,7 @@ import { api, BASE, img, soles, slugify, esc } from './api.js';
 import { revelar, partir, alScroll, rodarCodigo, transicion, QUIETO } from './anim.js';
 import { ciudadHTML, animarCiudad } from './ciudad.js';
 import { disenoTienda, perfumesPortada, paginaCatalogo } from './presentacion.js';
+import { agenciasHTML, montarAgencias } from './agencias.js';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Tienda web de Import King. Sin framework: cada vista es una función que
@@ -724,6 +725,9 @@ function vPedido(main) {
     return;
   }
   const previo = leer('ik_cliente_v1', {});
+  // Envío a provincia por Shalom: solo si la tienda lo encendió. El cliente busca su ciudad y escoge
+  // la sede en el mapa (agencias.js); si no aparece, la escribe a mano.
+  const shalom = !!tienda.shalom;
   const metodoInicial = (tienda.pago?.yape?.numero || !tienda.pago?.transferencia?.cuenta) ? 'yape' : 'transferencia';
   main.innerHTML = `
     <section class="sec checkout">
@@ -734,6 +738,20 @@ function vPedido(main) {
           <fieldset data-rv><legend>Tus datos</legend>
             <label>Nombre y apellidos<input name="nombre" autocomplete="name" required value="${esc(previo.nombre || '')}" /></label>
             <label>Número de celular<input name="telefono" inputmode="tel" autocomplete="tel" placeholder="9XX XXX XXX" required value="${esc(previo.telefono || '')}" /></label>
+            <label class="doc-campo"><span data-doc-label>DNI</span><input name="doc" inputmode="numeric" maxlength="11" required value="${esc(previo.doc || '')}" /></label>
+          </fieldset>
+          <fieldset data-rv><legend>Entrega</legend>
+            <div class="seg" role="radiogroup" aria-label="Entrega">
+              <label><input type="radio" name="modalidad" value="recojo" checked /><span>Recojo en tienda</span></label>
+              <label><input type="radio" name="modalidad" value="delivery" /><span>Delivery</span></label>
+              ${shalom ? '<label><input type="radio" name="modalidad" value="shalom" /><span>Envío por Shalom</span></label>' : ''}
+            </div>
+            <label class="solo-delivery">Dirección de entrega<input name="direccion" autocomplete="street-address" placeholder="Calle, número, distrito y referencia" value="${esc(previo.direccion || '')}" /></label>
+            ${shalom ? `
+            <div class="solo-shalom">
+              ${agenciasHTML(previo)}
+              <small class="co-ayuda">El envío lo pagas al recoger en la oficina. Lleva tu DNI.</small>
+            </div>` : ''}
           </fieldset>
           <fieldset data-rv><legend>Pago</legend>
             <div class="seg" role="radiogroup" aria-label="Medio de pago">
@@ -752,19 +770,13 @@ function vPedido(main) {
             </label>
           </fieldset>
           <details class="mas-opciones" data-rv>
-            <summary>Más opciones <small>${comps.length > 1 ? 'comprobante, ' : ''}delivery o una nota</small></summary>
+            <summary>Más opciones <small>${comps.length > 1 ? 'comprobante o ' : ''}una nota</small></summary>
             <div class="mas-cuerpo">
               ${comps.length > 1 ? `
               <div class="seg" role="radiogroup" aria-label="Comprobante">
                 ${comps.map((c, i) => `<label><input type="radio" name="comprobante" value="${c}"${i === 0 ? ' checked' : ''} /><span>${NOMBRE_COMP[c]}</span></label>`).join('')}
-              </div>
-              <label class="doc-campo"><span data-doc-label>DNI <small>opcional</small></span><input name="doc" inputmode="numeric" maxlength="11" /></label>`
+              </div>`
               : `<input type="hidden" name="comprobante" value="${comps[0]}" /><p class="co-comp">Recibes ${NOMBRE_COMP_UN[comps[0]]} con tu pedido.</p>`}
-              <div class="seg" role="radiogroup" aria-label="Entrega">
-                <label><input type="radio" name="modalidad" value="recojo" checked /><span>Recojo en tienda</span></label>
-                <label><input type="radio" name="modalidad" value="delivery" /><span>Delivery</span></label>
-              </div>
-              <label class="solo-delivery">Dirección de entrega<input name="direccion" autocomplete="street-address" placeholder="Calle, número, distrito y referencia" value="${esc(previo.direccion || '')}" /></label>
               <label>Nota para la tienda<textarea name="nota" rows="2" maxlength="300"></textarea></label>
             </div>
           </details>
@@ -785,6 +797,7 @@ function vPedido(main) {
     </section>`;
   const form = main.querySelector('form');
   const panel = form.querySelector('[data-pago-panel]');
+  const ag = shalom ? montarAgencias(form.querySelector('[data-ag]'), previo) : null;
   let voucher = null;
   const sync = () => {
     panel.innerHTML = datosDePago(form.pago.value);
@@ -793,8 +806,9 @@ function vPedido(main) {
     }));
     const del = form.modalidad.value === 'delivery';
     form.querySelectorAll('.solo-delivery').forEach((e) => (e.hidden = !del));
+    form.querySelectorAll('.solo-shalom').forEach((e) => (e.hidden = form.modalidad.value !== 'shalom'));
     const lbl = form.querySelector('[data-doc-label]');
-    if (lbl) lbl.innerHTML = form.comprobante.value === 'factura' ? 'RUC' : 'DNI <small>opcional</small>';
+    if (lbl) lbl.innerHTML = form.comprobante.value === 'factura' ? 'RUC' : 'DNI';
   };
   form.addEventListener('change', (e) => { if (e.target.name !== 'voucher') sync(); });
   form.terminos.addEventListener('change', () => form.querySelector('[data-terminos]').classList.remove('mal'));
@@ -821,6 +835,12 @@ function vPedido(main) {
       err.hidden = false; err.textContent = 'Acepta los términos de la preventa para enviar tu pedido.';
       return;
     }
+    const envio = fd.get('modalidad') === 'shalom' && ag ? ag.valor() : { sede: null, agencia: '' };
+    if (fd.get('modalidad') === 'shalom' && !envio.sede && envio.agencia.length < 3) {
+      ag?.error();
+      err.hidden = false; err.textContent = 'Escoge tu agencia Shalom o escríbela.';
+      return;
+    }
     if (!voucher) {
       form.querySelector('[data-voucher-caja]').classList.add('mal');
       err.hidden = false; err.textContent = 'Adjunta la captura de tu Yape o de tu transferencia.';
@@ -828,13 +848,18 @@ function vPedido(main) {
     }
     const btn = form.querySelector('[type=submit]'); btn.disabled = true; btn.textContent = 'Enviando…';
     const cliente = { nombre: fd.get('nombre'), telefono: fd.get('telefono'), doc: fd.get('doc') };
+    const { agencia, sede } = envio;
     try {
       const r = await api.pedido({
         web: fd.get('web'), cliente, items: bolsa.items.map((i) => ({ id: i.id, q: i.q })),
-        modalidad: fd.get('modalidad'), direccion: fd.get('direccion'), comprobante: fd.get('comprobante'),
+        modalidad: fd.get('modalidad'), direccion: fd.get('direccion'), agencia, sede, comprobante: fd.get('comprobante'),
         pago: fd.get('pago'), nota: fd.get('nota'),
       }, voucher);
-      guardar('ik_cliente_v1', { nombre: cliente.nombre, telefono: cliente.telefono, direccion: fd.get('direccion') });
+      guardar('ik_cliente_v1', {
+        nombre: cliente.nombre, telefono: cliente.telefono, doc: cliente.doc, direccion: fd.get('direccion'),
+        // La sede escogida se recuerda para la próxima compra (o lo que escribió a mano).
+        agencia: sede ? '' : agencia || previo.agencia, sede: sede || (agencia ? null : previo.sede || null),
+      });
       const mios = leer('ik_pedidos_v1', []);
       mios.unshift({ codigo: r.codigo, firma: r.firma, total: r.total, fecha: new Date().toISOString() });
       guardar('ik_pedidos_v1', mios.slice(0, 30));
@@ -848,12 +873,14 @@ function vPedido(main) {
       (ex.data?.ajustes || []).forEach((a) => bolsa.fijar(Number(a.id), Number(a.max)));
       const errs = ex.data?.errores || {};
       Object.keys(errs).forEach((k) => (k === 'voucher' ? form.querySelector('[data-voucher-caja]') : form.querySelector(`[name=${k}]`)?.closest('label'))?.classList.add('mal'));
-      if (errs.doc || errs.direccion) form.querySelector('.mas-opciones').open = true;
+      if (errs.agencia) ag?.error(errs.agencia);
     }
   };
 }
 
 const ETAPAS = ['Recibido', 'Pago por confirmar', 'Pagado', 'En camino', 'Entregado'];
+const entregaTxt = (o) => (o.modalidad === 'delivery' ? `Delivery · ${esc(o.direccion || '')}`
+  : o.modalidad === 'shalom' ? `Envío por Shalom · ${esc((o.direccion || '').replace(/^Agencia Shalom: /, ''))}` : 'Recojo en tienda');
 
 // Documento A4 de la orden («Descargar orden»): solo existe al imprimir. Lleva sus
 // propios márgenes y fondos, así se ve igual aunque el navegador quite márgenes o gráficos.
@@ -892,7 +919,7 @@ function ordenPdfHTML(o, { etapas, fecha, cerrado }) {
 
     <dl class="opdf-datos">
       ${fila('Cliente', esc(o.cliente || '—'))}
-      ${fila('Entrega', o.modalidad === 'delivery' ? `Delivery · ${esc(o.direccion || '')}` : 'Recojo en tienda')}
+      ${fila('Entrega', entregaTxt(o))}
       ${fila('Pago', esc(o.pago ? o.pago[0].toUpperCase() + o.pago.slice(1) : '—'))}
       ${fila('Comprobante', esc(comp))}
     </dl>
@@ -971,7 +998,7 @@ async function vOrden(main, codigo, firma) {
         </table>
         <dl class="rep-datos">
           <div><dt>Cliente</dt><dd>${esc(o.cliente)}</dd></div>
-          <div><dt>Entrega</dt><dd>${o.modalidad === 'delivery' ? `Delivery · ${esc(o.direccion)}` : 'Recojo en tienda'}</dd></div>
+          <div><dt>Entrega</dt><dd>${entregaTxt(o)}</dd></div>
           <div><dt>Pago</dt><dd>${esc(o.pago ? o.pago[0].toUpperCase() + o.pago.slice(1) : '—')}</dd></div>
           <div><dt>Comprobante</dt><dd>${o.comprobante ? `${esc(o.comprobante.numero)}${o.comprobante.url ? ` · <a href="${BASE}api${o.comprobante.url}" target="_blank" rel="noopener">Ver comprobante</a>` : ''}` : esc({ boleta: 'Boleta', factura: 'Factura', nota: 'Nota de venta' }[o.comprobante_tipo] || '—') + (o.etapa < 2 ? ' · se emite al confirmar el pago' : '')}</dd></div>
           ${o.vence ? `<div><dt>Vigencia</dt><dd>Hasta el ${new Date(o.vence.replace(' ', 'T')).toLocaleDateString('es-PE', { dateStyle: 'long' })}</dd></div>` : ''}

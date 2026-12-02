@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Support\AgenciasShalom;
 use App\Support\Botica\HubApp;
 use App\Support\Botica\PedidoCodigo;
 use App\Support\GlobalSetting;
@@ -156,6 +157,9 @@ class TiendaController extends Controller
             'categorias' => $cats,
             'pagos'     => ['yape', 'transferencia'],
             'comprobantes' => $c['comprobantes'] ?? ['nota'],
+            // El cliente escribe la oficina: una lista habría que actualizarla cada vez
+            // que Shalom cambia de sedes.
+            'shalom'    => ! empty($c['shalom']),
             // Datos para pagar: se muestran en el checkout. Viven en la config
             // de la tienda (vitrina.c{id}.json → pagos); vacío = no se ofrece.
             'pago'      => [
@@ -290,6 +294,55 @@ class TiendaController extends Controller
         return substr(hash_hmac('sha256', "tienda-orden:{$tid}:{$codigo}", (string) config('app.key')), 0, 24);
     }
 
+    /**
+     * GET /public/tienda/agencias?q=Tarapoto · ?lat=&lng=
+     * Sedes de Shalom cerca de la ciudad que escribe el cliente o de su ubicación
+     * (checkout, envío a provincia). Fuente y costos: App\Support\AgenciasShalom.
+     */
+    public function agencias(Request $request)
+    {
+        $t = $this->tenant();
+        if (! $this->abierta($t)) return response()->json(['message' => 'Tienda no disponible.'], 404);
+        $tid = (int) $t->id;
+        if (empty($this->cfg($tid)['shalom'])) return response()->json(['message' => 'La tienda no hace envíos por Shalom.'], 404);
+        if (! AgenciasShalom::disponible()) {
+            return response()->json(['message' => 'El buscador de agencias no está disponible. Escribe tu agencia.', 'sin_buscador' => true], 503);
+        }
+        // Freno propio por IP (cada búsqueda nueva se paga en Google).
+        $ip = (string) $request->ip();
+        foreach ([["tienda-agencias-m:{$tid}:{$ip}", 20, 60], ["tienda-agencias-h:{$tid}:{$ip}", 150, 3600]] as [$k, $max, $seg]) {
+            if (RateLimiter::tooManyAttempts($k, $max)) {
+                return response()->json(['message' => 'Hiciste muchas búsquedas seguidas. Espera un momento.'], 429);
+            }
+            RateLimiter::hit($k, $seg);
+        }
+        $lat = $request->query('lat');
+        $lng = $request->query('lng');
+        try {
+            $r = is_numeric($lat) && is_numeric($lng)
+                ? AgenciasShalom::cerca($tid, (float) $lat, (float) $lng)
+                : AgenciasShalom::enCiudad($tid, mb_substr((string) $request->query('q', ''), 0, 80));
+        } catch (\RuntimeException $e) {
+            $st = in_array($e->getCode(), [422, 503], true) ? $e->getCode() : 422;
+            return response()->json(['message' => $e->getMessage(), 'sin_buscador' => $st === 503], $st);
+        }
+        $r['mapa'] = '/public/tienda/agencias/mapa?' . http_build_query(['c' => $r['clave']] + ($r['yo'] ? ['yo' => 1] : []));
+        return response()->json($r);
+    }
+
+    /** GET /public/tienda/agencias/mapa?c=&sel=&yo= — el mapa (PNG) de una búsqueda ya hecha. La clave de Google no sale del servidor. */
+    public function agenciasMapa(Request $request)
+    {
+        $t = $this->tenant();
+        if (! $this->abierta($t)) return response('', 404);
+        $tid = (int) $t->id;
+        if (empty($this->cfg($tid)['shalom'])) return response('', 404);
+        $sel = $request->query('sel');
+        $png = AgenciasShalom::mapa($tid, (string) $request->query('c', ''), is_numeric($sel) ? max(0, min(30, (int) $sel)) : null, $request->boolean('yo'));
+        if ($png === null) return response('', 404);
+        return response($png, 200, ['Content-Type' => 'image/png', 'Cache-Control' => 'public, max-age=86400']);
+    }
+
     /** POST /public/tienda/pedido — crea el pedido y devuelve su número de orden. */
     public function pedido(Request $request)
     {
@@ -327,8 +380,25 @@ class TiendaController extends Controller
         // Solo los comprobantes que la empresa habilitó para la tienda (por defecto, nota de venta).
         $permitidos = $this->cfg($tid)['comprobantes'] ?? ['nota'];
         $tipo = in_array($in('comprobante'), $permitidos, true) ? $in('comprobante') : $permitidos[0];
-        $modalidad = $in('modalidad') === 'delivery' ? 'delivery' : 'recojo';
+        $modalidad = in_array($in('modalidad'), ['delivery', 'shalom'], true) ? $in('modalidad') : 'recojo';
+        if ($modalidad === 'shalom' && empty($this->cfg($tid)['shalom'])) $modalidad = 'recojo';
         $direccion = mb_substr(trim((string) $in('direccion', '')), 0, 300);
+        // Envío a provincia por Shalom: la oficina que escribe el cliente. Va en direccion_texto: lo muestran ya la orden, el ticket y la venta.
+        $agencia = mb_substr(trim((string) $in('agencia', '')), 0, 160);
+        // La sede que el cliente escogió del buscador (nombre, dirección y punto en el mapa). Si no la
+        // encontró, escribe la oficina a mano y llega solo `agencia`, como antes.
+        $sede = (array) $in('sede', []);
+        $sLat = $sede['lat'] ?? null;
+        $sLng = $sede['lng'] ?? null;
+        $sNom = mb_substr(trim(preg_replace('/\s+/u', ' ', (string) ($sede['nombre'] ?? ''))), 0, 120);
+        $sDir = mb_substr(trim(preg_replace('/\s+/u', ' ', (string) ($sede['direccion'] ?? ''))), 0, 200);
+        // Referencia del catálogo de Shalom («junto al terminal…»): ayuda a quien despacha y al cliente.
+        $sRef = mb_substr(trim(preg_replace('/\s+/u', ' ', (string) ($sede['referencia'] ?? ''))), 0, 90);
+        if ($sRef !== '' && $sDir !== '') $sDir .= " (Ref.: {$sRef})";
+        $conSede = $modalidad === 'shalom' && $sNom !== '' && is_numeric($sLat) && is_numeric($sLng)
+            && (float) $sLat > -18.5 && (float) $sLat < 0.1 && (float) $sLng > -81.5 && (float) $sLng < -68.5;
+        if ($conSede) $agencia = mb_substr($sNom . ($sDir !== '' ? " — {$sDir}" : ''), 0, 300);
+        if ($modalidad === 'shalom') $direccion = $agencia !== '' ? "Agencia Shalom: {$agencia}" : '';
         $pago = in_array($in('pago'), ['yape', 'plin', 'transferencia', 'efectivo'], true) ? $in('pago') : 'yape';
         $nota = mb_substr(trim((string) $in('nota', '')), 0, 300);
 
@@ -337,8 +407,12 @@ class TiendaController extends Controller
         if (! preg_match('/^9\d{8}$/', $tel)) $errores['telefono'] = 'Escribe un celular de 9 dígitos.';
         if ($email !== '' && ! filter_var($email, FILTER_VALIDATE_EMAIL)) $errores['email'] = 'Ese correo no parece válido.';
         if ($tipo === 'factura' && strlen($doc) !== 11) $errores['doc'] = 'La factura necesita un RUC de 11 dígitos.';
+        // Obligatorio: es lo único que une los pedidos de un cliente con varios celulares.
+        if ($tipo !== 'factura' && $doc === '') $errores['doc'] = 'Escribe tu DNI.';
         if ($tipo === 'boleta' && $doc !== '' && ! in_array(strlen($doc), [8, 11], true)) $errores['doc'] = 'El DNI tiene 8 dígitos.';
         if ($modalidad === 'delivery' && mb_strlen($direccion) < 6) $errores['direccion'] = 'Necesitamos la dirección de entrega.';
+        if ($modalidad === 'shalom' && mb_strlen($agencia) < 3) $errores['agencia'] = 'Escoge tu agencia Shalom o escríbela.';
+        if ($tipo === 'nota' && $doc !== '' && strlen($doc) !== 8) $errores['doc'] = 'El DNI tiene 8 dígitos.';
 
         // Voucher obligatorio: el tipo se decide por el CONTENIDO, no por el
         // nombre ni por lo que dice el navegador.
@@ -401,7 +475,9 @@ class TiendaController extends Controller
             'company_id' => $tid, 'numero' => '51' . $tel, 'nombre' => $nombre,
             'estado' => 'web', 'origen' => 'web',
             'items' => json_encode($items, JSON_UNESCAPED_UNICODE), 'total' => round($total, 2),
-            'modalidad' => $modalidad, 'direccion_texto' => $modalidad === 'delivery' ? $direccion : null,
+            'modalidad' => $modalidad, 'direccion_texto' => $modalidad !== 'recojo' ? $direccion : null,
+            // Punto de la sede Shalom escogida: el sistema la abre en el mapa.
+            'lat' => $conSede ? round((float) $sLat, 7) : null, 'lng' => $conSede ? round((float) $sLng, 7) : null,
             'comprobante_tipo' => $tipo, 'doc_cliente' => $doc ?: null,
             'email' => $email ?: null, 'pago_metodo' => $pago,
             'nota' => $nota !== '' ? 'Tienda web · ' . $nota : 'Tienda web',

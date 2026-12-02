@@ -11,17 +11,38 @@ import '../styles/vistas/ordenes.css';
 import '../styles/vistas/campanas.css';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { apiFetch, asArray, Button, Field, intFmt, Modal, SearchableSelect, useActiveMicroApps, useDialog, useToast } from '../core/shared.jsx';
-import { agruparPorCampana, etiquetaOpcion } from '../core/campanas.js';
+import { agruparPorCampana, claseColor, etiquetaOpcion } from '../core/campanas.js';
 import CampanaPill from '../components/campanas/CampanaPill.jsx';
+import FaltantesOrden from '../components/pedidos/FaltantesOrden.jsx';
+import EnviosShalom, { agenciaDe } from '../components/pedidos/EnviosShalom.jsx';
 import CampanaSelector from '../components/campanas/CampanaSelector.jsx';
 import { usePermission } from '../core/permissions.js';
 import { getActiveVertical } from '../verticals/index.js';
 import { buildOrdenTicketHTML, openPrintWindow } from '../core/impresion.js';
 import NavIcon from '../components/NavIcon.jsx';
 import TrazasLista from '../components/TrazasLista.jsx';
-import { getTicketCfg, ticketCSS } from '../core/shared.jsx';
+import { getTicketCfg, ticketCSS, ticketPageSizeScript, MEDIA_A4 } from '../core/shared.jsx';
 
 const soles = (v) => 'S/ ' + Number(v || 0).toFixed(2);
+const ENTREGA = { delivery: 'Delivery', recojo: 'Recojo', shalom: 'Shalom' };
+// Sin repartidor de por medio: se marcan entregadas desde la lista.
+const entregable = (x) => x.estado === 'pagado' && ['recojo', 'shalom'].includes(x.modalidad);
+
+// Mismo cliente con varias órdenes sin despachar (la mañana y la tarde): cada grupo
+// lleva un color fijo (por su primera orden) para verlas juntas al despachar.
+const COLORES_JUNTO = ['info', 'yape', 'plin', 'warning', 'success', 'primary', 'danger'];
+const colorJunto = (j) => claseColor(COLORES_JUNTO[(j?.primero || 0) % COLORES_JUNTO.length]);
+function agruparPorCliente(items = []) {
+  const grupos = [];
+  const porClave = new Map();
+  for (const x of items) {
+    const clave = x?.junto?.clave || `solo-${x.id}`;
+    let g = porClave.get(clave);
+    if (!g) { g = { clave, junto: x?.junto || null, nombre: x?.nombre, numero: x?.numero, items: [], n: 0, total: 0 }; porClave.set(clave, g); grupos.push(g); }
+    g.items.push(x); g.n += 1; g.total += Number(x?.total || 0);
+  }
+  return grupos;
+}
 
 // wa.me con el mensaje ya escrito: el operario lo revisa y lo envía desde su WhatsApp.
 function enlaceWhatsApp(o) {
@@ -74,10 +95,27 @@ const GRUPO_ESTADOS = {
   g_entregado: ['entregado'],
   g_rechazado: ['rechazado', 'cancelado', 'vencido'],
 };
+// Agrupar por cliente solo junta órdenes sin despachar: en estos filtros no hay ninguna.
+const FILTROS_CERRADOS = ['g_entregado', 'g_rechazado', 'g_archivado', 'rechazado'];
 const PAGO = { yape: 'Yape', plin: 'Plin', transferencia: 'Transferencia', efectivo: 'Efectivo' };
 // Etapa de prospección de la conversación de WhatsApp (PagoWhatsApp::ETAPAS).
 const ETAPA = { nuevo: 'Nuevo', interesado: 'Interesado', cotizando: 'Cotizando', orden: 'Orden creada', pago: 'Pago por confirmar', cerrada: 'Venta cerrada', perdido: 'Perdido' };
 const sinProductos = (x) => !(x?.items || []).length;
+
+// Los dos checks a la vez: secciones por campaña y, dentro de cada una, sus clientes.
+function agruparPorCampanaYCliente(items = []) {
+  return agruparPorCampana(items).flatMap((c) => agruparPorCliente(c.items).map((g, i) => ({
+    ...g, clave: `${c.clave}-${g.clave}`, seccion: i === 0 ? c : null,
+  })));
+}
+function PillJunto({ j, onClick }) {
+  return (
+    <button type="button" className={`ord-junto-pill ${colorJunto(j)}`} onClick={onClick}
+      title={`Este cliente tiene ${j.n} órdenes sin despachar (${soles(j.total)}). Toca para ver solo las suyas.`}>
+      Mismo cliente · {j.n}
+    </button>
+  );
+}
 
 function ChipEstado({ estado }) {
   const e = (ES_TIENDA() && ESTADOS_TIENDA[estado]) || ESTADOS[estado] || { label: estado, color: '#64748b' };
@@ -112,6 +150,18 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
   });
   const [buscaQ, setBuscaQ] = useState(busca);
   useEffect(() => { const t = setTimeout(() => setBuscaQ(busca.trim()), 300); return () => clearTimeout(t); }, [busca]);
+  // Chips del buscador: Enter fija lo escrito y se puede seguir con otro cliente o DNI.
+  const [terminos, setTerminos] = useState([]);
+  const hayBusqueda = !!buscaQ || terminos.length > 0;
+  const fijarTermino = () => {
+    const t = busca.trim();
+    if (t && !terminos.includes(t)) setTerminos((prev) => [...prev, t]);
+    setBusca(''); setBuscaQ('');
+  };
+  const teclaBusca = (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); fijarTermino(); }
+    if (e.key === 'Backspace' && !busca) setTerminos((prev) => prev.slice(0, -1));
+  };
   const [items, setItems] = useState([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -133,8 +183,14 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
   // Tienda web: comprobantes habilitados (Tienda web → Cobro) y lo que el cajero
   // elige al confirmar: tipo + documento del cliente.
   const [compsTienda, setCompsTienda] = useState(['nota']);
+  // Envío por Shalom encendido en la tienda: habilita «Envíos Shalom» (rótulos y Excel).
+  const [shalomOn, setShalomOn] = useState(false);
+  const [enviosAbierto, setEnviosAbierto] = useState(false);
   const [emitir, setEmitir] = useState({ tipo: 'nota', doc: '', nombre: '' });
   const [ticketVista, setTicketVista] = useState(null); // orden cuyo ticket se previsualiza
+  // Tamaño del ticket de la orden: media hoja A4 (impresora normal) o el de la ticketera.
+  const [tamTicket, setTamTicket] = useState(tamTicketGuardado);
+  const cambiarTamTicket = (t) => { setTamTicket(t); try { localStorage.setItem(CLAVE_TAM_TICKET, t); } catch { /* vale para esta sesión */ } };
   const [trackId, setTrackId] = useState(null);    // pedido con el panel de seguimiento abierto
   const [tracking, setTracking] = useState(null);
   const [confAbierta, setConfAbierta] = useState(false);
@@ -149,7 +205,7 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
   const conCampanas = useActiveMicroApps(!!currentUser).includes('campanas');
   const [campanas, setCampanas] = useState([]);
   const [sinCampanaN, setSinCampanaN] = useState(null);
-  const [campanaFiltro, setCampanaFiltro] = useState('');   // '' todas · 'sin' · id
+  const [campanaFiltro, setCampanaFiltro] = useState([]);   // [] todas · 'sin' · ids
   const [agrupar, setAgrupar] = useState(() => { try { return localStorage.getItem('ordenes:agrupar') === '1'; } catch { return false; } });
   const cambiarAgrupar = (v) => { setAgrupar(v); try { localStorage.setItem('ordenes:agrupar', v ? '1' : '0'); } catch { /* sin almacenamiento */ } };
   const cargarCampanas = useCallback(async () => {
@@ -157,17 +213,42 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
     catch { setCampanas([]); }
   }, []);
   useEffect(() => { if (conCampanas) cargarCampanas(); }, [conCampanas, cargarCampanas]);
-  const grupos = useMemo(() => (conCampanas && agrupar ? agruparPorCampana(items) : null), [conCampanas, agrupar, items]);
+  // Agrupar por cliente: solo los clientes con más de una orden sin despachar, juntas.
+  const [juntos, setJuntos] = useState(() => { try { return localStorage.getItem('ordenes:porCliente') === '1'; } catch { return false; } });
+  const cambiarJuntos = (v) => { setJuntos(v); try { localStorage.setItem('ordenes:porCliente', v ? '1' : '0'); } catch { /* sin almacenamiento */ } };
+  const [juntosN, setJuntosN] = useState(0);
+  // «Mismo cliente · N» abre solo a ese cliente; la casilla sigue mostrando a todos.
+  const [clienteSel, setClienteSel] = useState(null);
+  const agrupable = !FILTROS_CERRADOS.includes(filtro) || hayBusqueda;
+  const verGrupos = !!clienteSel || (juntos && agrupable);
+  // Órdenes del grupo que NO entran en «Entregar juntas»: de entrada entran todas.
+  const [apartadas, setApartadas] = useState(() => new Set());
+  const apartar = (id, marcada) => setApartadas((prev) => {
+    const s = new Set(prev);
+    if (marcada) s.delete(id); else s.add(id);
+    return s;
+  });
+  const marcadas = (g) => g.items.filter((x) => entregable(x) && !apartadas.has(x.id));
+  const porCampana = conCampanas && agrupar;
+  const grupos = useMemo(() => {
+    if (verGrupos) return porCampana ? agruparPorCampanaYCliente(items) : agruparPorCliente(items);
+    return porCampana ? agruparPorCampana(items) : null;
+  }, [verGrupos, porCampana, items]);
+  const seccionDe = (g) => (verGrupos ? g.seccion : g);
 
   const cargar = useCallback(async (pagina = 1) => {
     setLoading(true);
     try {
       const qs = new URLSearchParams({ page: String(pagina), per_page: porPagina === 'todas' ? '2000' : porPagina });
-      if (filtro && !buscaQ) qs.set('estado', filtro);
+      if (verGrupos) qs.set('juntos', '1');
+      if (clienteSel) qs.set('cliente', clienteSel);
+      else if (filtro && !hayBusqueda) qs.set('estado', filtro);
       if (buscaQ) qs.set('q', buscaQ);
+      terminos.forEach((t) => qs.append('terminos[]', t));
       if (conCampanas) {
-        if (campanaFiltro === 'sin') qs.set('sin_campana', '1');
-        else if (campanaFiltro) qs.set('campana_id', campanaFiltro);
+        if (campanaFiltro.includes('sin')) qs.set('sin_campana', '1');
+        const ids = campanaFiltro.filter((c) => c !== 'sin');
+        if (ids.length) qs.set('campana_ids', ids.join(','));
         if (agrupar) qs.set('agrupar', 'campana');
       }
       const r = await apiFetch(`/botica/wa-pedidos?${qs}`);
@@ -176,10 +257,11 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
       setPorValidar(r?.por_validar || 0);
       setConteos(r?.conteos || {});
       setArchivadas(Number(r?.archivados || 0));
+      setJuntosN(Number(r?.juntos || 0));
       setSinTabla(!!r?.sin_tabla);
     } catch (e) { aviso(e.message || 'No se pudo cargar los pedidos.', 'danger'); }
     finally { setLoading(false); }
-  }, [filtro, buscaQ, aviso, conCampanas, campanaFiltro, agrupar, porPagina]);
+  }, [filtro, buscaQ, terminos, hayBusqueda, aviso, conCampanas, campanaFiltro, agrupar, porPagina, verGrupos, clienteSel]);
 
   useEffect(() => { cargar(1); }, [cargar]);
 
@@ -192,7 +274,10 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
 
   useEffect(() => {
     apiFetch('/botica/wa-pedidos/config').then(setConfig).catch(() => {});
-    if (ES_TIENDA()) apiFetch('/botica/vitrina/config').then((r) => setCompsTienda(r?.config?.comprobantes?.length ? r.config.comprobantes : ['nota'])).catch(() => {});
+    if (ES_TIENDA()) apiFetch('/botica/vitrina/config').then((r) => {
+      setCompsTienda(r?.config?.comprobantes?.length ? r.config.comprobantes : ['nota']);
+      setShalomOn(!!r?.config?.shalom);
+    }).catch(() => {});
   }, []);
 
   const abrirDetalle = async (id) => {
@@ -387,6 +472,35 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
     } catch (e) { aviso(e.message || 'No se pudo marcar.', 'danger'); }
   };
 
+  // Deshace «entregado» (se marcó por error o el paquete no salió): vuelve a «Pagado», sin WhatsApp.
+  const marcarNoEntregado = async (id) => {
+    const ok = await dialog.confirm({ title: '¿Marcar como no entregado?', text: 'La orden vuelve a «Pagado» y a la lista por despachar. No se le avisa al cliente.' });
+    if (!ok) return;
+    try {
+      await apiFetch(`/botica/wa-pedidos/${id}/no-entregado`, { method: 'POST', body: {} });
+      aviso('La orden volvió a «Pagado».', 'success');
+      setDetalle(null); cargar(page);
+    } catch (e) { aviso(e.message || 'No se pudo deshacer la entrega.', 'danger'); }
+  };
+
+  const entregarJuntas = async (g) => {
+    const lista = marcadas(g);
+    const ok = await dialog.confirm({
+      title: `¿Entregar ${lista.length} ${lista.length === 1 ? 'orden' : 'órdenes'} de ${g.nombre || 'este cliente'}?`,
+      text: 'El cliente recibirá una confirmación por WhatsApp por cada orden.',
+    });
+    if (!ok) return;
+    let hechas = 0;
+    for (const x of lista) {
+      try {
+        await apiFetch(`/botica/wa-pedidos/${x.id}/entregado`, { method: 'POST', body: {} });
+        hechas += 1;
+      } catch { /* la que falla se queda en la lista */ }
+    }
+    aviso(hechas === lista.length ? `${intFmt(hechas)} entregadas.` : `Se entregaron ${intFmt(hechas)} de ${intFmt(lista.length)}. Revisa las que siguen en la lista.`, hechas === lista.length ? 'success' : 'warning');
+    cargar(page);
+  };
+
   const avisarEta = async (id) => {
     try {
       const r = await apiFetch(`/botica/wa-pedidos/${id}/avisar-eta`, { method: 'POST', body: {} });
@@ -455,12 +569,13 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
         ? icono('wallet', 'Confirmar pago y emitir comprobante', () => abrirDetalle(x.id), true)
         : icono('search', 'Ver detalle', () => abrirDetalle(x.id))}
       {x.estado === 'pagado' && x.modalidad === 'delivery' && icono('bike', 'Enviar delivery', () => despachar(x), true)}
-      {x.estado === 'pagado' && x.modalidad === 'recojo' && icono('check', 'Marcar como recogido', () => marcarEntregado(x.id), true)}
+      {entregable(x) && icono('check', x.modalidad === 'shalom' ? 'Marcar como entregado' : 'Marcar como recogido', () => marcarEntregado(x.id), true)}
       {x.estado === 'por_recoger' && icono('banknote', 'Cobrar y entregar', () => cobrar(x), true)}
       {x.estado === 'en_camino' && icono('route', 'Ver seguimiento', () => setTrackId(x.id), true)}
       {esTienda && anulable(x) && icono('ban', 'Anular orden', () => anularOrden(x), false, true)}
       {esTienda && !x.archivado && archivable(x) && icono('archive', 'Archivar (sale de la lista)', () => archivarOrden(x))}
       {esTienda && x.archivado && icono('restore', 'Restaurar a la lista', () => archivarOrden(x, false))}
+      {x.estado === 'entregado' && !x.archivado && icono('undo', 'Marcar como no entregado (vuelve a «Pagado»)', () => marcarNoEntregado(x.id))}
     </>
   );
   const acciones = (x) => (
@@ -470,7 +585,8 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
         {esPendiente(x) ? 'Confirmar pago' : 'Ver'}
       </Button>
       {x.estado === 'pagado' && x.modalidad === 'delivery' && <Button size="sm" variant="primary" onClick={() => despachar(x)}>Enviar delivery</Button>}
-      {x.estado === 'pagado' && x.modalidad === 'recojo' && <Button size="sm" variant="primary" onClick={() => marcarEntregado(x.id)}>Recogido</Button>}
+      {entregable(x) && <Button size="sm" variant="primary" onClick={() => marcarEntregado(x.id)}>{x.modalidad === 'shalom' ? 'Entregado' : 'Recogido'}</Button>}
+      {x.estado === 'entregado' && !x.archivado && <Button size="sm" onClick={() => marcarNoEntregado(x.id)} title="Vuelve a «Pagado»"><NavIcon name="undo" size={15} /> No entregado</Button>}
       {x.estado === 'por_recoger' && <Button size="sm" variant="primary" onClick={() => cobrar(x)}>Cobrar y entregar</Button>}
       {x.estado === 'en_camino' && <Button size="sm" variant="primary" onClick={() => setTrackId(x.id)}>Seguimiento</Button>}
       {esTienda && anulable(x) && <Button size="sm" variant="danger" onClick={() => anularOrden(x)} title="Anular orden" aria-label="Anular orden"><NavIcon name="ban" size={15} /></Button>}
@@ -482,15 +598,35 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
   return (
     <section className="panel span-12">
       {dialogEl}
+      {esTienda && <EnviosShalom open={enviosAbierto} onClose={() => setEnviosAbierto(false)} aviso={aviso} dialog={dialog} onCambio={() => cargar(page)} />}
       <Modal open={!!ticketVista} width="sm" title={ticketVista ? `Ticket ${ticketVista.codigo || ''}` : ''}
         onClose={() => setTicketVista(null)}
         footer={<div className="ord-ticket-pie">
+          <label className="ord-ticket-tam">Tamaño
+            <select value={tamTicket} onChange={(e) => cambiarTamTicket(e.target.value)} aria-label="Tamaño del ticket">
+              <option value={MEDIA_A4}>Media hoja A4</option>
+              <option value="ticketera">Ticketera</option>
+            </select>
+          </label>
           <Button onClick={() => setTicketVista(null)}>Cerrar</Button>
-          <Button variant="primary" onClick={() => ticketVista && imprimirOrden(ticketVista)}><NavIcon name="printer" size={16} /> Imprimir</Button>
+          <Button variant="primary" onClick={() => ticketVista && imprimirOrden(ticketVista, tamTicket)}><NavIcon name="printer" size={16} /> Imprimir</Button>
         </div>}>
         {ticketVista && (
-          <iframe className="ord-ticket-vista" title={`Ticket ${ticketVista.codigo || ''}`} srcDoc={documentoVistaPrevia(ticketVista)}
-            onLoad={(e) => { try { const d = e.currentTarget.contentDocument; e.currentTarget.style.height = `${d.documentElement.scrollHeight + 4}px`; } catch { /* sin acceso */ } }} />
+          <iframe className="ord-ticket-vista" title={`Ticket ${ticketVista.codigo || ''}`} srcDoc={documentoVistaPrevia(ticketVista, tamTicket)}
+            key={tamTicket} style={tamTicket === MEDIA_A4 ? { width: 794, maxWidth: 'none', maxHeight: 'none', transformOrigin: '0 0' } : undefined}
+            onLoad={(e) => {
+              const f = e.currentTarget;
+              try {
+                const alto = f.contentDocument.documentElement.scrollHeight + 4;
+                f.style.height = `${alto}px`;
+                if (tamTicket === MEDIA_A4) {
+                  // 794 px = 210 mm: se encoge la hoja al ancho del modal sin tocar su maqueta.
+                  const k = Math.min(1, (f.parentElement?.clientWidth || 794) / 794);
+                  f.style.transform = `scale(${k})`;
+                  f.style.marginBottom = `${-alto * (1 - k)}px`;
+                }
+              } catch { /* sin acceso */ }
+            }} />
         )}
       </Modal>
 
@@ -506,6 +642,11 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
         </div>
         <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
           {!esTienda && <Button size="sm" onClick={() => setConfAbierta(true)}>Configuración</Button>}
+          {esTienda && shalomOn && (
+            <Button size="sm" onClick={() => setEnviosAbierto(true)} title="Rótulos y Excel de las órdenes pagadas que salen por Shalom">
+              <NavIcon name="printer" size={15} /> Envíos Shalom
+            </Button>
+          )}
           <Button size="sm" onClick={() => cargar(page)} disabled={loading}>{loading ? '…' : 'Actualizar'}</Button>
         </div>
       </div>
@@ -534,8 +675,8 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
               : k === 'g_archivado' ? archivadas
               : GRUPO_ESTADOS[k] ? suma(GRUPO_ESTADOS[k]) : Number(conteos[k] || 0);
             return (
-              <button key={k || 'todos'} type="button" role="tab" aria-selected={filtro === k && !buscaQ}
-                className={`ord-chip ${filtro === k && !buscaQ ? 'on' : ''}`} onClick={() => { setFiltro(k); setBusca(''); }}>
+              <button key={k || 'todos'} type="button" role="tab" aria-selected={filtro === k && !hayBusqueda}
+                className={`ord-chip ${filtro === k && !hayBusqueda ? 'on' : ''}`} onClick={() => { setFiltro(k); setBusca(''); setTerminos([]); setClienteSel(null); }}>
                 {color && <span className={`ord-punto ${color}`} aria-hidden="true" />}
                 {label}<span className="ord-n">{intFmt(n)}</span>
               </button>
@@ -544,15 +685,34 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
         </div>
         <div className="ord-busca">
           <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" strokeWidth="1.8"/><path d="M15.5 15.5 21 21" stroke="currentColor" strokeWidth="1.8"/></svg>
-          <input type="search" value={busca} onChange={(e) => setBusca(e.target.value)}
-            placeholder="Buscar orden, cliente, DNI, teléfono o NV01-…" aria-label="Buscar órdenes" />
-          <span className="ord-cuenta">{intFmt(total)}{buscaQ ? ' · todos los estados' : ''}</span>
+          <input type="search" value={busca} onChange={(e) => setBusca(e.target.value)} onKeyDown={teclaBusca}
+            placeholder="Cliente, DNI, orden… Enter para agregar otro" aria-label="Buscar órdenes" />
+          <span className="ord-cuenta">{intFmt(total)}{hayBusqueda ? ' · todos los estados' : ''}</span>
         </div>
+        {terminos.length > 0 && (
+          <div className="ord-terminos" role="group" aria-label="Búsquedas activas">
+            {terminos.map((t) => (
+              <span key={t} className="ord-termino">
+                {t}
+                <button type="button" aria-label={`Quitar ${t}`} onClick={() => setTerminos((prev) => prev.filter((x) => x !== t))}>×</button>
+              </span>
+            ))}
+            {terminos.length > 1 && <button type="button" className="ord-terminos-limpiar" onClick={() => setTerminos([])}>Quitar todos</button>}
+          </div>
+        )}
       </div>
       {conCampanas && (
         <CampanaSelector campanas={campanas} value={campanaFiltro} onChange={setCampanaFiltro}
           agrupar={agrupar} onAgrupar={cambiarAgrupar} sinCampana={sinCampanaN} />
       )}
+      <div className="ord-agrupar-cliente">
+        <label className="cmp-agrupar" title="Clientes con más de una orden sin despachar (mismo DNI): se ven juntas, con un color por cliente, para despacharlas en un solo paquete">
+          <input type="checkbox" checked={juntos && agrupable} disabled={!agrupable} onChange={(e) => cambiarJuntos(e.target.checked)} />
+          Agrupar por cliente
+        </label>
+        {clienteSel && <Button size="sm" onClick={() => setClienteSel(null)}>‹ Ver todos los clientes</Button>}
+        <span className="muted">{!agrupable ? 'Solo aplica a órdenes sin despachar' : juntosN === 0 ? 'Ningún cliente con varias órdenes por despachar' : `${intFmt(juntosN)} ${juntosN === 1 ? 'cliente' : 'clientes'} con varias órdenes por despachar`}</span>
+      </div>
 
       {/* ── Lista ── */}
       {loading ? (
@@ -580,31 +740,52 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
             <tbody>
               {(grupos || [{ items }]).map((g, gi) => (
                 <React.Fragment key={g.clave || gi}>
-              {grupos && (
+              {grupos && seccionDe(g) && (
                 <tr className="cmp-grupo">
                   <td colSpan={esTienda ? 9 : 8}>
                     <div className="cmp-grupo-cab">
-                      {g.campana ? <CampanaPill campana={g.campana} grande /> : <strong>Sin campaña</strong>}
-                      <span className="muted">{intFmt(g.n)} {g.n === 1 ? 'orden' : 'órdenes'} en esta página</span>
+                      {seccionDe(g).campana ? <CampanaPill campana={seccionDe(g).campana} grande /> : <strong>Sin campaña</strong>}
+                      <span className="muted">{intFmt(seccionDe(g).n)} {seccionDe(g).n === 1 ? 'orden' : 'órdenes'} en esta página</span>
+                      <span className="cmp-sub">{soles(seccionDe(g).total)}</span>
+                    </div>
+                  </td>
+                </tr>
+              )}
+              {grupos && verGrupos && (
+                <tr className={`cmp-grupo ord-junto-cab ${colorJunto(g.junto)}`}>
+                  <td colSpan={esTienda ? 9 : 8}>
+                    <div className="cmp-grupo-cab">
+                      <span className="ord-junto-muestra" aria-hidden="true" />
+                      <strong>{g.nombre || 'Sin nombre'}</strong><span className="muted">{g.junto?.dni ? `DNI ${g.junto.dni}` : `+${g.numero}`}</span>
+                      <span className="muted">{intFmt(g.n)} órdenes sin despachar · un solo paquete</span>
                       <span className="cmp-sub">{soles(g.total)}</span>
+                      {marcadas(g).length > 0 && <Button size="sm" variant="primary" onClick={() => entregarJuntas(g)}>Entregar {intFmt(marcadas(g).length)} juntas</Button>}
                     </div>
                   </td>
                 </tr>
               )}
               {g.items.map((x) => (
-                <tr key={x.id} style={x.estado === 'por_validar' || (esTienda && x.estado === 'web') ? { background: 'var(--warning-bg)' } : undefined}>
+                <tr key={x.id} className={x.junto ? `ord-junto ${colorJunto(x.junto)}` : undefined}
+                  style={x.estado === 'por_validar' || (esTienda && x.estado === 'web') ? { background: 'var(--warning-bg)' } : undefined}>
                   <td>
                     <strong style={{ fontFamily: 'ui-monospace, Menlo, monospace', fontSize: 12.5, display: 'inline-flex', alignItems: 'center', gap: 8 }}>{esTienda && punto(x)}{x.codigo}</strong>
                     <div className="muted" style={{ fontSize: 11 }}>{(x.creado_at || '').slice(0, 16).replace('T', ' ')}{x.origen === 'whatsapp' && <span className="ord-origen-wa" title="Llegó por WhatsApp">WhatsApp</span>}</div>
-                    {conCampanas && !grupos && x.campana && <div style={{ marginTop: 3 }}><CampanaPill campana={x.campana} /></div>}
+                    {conCampanas && !porCampana && x.campana && <div style={{ marginTop: 3 }}><CampanaPill campana={x.campana} /></div>}
                   </td>
                   <td>
                     {x.nombre || <span className="muted">Sin nombre</span>}
                     <div className="muted" style={{ fontSize: 11, fontVariantNumeric: 'tabular-nums' }}>+{x.numero}</div>
+                    {x.junto && !verGrupos && <PillJunto j={x.junto} onClick={() => setClienteSel(x.junto.clave)} />}
+                    <FaltantesOrden faltantes={x.faltantes} />
+                    {verGrupos && entregable(x) && (
+                      <label className="cmp-agrupar"><input type="checkbox" checked={!apartadas.has(x.id)} onChange={(e) => apartar(x.id, e.target.checked)} /> Entregar junto</label>
+                    )}
                   </td>
                   <td style={{ fontVariantNumeric: 'tabular-nums' }}>{sinProductos(x) && esPendiente(x) ? <span className="ord-faltan">Faltan</span> : intFmt((x.items || []).length)}</td>
                   <td style={{ textAlign: 'right', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{x.total != null ? soles(x.total) : '—'}</td>
-                  <td>{x.modalidad === 'delivery' ? 'Delivery' : x.modalidad === 'recojo' ? 'Recojo' : <span className="muted">—</span>}</td>
+                  <td>{ENTREGA[x.modalidad] || <span className="muted">—</span>}
+                    {x.modalidad === 'shalom' && agenciaDe(x).nombre && <div className="muted" title={x.direccion_texto}>{agenciaDe(x).nombre}</div>}
+                  </td>
                   {esTienda && <td>{PAGO[x.pago_metodo] || <span className="muted">—</span>}</td>}
                   <td>{comprobanteDe(x)}</td>
                   <td><ChipEstado estado={x.estado} /></td>
@@ -621,17 +802,28 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
         <ul className="ord-cards">
           {(grupos || [{ items }]).map((g, gi) => (
             <React.Fragment key={g.clave || gi}>
-          {grupos && (
+          {grupos && seccionDe(g) && (
             <li className="cmp-grupo-card">
               <div className="cmp-grupo-cab">
-                {g.campana ? <CampanaPill campana={g.campana} grande /> : <strong>Sin campaña</strong>}
-                <span className="muted">{intFmt(g.n)} {g.n === 1 ? 'orden' : 'órdenes'}</span>
+                {seccionDe(g).campana ? <CampanaPill campana={seccionDe(g).campana} grande /> : <strong>Sin campaña</strong>}
+                <span className="muted">{intFmt(seccionDe(g).n)} {seccionDe(g).n === 1 ? 'orden' : 'órdenes'}</span>
+                <span className="cmp-sub">{soles(seccionDe(g).total)}</span>
+              </div>
+            </li>
+          )}
+          {grupos && verGrupos && (
+            <li className={`cmp-grupo-card ord-junto-cab ${colorJunto(g.junto)}`}>
+              <div className="cmp-grupo-cab">
+                <span className="ord-junto-muestra" aria-hidden="true" />
+                <strong>{g.nombre || 'Sin nombre'}</strong>
+                <span className="muted">{g.junto?.dni ? `DNI ${g.junto.dni} · ` : ''}{intFmt(g.n)} órdenes · un solo paquete</span>
                 <span className="cmp-sub">{soles(g.total)}</span>
+                {marcadas(g).length > 0 && <Button size="sm" variant="primary" onClick={() => entregarJuntas(g)}>Entregar {intFmt(marcadas(g).length)} juntas</Button>}
               </div>
             </li>
           )}
           {g.items.map((x) => (
-            <li key={x.id} className={`ord-card${esPendiente(x) ? ' pendiente' : ''}`}>
+            <li key={x.id} className={`ord-card${esPendiente(x) ? ' pendiente' : ''}${x.junto ? ` ord-junto ${colorJunto(x.junto)}` : ''}`}>
               <div className="ord-card-top">
                 <div>
                   <strong className="ord-mono ord-codigo">{punto(x)}{x.codigo}</strong>
@@ -643,16 +835,21 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
                 <div className="ord-cliente">
                   <b>{x.nombre || 'Sin nombre'}</b>
                   <span className="muted">+{x.numero}</span>
+                  {x.junto && !verGrupos && <PillJunto j={x.junto} onClick={() => setClienteSel(x.junto.clave)} />}
+                  {verGrupos && entregable(x) && (
+                    <label className="cmp-agrupar"><input type="checkbox" checked={!apartadas.has(x.id)} onChange={(e) => apartar(x.id, e.target.checked)} /> Entregar junto</label>
+                  )}
                 </div>
                 <div className="ord-total">{x.total != null ? soles(x.total) : '—'}</div>
               </div>
               <div className="ord-meta">
                 <span>{sinProductos(x) && esPendiente(x) ? <span className="ord-faltan">Faltan productos</span> : `${intFmt((x.items || []).length)} ${(x.items || []).length === 1 ? 'producto' : 'productos'}`}</span>
-                <span>{x.modalidad === 'delivery' ? 'Delivery' : 'Recojo'}</span>
+                <span>{ENTREGA[x.modalidad] || 'Recojo'}</span>
                 {esTienda && x.pago_metodo && <span>{PAGO[x.pago_metodo]}</span>}
                 <span>{comprobanteDe(x)}</span>
-                {conCampanas && !grupos && x.campana && <span><CampanaPill campana={x.campana} /></span>}
+                {conCampanas && !porCampana && x.campana && <span><CampanaPill campana={x.campana} /></span>}
               </div>
+              <FaltantesOrden faltantes={x.faltantes} />
               <div className="ord-acciones">{acciones(x)}</div>
             </li>
           ))}
@@ -694,12 +891,16 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
           </>
         ) : p && p.estado === 'pagado' && p.modalidad === 'delivery' ? (
           <Button variant="primary" onClick={() => despachar(p)}>Enviar delivery</Button>
-        ) : p && p.estado === 'pagado' && p.modalidad === 'recojo' ? (
-          <Button variant="primary" onClick={() => marcarEntregado(p.id)}>Recogido: entregar en tienda</Button>
+        ) : p && entregable(p) ? (
+          <Button variant="primary" onClick={() => marcarEntregado(p.id)}>{p.modalidad === 'shalom' ? 'Marcar como entregado' : 'Recogido: entregar en tienda'}</Button>
         ) : p && p.estado === 'por_recoger' ? (
           <Button variant="primary" onClick={() => cobrar(p)}>Cobrar y entregar</Button>
         ) : p && p.estado === 'en_camino' ? (
           <Button variant="primary" onClick={() => { setDetalle(null); setTrackId(p.id); }}>Ver seguimiento</Button>
+        ) : p && p.estado === 'entregado' ? (
+          <Button onClick={() => marcarNoEntregado(p.id)} title="Se marcó por error o no salió: vuelve a «Pagado»">
+            <NavIcon name="undo" size={15} /> Marcar como no entregado
+          </Button>
         ) : null}>
         {cargandoDet || !p?.estado ? <p className="muted">Cargando…</p> : (
           <div className="ord-detalle">
@@ -751,7 +952,7 @@ export default function PedidosWhatsAppView({ toast: toastProp, currentUser }) {
               )}
 
               <div style={{ display: 'grid', gap: 5, marginTop: 12, fontSize: 12.5 }}>
-                <div><strong>Entrega:</strong> {p.modalidad === 'delivery' ? 'Delivery' : 'Recojo en tienda'}
+                <div><strong>Entrega:</strong> {p.modalidad === 'delivery' ? 'Delivery' : p.modalidad === 'shalom' ? 'Envío por Shalom' : 'Recojo en tienda'}
                   {p.lat != null && (
                     <> · <a href={`https://maps.google.com/?q=${p.lat},${p.lng}`} target="_blank" rel="noreferrer">ver ubicación en el mapa</a></>
                   )}
@@ -1057,22 +1258,36 @@ function EstadoChip({ ok, okTxt, malTxt }) {
   );
 }
 
+// Tamaño del ticket de orden, recordado por navegador. Por defecto media hoja A4:
+// Import King imprime en impresora normal y el ticket de 80 mm llenaba la hoja.
+const CLAVE_TAM_TICKET = 'ik_orden_ticket_tamano';
+function tamTicketGuardado() {
+  try { return localStorage.getItem(CLAVE_TAM_TICKET) === 'ticketera' ? 'ticketera' : MEDIA_A4; } catch { return MEDIA_A4; }
+}
+
 // Ticket de la orden: mismo formato que el ticket de venta, con el logo de la empresa.
-function ticketDeOrden(o) {
-  const cfg = getTicketCfg();
+function ticketDeOrden(o, tam) {
+  const base = getTicketCfg();
+  const cfg = tam === MEDIA_A4 ? { ...base, anchoMM: MEDIA_A4 } : base;
   return { cfg, html: buildOrdenTicketHTML(o, cfg, {
     comprobante: o.comprobante_numero || refTumisoft(o.nota),
     urlOrden: o.url_orden || '',
   }) };
 }
 // Imprimir de verdad (desde la vista previa): ventana del ticket con impresión inmediata.
-function imprimirOrden(o) {
-  const { cfg, html } = ticketDeOrden(o);
+function imprimirOrden(o, tam) {
+  const { cfg, html } = ticketDeOrden(o, tam);
   return openPrintWindow(`Orden ${o.codigo}`, html, { ...cfg, autoPrint: true });
 }
 // Vista previa dentro del sistema: el mismo HTML y estilos, sin los botones de la ventana.
-function documentoVistaPrevia(o) {
-  const { cfg, html } = ticketDeOrden(o);
+function documentoVistaPrevia(o, tam) {
+  const { cfg, html } = ticketDeOrden(o, tam);
+  if (tam === MEDIA_A4) {
+    // La media hoja entera (210 mm) con su línea de corte; el iframe la reduce al ancho del modal.
+    return `<!doctype html><html lang="es"><head><meta charset="utf-8"><style>${ticketCSS(cfg)}
+      .no-print{display:none}body{width:210mm;min-height:${148.5 + 4}mm;background:#fff}.ticket{max-width:none}
+      </style></head><body>${html}<script>${ticketPageSizeScript(cfg)}<\/script></body></html>`;
+  }
   return `<!doctype html><html lang="es"><head><meta charset="utf-8"><style>${ticketCSS(cfg)}
     .no-print{display:none}body{padding:12px 0;background:#fff}</style></head><body>${html}</body></html>`;
 }

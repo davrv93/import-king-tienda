@@ -2,7 +2,8 @@
 // vistas que lo pintan: catálogo, POS, reportes y vencimientos.
 import React, { useEffect, useMemo, useState } from 'react';
 import { nuevoTempId } from '../core/reconciliacion.js';
-import { asArray, money } from '../lib/format.js';
+import { asArray, fmtDate, money } from '../lib/format.js';
+import { getActiveVertical } from '../verticals/index.js';
 import { Badge, Button, Field, Modal } from './ui.jsx';
 import { useDialog, apiFetch, fetchApiBlob } from '../core/shared.jsx';
 
@@ -21,6 +22,10 @@ import { useDialog, apiFetch, fetchApiBlob } from '../core/shared.jsx';
 function ProductLotsEditor({ productId, productName, onClose, toast, onStockChanged, onDirtyChange, canCosts = true, canCostsWrite = canCosts, incrustado = false }) {
   // Confirmaciones del editor con el diálogo del sistema (nunca window.confirm).
   const { dialog, dialogEl } = useDialog();
+  // Ficha corta (perfumería): cada ingreso es un lote nuevo con código automático
+  // y sin vencimiento. Sumar a un lote ya existente escondía cuántas veces entró.
+  const simple = !!getActiveVertical().capabilities?.simpleProductForm;
+  const [ingreso, setIngreso] = useState({ qty:'', cost:'', price:'' });
   const [lots, setLots] = useState([]);
   const [loading, setLoading] = useState(true);
   const emptyLot = { lot_number:'', expiry_date:'', qty:0, qty_available:0, cost:0, price:0, location:'', quality_status:'aprobado', notes:'', supplier_ruc:'', receiptFile:null };
@@ -237,6 +242,33 @@ function ProductLotsEditor({ productId, productName, onClose, toast, onStockChan
     }
   };
 
+  const agregarIngreso = async () => {
+    const qty = Number(ingreso.qty);
+    if (!(qty > 0)) { toast('Escribe la cantidad que ingresó', 'warning'); return; }
+    setSaving(true);
+    try {
+      const res = await apiFetch(`/products/${productId}/lots/bulk`, {
+        method: 'POST',
+        body: JSON.stringify({ lots: [{
+          qty,
+          qty_available: qty,
+          cost: Number(ingreso.cost) || 0,
+          price: ingreso.price === '' ? null : Number(ingreso.price) || 0,
+          temp_id: nuevoTempId(),
+        }] }),
+      });
+      const updated = await refreshLots();
+      const totalStock = updated.reduce((s, l) => s + Number(l.qty_available ?? l.qty ?? 0), 0);
+      onStockChanged?.(productId, totalStock, updated);
+      setIngreso({ qty:'', cost:'', price:'' });
+      toast(`Lote ${res?.lots?.[0]?.lot_number || ''} agregado: ${qty} unidades`);
+    } catch (err) {
+      toast(err.message || 'No se pudo agregar el lote.', 'warning');
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const saveAll = async () => {
     const valid = newLots.filter(l => l.lot_number.trim() && l.expiry_date);
     if (!valid.length) { toast('Agrega al menos un lote con número y fecha de vencimiento', 'warning'); return; }
@@ -366,8 +398,8 @@ function ProductLotsEditor({ productId, productName, onClose, toast, onStockChan
   }, []);
 
   const saveEditLot = async (l) => {
-    if (!editForm.lot_number.trim() || !editForm.expiry_date) {
-      toast('Nro. de lote y fecha de vencimiento son obligatorios', 'warning');
+    if (!editForm.lot_number.trim() || (!simple && !editForm.expiry_date)) {
+      toast(simple ? 'El código del lote es obligatorio' : 'Nro. de lote y fecha de vencimiento son obligatorios', 'warning');
       return;
     }
     if (!(Number(editForm.qty) >= 0)) {
@@ -425,9 +457,30 @@ function ProductLotsEditor({ productId, productName, onClose, toast, onStockChan
         <span style={{ color:'var(--muted)', fontSize:12, marginLeft:8 }}>{lots.length} lote(s) registrado(s) en BD</span>
       </div>
 
+      {simple && (
+        <div className="lot-topup-panel">
+          <h3 style={{ margin:'0 0 10px', fontSize:13 }}>Agregar lote</h3>
+          <div className="form-grid" style={{ gridTemplateColumns:'repeat(auto-fit, minmax(110px, 1fr))', alignItems:'end' }}>
+            <Field label="Cantidad *">
+              <input type="number" min="1" inputMode="numeric" value={ingreso.qty} onChange={e=>setIngreso(f=>({...f, qty:e.target.value}))} placeholder="Unidades" />
+            </Field>
+            {canCosts && canCostsWrite && (
+              <Field label="Costo">
+                <input type="number" min="0" step="0.01" inputMode="decimal" value={ingreso.cost} onChange={e=>setIngreso(f=>({...f, cost:e.target.value}))} />
+              </Field>
+            )}
+            <Field label="Precio de venta">
+              <input type="number" min="0" step="0.01" inputMode="decimal" value={ingreso.price} onChange={e=>setIngreso(f=>({...f, price:e.target.value}))} placeholder="Del producto" />
+            </Field>
+            <Button variant="primary" onClick={agregarIngreso} disabled={saving}>{saving ? 'Guardando…' : 'Agregar lote'}</Button>
+          </div>
+          <small className="muted">El código se genera solo y la cantidad se suma al stock.</small>
+        </div>
+      )}
+
       {/* SUMAR STOCK A UN LOTE QUE YA EXISTE — a petición, no de portada.
           Sin lotes registrados no se ofrece: no hay a qué sumarle. */}
-      {lots.length > 0 && !topupAbierto && (
+      {!simple && lots.length > 0 && !topupAbierto && (
         <div className="lot-topup-llamada">
           <div>
             <strong>¿Llegó más del mismo lote?</strong>
@@ -436,7 +489,7 @@ function ProductLotsEditor({ productId, productName, onClose, toast, onStockChan
           <Button size="sm" onClick={() => setTopupAbierto(true)}>Sumar a un lote existente</Button>
         </div>
       )}
-      {lots.length > 0 && topupAbierto && (
+      {!simple && lots.length > 0 && topupAbierto && (
       <div className="lot-topup-panel">
         <div style={{ display:'flex', justifyContent:'space-between', gap:8, alignItems:'center', marginBottom:10 }}>
           <h3 style={{ margin:0, fontSize:13 }}>Sumar stock a lote existente</h3>
@@ -499,7 +552,7 @@ function ProductLotsEditor({ productId, productName, onClose, toast, onStockChan
           </p>
           <div className="rpt-tbl-wrap">
             <table className="rpt-tbl">
-              <thead><tr><th>Lote</th><th>Vence</th><th title="Cantidad total ingresada al lote">Qty</th><th title="Lo vendible ahora; difiere de Qty por ventas o reservas del lote">Disponible</th>{canCosts && <th>Costo</th>}<th>Precio</th><th>Ubic.</th><th>Calidad</th><th>RUC prov.</th><th></th></tr></thead>
+              <thead><tr><th>Lote</th><th>Vence</th><th>Ingresó</th><th title="Cantidad total ingresada al lote">Qty</th><th title="Lo vendible ahora; difiere de Qty por ventas o reservas del lote">Disponible</th>{canCosts && <th>Costo</th>}<th>Precio</th><th>Ubic.</th><th>Calidad</th><th>RUC prov.</th><th></th></tr></thead>
               <tbody>{lotsFefo.orden.map(l=>{
                 if (editingId === l.id && editForm) {
                   return (
@@ -507,6 +560,7 @@ function ProductLotsEditor({ productId, productName, onClose, toast, onStockChan
                     <tr style={{ background:'rgba(179,18,46,.05)' }}>
                       <td><input style={{ width:100 }} value={editForm.lot_number} onChange={e=>setEditForm(f=>({...f, lot_number:e.target.value}))} /></td>
                       <td><input type="date" style={{ width:130 }} value={editForm.expiry_date} onChange={e=>setEditForm(f=>({...f, expiry_date:e.target.value}))} /></td>
+                      <td>{fmtDate(l.created_at) || '—'}</td>
                       <td><input type="number" min="0" step="1" style={{ width:64 }} value={editForm.qty}
                         onChange={e=>{
                           const v = e.target.value;
@@ -554,7 +608,7 @@ function ProductLotsEditor({ productId, productName, onClose, toast, onStockChan
                         con texto, imposibles de confundir con el pie del modal
                         (el ✓ minúsculo era la queja del cliente). */}
                     <tr>
-                      <td colSpan={canCosts ? 10 : 9} style={{ background:'rgba(179,18,46,.04)', borderBottom:'2px solid var(--primary)', padding:'8px 12px' }}>
+                      <td colSpan={canCosts ? 11 : 10} style={{ background:'rgba(179,18,46,.04)', borderBottom:'2px solid var(--primary)', padding:'8px 12px' }}>
                         <div style={{ display:'flex', alignItems:'center', gap:8 }}>
                           <small className="muted" style={{ fontWeight:700 }}>Editando el lote {editForm.lot_number || l.lot_number}</small>
                           <span style={{ flex:1 }} />
@@ -578,9 +632,10 @@ function ProductLotsEditor({ productId, productName, onClose, toast, onStockChan
                       {esFefo && <span title="Primero en vencer, primero en venderse (FEFO): de este lote se despacha ahora"
                         style={{ display:'inline-block', marginLeft:6, fontSize:10, fontWeight:800, background:'#fdf6e7', color:'#92400e', border:'1px solid #f0dfae', borderRadius:999, padding:'1px 7px', whiteSpace:'nowrap' }}>🕐 vende primero</span>}
                     </td>
-                    <td style={esFefo ? { color:'#92400e', fontWeight:700 } : undefined}>{l.expiry_date}</td>
-                    <td>{l.qty}</td>
-                    <td>{l.qty_available}</td>
+                    <td style={esFefo ? { color:'#92400e', fontWeight:700 } : undefined}>{l.expiry_date || '—'}</td>
+                    <td>{fmtDate(l.created_at) || '—'}</td>
+                    <td>{Number(l.qty ?? 0)}</td>
+                    <td>{Number(l.qty_available ?? 0)}</td>
                     {canCosts && <td>{money(l.cost)}</td>}
                     <td>{Number(l.price) > 0 ? money(l.price) : <span className="muted">Del producto</span>}</td>
                     <td>{l.location||'—'}</td>
@@ -601,6 +656,14 @@ function ProductLotsEditor({ productId, productName, onClose, toast, onStockChan
                   </tr>
                 );
               })}</tbody>
+              <tfoot>
+                <tr style={{ fontWeight:800 }}>
+                  <td colSpan={3}>Total · {lots.length} {lots.length === 1 ? 'lote' : 'lotes'}</td>
+                  <td>{lots.reduce((s, l) => s + Number(l.qty ?? 0), 0)}</td>
+                  <td>{lots.reduce((s, l) => s + Number(l.qty_available ?? 0), 0)}</td>
+                  <td colSpan={canCosts ? 6 : 5} />
+                </tr>
+              </tfoot>
             </table>
           </div>
         </div>
@@ -608,12 +671,12 @@ function ProductLotsEditor({ productId, productName, onClose, toast, onStockChan
 
       {/* Agregar nuevos lotes */}
       <div>
-        <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:8 }}>
+        {!simple && <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:8 }}>
           <h3 style={{ fontSize:13 }}>Agregar lotes nuevos</h3>
           <datalist id="ubicaciones-lotes">{lotLocations.map(n => <option key={n} value={n} />)}</datalist>
           <Button size="sm" onClick={addNewRow}>+ Añadir lote</Button>
-        </div>
-        {newLots.length === 0 && (
+        </div>}
+        {!simple && newLots.length === 0 && (
           <small className="muted">
             Ningún lote por registrar. Pulsa «+ Añadir lote» para escribir uno, o varios: se guardan todos juntos.
           </small>

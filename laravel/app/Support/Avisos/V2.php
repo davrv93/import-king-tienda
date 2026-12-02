@@ -37,7 +37,7 @@ class V2
      * mañana. Un pánico que sale a las 7:00 no sirvió de nada.
      */
     private const URGENTES = [
-        'bot', 'venta_wa', 'respuesta', 'panico', 'fraude',
+        'bot', 'venta_wa', 'comprobante', 'respuesta', 'panico', 'fraude',
         'sunat_rechazo', 'sesion_caida',
     ];
 

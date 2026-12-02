@@ -26,6 +26,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { apiFetch, asArray, Badge, Button, Field } from '../core/shared.jsx';
 import BotGuiones, { MedioVista } from './BotGuiones.jsx';
 import BotAprendizaje from './BotAprendizaje.jsx';
+import BotConocimiento from './BotConocimiento.jsx';
 import BotMenuFijo from './BotMenuFijo.jsx';
 
 /** Interruptor del sistema (mismo patrón que Ajustes de WhatsApp). */
@@ -268,6 +269,8 @@ export default function BotKingTab({ aviso, dialog }) {
               onCambio={(k, v) => setBorrador((b) => ({ ...b, [s.id]: { ...b[s.id], [k]: v } }))}
               onGuardar={() => guardar(s)} />
           ))}
+          <BotConocimiento aviso={aviso} dialog={dialog} Interruptor={Interruptor} abierta={!!abiertas.conocimiento} onToggle={() => setAbiertas(a => ({ ...a, conocimiento: !a.conocimiento }))}
+            config={d.config?.ia} onConfig={async cambios => { const r = await apiFetch('/botica/whatsapp/bot', { method: 'PUT', body: { config: { ia: cambios } } }); setD(r); setBorrador(b => ({ ...b, ia: { ...b.ia, ...cambios } })); return r; }} />
           <BotGuiones aviso={aviso} dialog={dialog} Interruptor={Interruptor} abierta={!!abiertas.guiones} onToggle={() => setAbiertas((a) => ({ ...a, guiones: !a.guiones }))} />
           <BotAprendizaje aviso={aviso} dialog={dialog} Interruptor={Interruptor} abierta={!!abiertas.aprendizaje} onToggle={() => setAbiertas((a) => ({ ...a, aprendizaje: !a.aprendizaje }))}
             encendido={!!d.config?.ia?.aprendizaje} onEncender={cambiarAprendizaje} onIrA={irA} />
@@ -493,7 +496,7 @@ function Decision({ info }) {
       </dl>
       {info.pasos.length > 0 && (
         <ol className="bk-pasos">
-          {info.pasos.map((p, i) => <li key={i}>{typeof p === 'string' ? p : JSON.stringify(p)}</li>)}
+          {info.pasos.map((p, i) => <li key={i}>{typeof p === 'string' ? p : (p?.resumen ? `${p.paso ? `${p.paso}: ` : ''}${p.resumen}` : JSON.stringify(p))}</li>)}
         </ol>
       )}
     </details>

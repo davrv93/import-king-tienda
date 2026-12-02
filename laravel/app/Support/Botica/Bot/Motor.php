@@ -46,7 +46,7 @@ final class Motor
         $t0 = microtime(true);
         $S = [
             'cid' => $cid, 'numero' => preg_replace('/\D/', '', $numero), 'texto' => trim($texto), 'tipo' => (string) ($ctx['tipo'] ?? 'texto'),
-            'nombre' => (string) ($ctx['nombre'] ?? ''), 'sim' => $sim, 'ctx' => $ctx, 'pasos' => [], 'extra' => [], 'etapa' => null,
+            'nombre' => (string) ($ctx['nombre'] ?? ''), 'sim' => $sim, 'ctx' => $ctx, 'pasos' => [], 'extra' => [], 'etapa' => null, 'cfg' => [],
             'ahora' => isset($ctx['ahora']) ? Carbon::instance($ctx['ahora'])->setTimezone(Pausa::TZ) : Carbon::now(Pausa::TZ),
             'ia' => ($ctx['ia'] ?? true) !== false,
         ];
@@ -63,16 +63,34 @@ final class Motor
             $R = self::decidir($S);
         } catch (\Throwable $e) {
             Log::warning("Bot IK [{$cid}] falló: " . $e->getMessage() . ' @' . basename($e->getFile()) . ':' . $e->getLine());
-            $R = self::derivacion($S, 'desconocido', 'error_interno', null, 'error: ' . class_basename($e));
-            $S['pasos'][] = ['paso' => 'bot.error', 'resumen' => mb_substr($e->getMessage(), 0, 150), 'detalle' => [], 'ms' => null];
+            $S['pasos'][] = ['paso' => 'bot.error', 'resumen' => mb_substr($e->getMessage(), 0, 150), 'detalle' => ['archivo' => basename($e->getFile()) . ':' . $e->getLine()], 'ms' => null];
+            $R = self::falloInterno($S);
         }
 
-        $R = self::cerrar($S, $R);
+        // El Verificador tampoco puede tumbar el turno: si falla, sale una línea segura y el bot sigue.
+        try {
+            $R = self::cerrar($S, $R);
+        } catch (\Throwable $e) {
+            Log::warning("Bot IK [{$cid}] cerrar falló: " . $e->getMessage() . ' @' . basename($e->getFile()) . ':' . $e->getLine());
+            $S['pasos'][] = ['paso' => 'bot.error', 'resumen' => 'cerrar: ' . mb_substr($e->getMessage(), 0, 150), 'detalle' => [], 'ms' => null];
+            $R = ['respuestas' => [Variantes::original('error.reintenta')], 'derivar' => false, 'intencion' => (string) ($R['intencion'] ?? 'desconocido'),
+                'regla' => 'error_interno', 'plantilla' => null, 'modelo' => $R['modelo'] ?? null, 'motivo_derivacion' => null];
+        }
         $ms = (int) round((microtime(true) - $t0) * 1000);
         $R['pasos'] = $S['pasos'];
         $R['sesion'] = $S['ses'];
         if (! $sim) self::efectos($S, $R, $ms);
         return $R;
+    }
+
+    /**
+     * Fallo interno del motor: el bot NUNCA muestra el error al cliente ni le entrega el chat a un asesor por un
+     * fallo propio (eso dejaba al cliente con «error: Error» y el bot callado 2 h). Contesta algo seguro y sigue;
+     * el detalle queda en el log y en la traza `bot.error` —la notificación es interna, no en la conversación—.
+     */
+    private static function falloInterno(array &$S): array
+    {
+        return self::r($S, [Variantes::texto($S, 'error.reintenta')], 'desconocido', 'error_interno');
     }
 
     /** ¿Está en pausa semanal este momento? (lo usa el webhook antes de transcribir un audio). */
@@ -143,8 +161,8 @@ final class Motor
             'detalle' => ['intencion' => $cls['intencion'], 'confianza' => $cls['confianza'], 'como' => $cls['como'], 'regla_interna' => $cls['regla'],
                 'productos' => array_map(fn ($i) => $i['tipo'] . ':' . $i['nombre'], $an['items'])], 'ms' => null];
 
-        $R = null;
-        if (! self::esEstructural($cls, $S)) {
+        $R = self::conocimientoTurno($S, $cls);
+        if ($R === null && ! self::esEstructural($cls, $S)) {
             // 0) Una frase que el dueño aprobó en Aprendizaje (21-10): coincidencia EXACTA del texto normalizado, sin similitud.
             $R = self::aprendida($S, $cls);
             // 1) El agente con herramientas (capa semántica), si está encendido. En 'sombra' deja traza y devuelve null.
@@ -187,6 +205,11 @@ final class Motor
      * lo que no sea un número se lee como código OV01-…; cualquier otra cosa → «te atiendo por el menú» + el menú.
      * Lo que escribió el dueño entra en $S['extra']: sus cifras pasan el Verificador.
      */
+    private static function claveMenu(int $cid, string $numero): string
+    {
+        return "bot_ik:menu_enviado:{$cid}:{$numero}";
+    }
+
     private static function menuFijo(array &$S, array $m): array
     {
         $cfg = $S['cfg'];
@@ -196,6 +219,9 @@ final class Motor
         $menu = function (?string $intro, string $regla) use (&$S, $m, $cfg) {
             $S['ses']['espera'] = null;
             $S['ses']['menu_hasta'] = time() + 1200;
+            // Fuera de la sesión, que dura 30 min: el silencio puede durar horas.
+            $S['ses']['menu_enviado'] = time();
+            if (! $S['sim']) Cache::put(self::claveMenu($S['cid'], $S['numero']), time(), now()->addHours(MenuFijo::MAX_SILENCIO_HORAS));
             return self::r($S, [MenuFijo::mensajeMenu($m, $cfg, $S['nombre'], $intro)], 'menu', $regla, ['plantilla' => 'modo menú', 'vars' => ['OPCIONES' => 'escritas por el dueño']], false, null, 1.0);
         };
 
@@ -222,6 +248,11 @@ final class Motor
                 $S['etapa'] = ['pago', "completó {$cod} con {$q} × {$item['nombre']}"];
                 return self::r($S, [$pie(Variantes::texto($S, 'producto.orden_registrada', ['orden' => $cod]))], 'stock_consulta', 'menu_fijo:orden_vacia');
             }
+        }
+        // Ya tiene el menú: repetirlo a cada mensaje era spam. Calla hasta que elija o pase el tiempo configurado.
+        $enviado = (int) ($S['sim'] ? ($S['ses']['menu_enviado'] ?? 0) : Cache::get(self::claveMenu($S['cid'], $S['numero']), 0));
+        if ($elige === null && time() - $enviado < (float) ($m['silencio_horas'] ?? 0) * 3600) {
+            return self::r($S, [], 'silencio', 'menu_fijo:ignorado', null, false, null, 1.0);
         }
         if ($elige === 0 || ($elige === null && empty($S['ses']['visto']))) return $menu(null, 'menu_fijo');
         if ($elige === null || $elige > count($m['opciones'])) return $menu($m['no_entiendo'], 'menu_fijo:no_es_opcion');
@@ -255,6 +286,102 @@ final class Motor
                 return self::r($S, [$pie($texto)], 'stock_lista', $regla);
         }
         return self::r($S, [$pie($texto)], 'menu_opcion', $regla);
+    }
+
+    /** El conocimiento participa después de silencios, adjuntos y reglas de seguridad. */
+    private static function conocimientoTurno(array &$S, array $cls): ?array
+    {
+        if (! Conocimiento::ajustes($S['cfg'])['activo']) return null;
+        $cid = $S['cid'];
+        $n = Texto::norm($S['texto']);
+        // Una regla dura o un perfume nombrado conserva la decisión del catálogo.
+        $duro = ! empty($S['an']['items']) || in_array($cls['intencion'], ['asesor', 'saldo_reclamo', 'incidencia_envio', 'devolucion', 'voucher', 'pago', 'orden_estado', 'orden_pago'], true);
+        if ($duro || Flujos::esSalida($S['texto'])) {
+            Flujos::limpiar($S); unset($S['ses']['conocimiento_opciones']);
+            return null;
+        }
+        $libres = MenuLibre::de($cid);
+        $eleccion = null;
+        if (preg_match('/^ik:libre([6-9])$/', $n, $m)) $eleccion = (int) $m[1] - 6;
+        elseif (! empty($S['ses']['ultimo_menu']) && ($S['ses']['menu_hasta'] ?? 0) >= time() && empty($S['ses']['flujo']) && empty($S['ses']['conocimiento_opciones']) && preg_match('/^[6-9]$/', $n)) $eleccion = (int) $n - 6;
+        if ($eleccion !== null && isset($libres[$eleccion])) {
+            $x = $libres[$eleccion];
+            $S['pasos'][] = ['paso' => 'bot.menu_libre', 'resumen' => $x['etiqueta'], 'detalle' => $x, 'ms' => null];
+            switch ($x['tipo']) {
+                case 'flujo': return self::flujoRespuesta($S, Flujos::turno($S, $x['destino']));
+                case 'pregunta':
+                    $p = Preguntas::activa($cid, (int) $x['destino']);
+                    if ($p) return self::faqRespuesta($S, $p);
+                    break;
+                case 'documento':
+                    $d = Documentos::apertura($cid, (int) $x['destino']);
+                    if ($d) { $S['extra'][] = $d['texto']; $S['ses']['conocimiento_doc'] = ['id' => $d['id'], 'hasta' => time() + 1800]; return self::r($S, [Conocimiento::conVocativo($d['texto'], $S)], 'conocimiento', 'documento:' . $d['id']); }
+                    break;
+                case 'evidencia': return self::evidencia($S, []);
+                case 'asesor': return self::derivacion($S, 'asesor', 'menú libre', 'menu_libre');
+                case 'texto': $S['extra'][] = $x['destino']; return self::r($S, [Conocimiento::conVocativo($x['destino'], $S)], 'conocimiento', 'menu_libre');
+            }
+            return self::r($S, ['Mi king, esa opción ya no está disponible. Escribe menú para volver.'], 'conocimiento', 'destino_no_disponible');
+        }
+        if (! empty($S['ses']['flujo'])) {
+            if (($S['ses']['flujo']['hasta'] ?? 0) < time()) Flujos::limpiar($S);
+            else { $r = self::flujoRespuesta($S, Flujos::turno($S, null, $S['texto'])); if ($r) return $r; }
+        }
+        $ops = $S['ses']['conocimiento_opciones'] ?? null;
+        if ($ops) {
+            unset($S['ses']['conocimiento_opciones']);
+            if (($ops['hasta'] ?? 0) >= time() && preg_match('/^[1-3]$/', $n)) {
+                $id = $ops['ids'][(int) $n - 1] ?? null;
+                $p = $id ? Preguntas::activa($cid, (int) $id) : null;
+                if ($p) return self::faqRespuesta($S, $p);
+            }
+        }
+        if (self::esEstructural($cls, $S)) return null;
+        if (! empty($S['ses']['espera']) && ! in_array($S['ses']['espera'], ['retomar', 'evidencia_mas'], true)) return null;
+        if ($f = Flujos::disparador($cid, $S['texto'])) {
+            $r = self::flujoRespuesta($S, Flujos::turno($S, $f['clave']));
+            if ($r) return $r;
+        }
+        $foco = $S['ses']['conocimiento_doc'] ?? [];
+        $r = Conocimiento::responder($cid, $S['texto'], ['cfg' => $S['cfg'], 'ia' => $S['ia'], 'simular' => $S['sim'],
+            'numero' => $S['numero'], 'nombre' => $S['nombre'], 'doc_foco' => ($foco['hasta'] ?? 0) >= time() ? ($foco['id'] ?? null) : null]);
+        if (! $r) {
+            if ($cls['intencion'] === 'desconocido' && ! $S['sim']) Conocimiento::registrarHueco($cid, $S['texto'], $S['numero'], $S['nombre'], 'sin_coincidencia');
+            return null;
+        }
+        if (isset($r['traza'])) $S['pasos'][] = ['paso' => 'bot.conocimiento'] + $r['traza'];
+        if ($r['tipo'] === 'faq') return self::faqRespuesta($S, $r);
+        if ($r['tipo'] === 'ambigua') {
+            $S['ses']['conocimiento_opciones'] = ['ids' => array_column($r['opciones'], 'id'), 'hasta' => time() + 900];
+            $lineas = ['Mi king, ¿a cuál de estas preguntas te refieres?'];
+            foreach ($r['opciones'] as $i => $o) $lineas[] = ($i + 1) . '. ' . $o['pregunta'];
+            return self::r($S, [implode("\n", $lineas)], 'conocimiento', 'faq_ambigua');
+        }
+        if ($r['tipo'] === 'documento') {
+            // Solo hechos recuperados, nunca admitir las cifras que redactó el modelo como fuente de sí mismo.
+            foreach ($r['fragmentos'] as $f) foreach (Documentos::fragmentos($cid, (int) $f['documento_id']) as $frag) if ($frag['id'] === $f['id']) $S['extra'][] = $frag['texto'];
+            $S['modelo'] = $r['modelo'] ?? null;
+            return self::r($S, [Conocimiento::conVocativo($r['respuesta'], $S)], 'conocimiento', 'documento:' . $r['documento_id']);
+        }
+        if (! $S['sim']) Conocimiento::registrarHueco($cid, $S['texto'], $S['numero'], $S['nombre'], $r['motivo'], $r['traza']['detalle'] ?? []);
+        return self::derivacion($S, 'conocimiento', 'sin_conocimiento', 'sin_conocimiento', 'Mi king, no tengo ese dato en la información del negocio.');
+    }
+
+    private static function faqRespuesta(array &$S, array $p): array
+    {
+        if (! $S['sim']) Preguntas::usada($S['cid'], $p['id']);
+        $S['pasos'][] = ['paso' => 'bot.pregunta', 'resumen' => 'Pregunta n.º ' . $p['id'] . ': ' . $p['pregunta'], 'detalle' => ['id' => $p['id']], 'ms' => null];
+        return self::r($S, Preguntas::mensajes($p, $S), 'conocimiento', 'pregunta:' . $p['id']);
+    }
+
+    private static function flujoRespuesta(array &$S, ?array $r): ?array
+    {
+        if (! $r || $r['salir']) return null;
+        if ($r['accion']) {
+            $a = $r['accion'];
+            return self::derivacion($S, 'flujo', $a['motivo'], 'flujo:' . $r['clave'], $a['texto'] ?: null, $a['modo'] === 'pasar');
+        }
+        return self::r($S, $r['mensajes'], 'flujo', 'flujo:' . $r['clave']);
     }
 
     private static function desconocido(array &$S, array $cls, bool $esPrimero): array

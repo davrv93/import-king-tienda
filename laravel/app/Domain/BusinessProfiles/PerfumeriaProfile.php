@@ -20,6 +20,12 @@ class PerfumeriaProfile extends BusinessProfile
         return false;
     }
 
+    /** Los perfumes no vencen: sale primero lo que entró primero (PEPS por lote de ingreso). */
+    public function ordenSalidaLotes(): string
+    {
+        return 'peps';
+    }
+
     public function supportsPrescriptions(): bool
     {
         return false;

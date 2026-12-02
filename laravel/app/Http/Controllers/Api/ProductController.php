@@ -605,7 +605,9 @@ class ProductController extends Controller
                 if ($sede) $fila['branch_id'] = $sede;
             }
 
-            $creados[] = ['lot' => $codigo, 'id' => DB::table('product_lots')->insertGetId($fila)];
+            $loteId = DB::table('product_lots')->insertGetId($fila);
+            $this->registrarLoteInicial($productId, $loteId, $codigo, $cantidad, (float) ($l['cost'] ?? 0));
+            $creados[] = ['lot' => $codigo, 'id' => $loteId];
         }
 
         return $creados;
@@ -1121,10 +1123,13 @@ class ProductController extends Controller
             if (Schema::hasTable('inventory_movements')) {
                 DB::table('inventory_movements')->insert([
                     'product_id'  => $id,
+                    'product_lot_id' => $lotId ?: null,
                     'type'        => 'purchase_in',
                     'qty'         => $qty,
+                    'unit_cost'   => $cost,
                     'lot'         => $lot,
                     'source_type' => $source,
+                    'user_id'     => $request->attributes->get('oauth_user_id') ?: optional($request->user())->id,
                     'notes'       => trim((string) $request->input('notes', '')) ?: "Ingreso por {$source}",
                     'created_at'  => now(),
                     'updated_at'  => now(),
@@ -1428,8 +1433,33 @@ class ProductController extends Controller
             DB::table('product_lots')->where('id', $existing->id)->update($data);
         } else {
             // Lote nuevo (creación del producto o "lote inicial"): sí siembra cantidad.
-            DB::table('product_lots')->insert($data);
+            $loteId = DB::table('product_lots')->insertGetId($data);
+            $this->registrarLoteInicial((int) $productId, $loteId, (string) $lot, (float) $request->input('stock', 0), (float) $request->input('cost', 0));
         }
+    }
+
+    /**
+     * Entrada de kardex del lote que nace con el producto. Faltaba: el stock
+     * inicial no aparecía como ingreso y el kardex nunca cuadraba con el lote.
+     */
+    private function registrarLoteInicial(int $productId, int $loteId, string $codigo, float $qty, float $costo): void
+    {
+        if ($qty <= 0 || ! Schema::hasTable('inventory_movements')) return;
+        DB::table('inventory_movements')->insert([
+            'product_id'     => $productId,
+            'product_lot_id' => $loteId,
+            'lot'            => $codigo,
+            'type'           => 'inventory_initial',
+            'qty'            => $qty,
+            'unit_cost'      => $costo,
+            'unit_price'     => 0,
+            'source_type'    => 'product_lot',
+            'source_id'      => $loteId,
+            'user_id'        => request()->attributes->get('oauth_user_id') ?: optional(request()->user())->id,
+            'notes'          => 'Lote inicial del producto',
+            'created_at'     => now(),
+            'updated_at'     => now(),
+        ]);
     }
 
     /**
